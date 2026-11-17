@@ -1,0 +1,286 @@
+/* =====================================================================
+   batch6.css —— AI 编辑器（#/ai）样式
+   ---------------------------------------------------------------------
+   颜色**只用** palette.css 的变量（--panel/--line2/--cyan/--acid/--mag/--red/…），
+   不新增色值。形态照 Scratch：语句块带凹槽凸起、C 型块左侧竖线开口槽、
+   椭圆报告块、拖动时的插入位置横线。
+   ===================================================================== */
+
+/* ------------------------------------------------------------- 页面骨架 */
+.ai-page {
+  position:absolute; inset:0;
+  display:flex; flex-direction:column;
+  background:var(--bg);
+  color:var(--txt);
+}
+.ai-fatal { padding:24px; color:var(--red); }
+
+.ai-top {
+  display:flex; align-items:center; gap:8px;
+  height:44px; padding:0 12px;
+  background:linear-gradient(to bottom, var(--panel), var(--bg));
+  border-bottom:1px solid var(--line2);
+  flex:0 0 auto;
+}
+.ai-title { color:var(--cyanl); letter-spacing:5px; font-size:12px; }
+.ai-name {
+  width:180px; padding:4px 8px;
+  background:var(--ink); color:var(--txt);
+  border:1px solid var(--line2); outline:none;
+}
+.ai-name:focus { border-color:var(--cyan); }
+.ai-sp { flex:1 1 auto; }
+
+.ai-badge {
+  padding:2px 8px; font-size:11px; letter-spacing:1px;
+  border:1px solid var(--line2); background:var(--ink);
+}
+.ai-badge.ok   { color:var(--acid); border-color:var(--acid); }
+.ai-badge.bad  { color:var(--red);  border-color:var(--red); }
+.ai-badge.wait { color:var(--dim);  border-color:var(--line2); }
+
+.ai-btn {
+  padding:5px 10px; cursor:pointer;
+  background:var(--panel); color:var(--txt);
+  border:1px solid var(--line2);
+  letter-spacing:1px;
+}
+.ai-btn:hover:not(:disabled) { border-color:var(--cyan); color:var(--cyanl); }
+.ai-btn.primary { color:var(--ink); background:var(--cyan); border-color:var(--cyan); }
+.ai-btn.primary:hover:not(:disabled) { background:var(--cyanl); }
+.ai-btn:disabled { opacity:.45; cursor:not-allowed; }
+
+.ai-main { flex:1 1 auto; display:flex; min-height:0; }
+
+/* --------------------------------------------------------------- 调色板 */
+.ai-pal {
+  width:212px; flex:0 0 212px; overflow:auto;
+  padding:8px 8px 20px;
+  border-right:1px solid var(--line2);
+  background:var(--bg);
+}
+.pal-grp { margin-bottom:10px; }
+.pal-h {
+  color:var(--dim); font-size:10px; letter-spacing:3px;
+  margin:6px 0 5px; padding-left:2px;
+  border-bottom:1px solid var(--line);
+}
+.pal-item {
+  position:relative;
+  margin:0 0 4px; padding:5px 8px;
+  background:var(--panel);
+  border:1px solid var(--line2);
+  color:var(--txt); cursor:grab;
+  display:flex; align-items:center; gap:6px;
+}
+.pal-item:hover { border-color:var(--cyan); color:var(--cyanl); }
+.pal-item.stmt { border-left:4px solid var(--cyan); }
+.pal-item.stmt::after {
+  content:""; position:absolute; left:10px; top:-1px;
+  width:14px; height:4px; background:var(--cyan); border-radius:0 0 3px 3px;
+}
+.pal-item.cond { border-radius:999px; border-color:var(--mag); }
+.pal-item.cond .pal-t { color:var(--magl); }
+.pal-t { font-size:12px; }
+.pal-sub { margin-left:auto; font-size:10px; color:var(--dim); letter-spacing:1px; }
+
+/* --------------------------------------------------------------- 画布 */
+.ai-canvas {
+  flex:1 1 auto; min-width:0; overflow:auto;
+  padding:14px 18px 60px;
+  background:
+    linear-gradient(var(--ink), var(--ink)) padding-box;
+}
+.ai-rootbox { min-height:100%; }
+.ai-rootslot { display:block; }
+
+/* ------------------------------------------------------- 语句积木（块） */
+.blk {
+  position:relative;
+  width:fit-content; min-width:132px; max-width:660px;
+  margin:0 0 4px;
+  background:var(--panel);
+  border:1px solid var(--line2);
+  box-shadow:inset 0 0 0 1px rgba(4,5,11,.6);
+}
+.blk.blk-if, .blk.blk-ifloop, .blk.blk-loop, .blk.blk-skill { width:fit-content; }
+
+.blk-h {
+  display:flex; align-items:center; gap:5px;
+  padding:3px 6px; cursor:grab;
+  min-height:20px;
+}
+.blk-h:active { cursor:grabbing; }
+.blk-t { color:var(--cyanl); font-size:12px; }
+.blk-lbl { color:var(--dim); font-size:11px; padding:1px 6px; }
+
+/* 凹槽（顶部）与凸起（底部）——Scratch 的咬合感 */
+.blk > .blk-h::before {
+  content:""; position:absolute; left:12px; top:0;
+  width:16px; height:5px; background:var(--line2);
+  border-radius:0 0 4px 4px;
+}
+.blk > .blk-h::after {
+  content:""; position:absolute; left:12px; bottom:-4px;
+  width:16px; height:4px; background:var(--line2);
+  border-radius:0 0 4px 4px;
+}
+
+/* 参数控件 */
+.pchip {
+  background:transparent; border:1px solid var(--line2);
+  color:var(--amber); font-size:11px;
+  padding:0 5px; cursor:pointer; border-radius:3px;
+  line-height:15px;
+}
+.pchip:hover { border-color:var(--amber); background:rgba(255,176,32,.08); }
+.pnumwrap { display:inline-flex; }
+.pnum {
+  width:42px; padding:0 3px;
+  background:var(--ink); color:var(--acid);
+  border:1px solid var(--line2); text-align:center;
+  font-size:11px; line-height:15px;
+}
+.pnum::-webkit-outer-spin-button, .pnum::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
+
+.blk-x {
+  margin-left:auto; padding:0 4px;
+  background:transparent; border:1px solid transparent;
+  color:var(--dim); cursor:pointer; font-size:10px; line-height:14px;
+}
+.blk-x:hover { color:var(--red); border-color:var(--red); }
+
+/* C 型开口槽：左缘竖线 + 内容缩进 */
+.blk-body {
+  margin-left:14px; padding:3px 0 3px 4px;
+  border-left:4px solid var(--cyan);
+  min-height:18px;
+}
+.blk-body.slot { display:block; }
+.blk-mid {
+  margin-left:14px; padding:1px 4px;
+  border-left:4px solid var(--cyan);
+  color:var(--dim); font-size:11px;
+}
+.blk-tail {
+  height:7px; margin-top:2px;
+  border-left:4px solid var(--cyan);
+  border-top:1px solid var(--line2);
+  background:var(--panel);
+}
+.blk.blk-skill { border-color:var(--acidD); }
+.blk.blk-skill > .blk-h { background:rgba(166,255,46,.06); }
+.blk.blk-skill .blk-body { border-left-color:var(--acid); }
+.blk.blk-skill .blk-tail { border-left-color:var(--acid); }
+
+.slot-empty {
+  color:var(--dim); font-size:11px;
+  padding:2px 6px; margin:1px 0;
+  border:1px dashed var(--line2);
+  width:fit-content; min-width:90px;
+}
+
+/* ------------------------------------------------------- 条件（椭圆块） */
+.cond-slot {
+  display:inline-flex; align-items:center; gap:4px;
+  padding:1px 5px; margin:0 2px;
+  border:1px dashed var(--line2); border-radius:999px;
+  min-width:64px; min-height:18px;
+}
+.cond-slot.hot { border-color:var(--acid); box-shadow:0 0 0 2px rgba(166,255,46,.25); }
+.cond-empty { color:var(--dim); font-size:11px; padding:0 4px; }
+
+.rp {
+  display:inline-flex; align-items:center; gap:4px;
+  padding:1px 9px; border-radius:999px;
+  background:var(--panel);
+  border:1px solid var(--mag);
+  color:var(--magl); font-size:11px;
+  cursor:grab;
+}
+.rp .pchip { color:var(--magl); border-color:var(--magd); }
+.rp .pchip:hover { border-color:var(--magl); background:rgba(255,42,212,.10); }
+.rp .blk-x { margin-left:2px; }
+.rp-t { color:var(--mag); }
+
+.opchip {
+  padding:0 6px; cursor:pointer;
+  background:var(--ink); color:var(--acid);
+  border:1px solid var(--acidD); border-radius:999px;
+  font-size:11px; line-height:15px;
+}
+.opchip:hover { border-color:var(--acid); }
+
+/* ----------------------------------------------------------- 拖动/高亮 */
+.drag-ghost {
+  position:fixed; z-index:900; pointer-events:none;
+  padding:2px 8px;
+  background:var(--panel); color:var(--cyanl);
+  border:1px solid var(--cyan);
+  font-size:12px; opacity:.92;
+  box-shadow:0 0 12px rgba(62,242,255,.35);
+}
+.drag-ghost.cond { border-radius:999px; border-color:var(--mag); color:var(--magl); }
+
+.drop-line {
+  height:3px; margin:1px 0;
+  background:var(--acid);
+  box-shadow:0 0 8px rgba(166,255,46,.8);
+}
+
+.blk.err, .rp.err {
+  border-color:var(--red);
+  box-shadow:0 0 0 1px var(--red), 0 0 10px rgba(255,59,84,.35);
+}
+.errmsg {
+  margin:2px 0 3px 6px; padding:1px 6px;
+  color:var(--red); font-size:11px;
+  border-left:2px solid var(--red);
+  background:rgba(255,59,84,.07);
+  max-width:520px;
+}
+.blk.flash, .rp.flash { animation:aiflash .45s linear 2; }
+@keyframes aiflash {
+  0%,100% { box-shadow:0 0 0 1px var(--amber); }
+  50%     { box-shadow:0 0 0 3px var(--amber); }
+}
+
+/* ------------------------------------------------------------- 右栏 */
+.ai-side {
+  width:272px; flex:0 0 272px; overflow:auto;
+  border-left:1px solid var(--line2);
+  background:var(--bg);
+  padding:8px 10px 40px;
+}
+.ai-side-h {
+  color:var(--dim); font-size:10px; letter-spacing:3px;
+  margin:8px 0 6px; border-bottom:1px solid var(--line); padding-bottom:3px;
+}
+.ai-tip { color:var(--dim); font-size:11px; padding:4px 2px; }
+.ai-item {
+  display:flex; align-items:center; gap:6px;
+  padding:4px 6px; margin-bottom:4px;
+  background:var(--panel); border:1px solid var(--line2);
+  cursor:pointer; font-size:12px;
+}
+.ai-item:hover { border-color:var(--cyan); }
+.ai-item.on { border-color:var(--cyan); color:var(--cyanl); }
+.ai-item-n { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ai-item-s { margin-left:auto; font-size:10px; padding:0 4px; border:1px solid var(--line2); }
+.ai-item-s.ready { color:var(--acid); border-color:var(--acidD); }
+.ai-item-s.draft { color:var(--amber); border-color:var(--line2); }
+
+.ai-prob {
+  display:flex; gap:5px; align-items:flex-start;
+  padding:4px 6px; margin-bottom:4px;
+  background:rgba(255,59,84,.07);
+  border-left:2px solid var(--red);
+  font-size:11px; color:var(--txt);
+  word-break:break-word; overflow-wrap:anywhere;
+}
+.ai-prob[data-problemuid] { cursor:pointer; }
+.ai-prob[data-problemuid]:hover { background:rgba(255,59,84,.16); }
+.ai-prob-tag { color:var(--red); flex:0 0 auto; max-width:96px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ai-prob-txt { color:var(--txt); flex:1 1 auto; }
+.ai-ok { color:var(--acid); font-size:11px; padding:4px 2px; }
+.ai-warn { color:var(--amber); font-size:11px; padding:2px 2px; }

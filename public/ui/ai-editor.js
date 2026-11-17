@@ -1,0 +1,824 @@
+/* =====================================================================
+   ai-editor.js —— #/ai AI 编辑器（Scratch 形态）
+   ---------------------------------------------------------------------
+   形状（用户 2026-11-17 定稿）：
+     · 语句块 = 带凹槽/凸起的积木，纵向堆叠；
+     · 「如果」「如果…则循环」「循环次数」= C 型块，内部是开口槽（左缘竖线 + 内容缩进）；
+     · 「释放技能」= E 型块，一条脊柱上下两个开口槽
+        槽 A「无法释放时」     ← 显示顺序 = 判断顺序：先判能不能放（CD/法力/体力/血量）
+        槽 B「对方不在射程内时」← 能放但够不着
+        空槽默认按「等待」编译（服务端"每条分支都要有 action"因此天然满足）；
+     · 条件是椭圆报告块，插进 C 型块头部的椭圆槽；从第二个条件起前面有「且/或」按钮；
+     · 参数一律是块上的**下拉/按钮**（点一下换下一档）与内联数字框，不弹输入框；
+     · 左侧调色板分「基础 / 条件 / 结构」三组，**拖出**即放到目标槽；拖到空白处 = 删除；
+     · 拖动时目标槽显示**插入位置横线**（条件槽高亮），可任意嵌套。
+   校验：每次增/删/改都跑一次 —— 本地规则（空分支、循环体无动作、跳出越界、标记/跳转配对…）
+   立刻出结果；再把编译好的 program 送 `POST /api/v1/me/ai/validate` 拿服务端逐条中文错误，
+   错误 path 由 ai-model 的 map 回映射到积木 → 出错块高亮 + 就地提示。
+   ===================================================================== */
+'use strict';
+
+var AiEditor = (function () {
+
+var M = null;
+var S = {
+  host: null, active: false,
+  root: [], name: '', aiId: null, lockedUid: null,
+  list: [], local: [], server: null, tx: 0, timer: 0,
+  busy: false, els: null, scroll: 0,
+  hotEl: null, lineEl: null
+};
+
+/* ----------------------------------------------------------------- 小工具 */
+function el(tag, cls, txt) {
+  var e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (txt !== undefined && txt !== null) e.textContent = txt;
+  return e;
+}
+function q(sel, root) { return (root || document).querySelector(sel); }
+function depthOf(node) { var d = 0; while (node && node.parentNode) { d += 1; node = node.parentNode; } return d; }
+function kindOf(n) { var d = n && M.defOf(n.t); return d ? d.kind : 'stmt'; }
+function isCond(n) { var k = kindOf(n); return k === 'cond' || k === 'special'; }
+
+/* ============================================================ 1. 页面骨架 */
+function renderShell() {
+  var p = el('div', 'ai-page');
+  p.innerHTML =
+    '<div class="ai-top">' +
+      '<span class="ai-title">AI 编辑器</span>' +
+      '<input class="ai-name" data-hook="name" maxlength="24" spellcheck="false" placeholder="AI 名称">' +
+      '<span class="ai-badge wait" data-hook="badge">…</span>' +
+      '<span class="ai-sp"></span>' +
+      '<button class="ai-btn" data-act="new">新建</button>' +
+      '<button class="ai-btn" data-act="check">重新校验</button>' +
+      '<button class="ai-btn" data-act="draft">存为草稿</button>' +
+      '<button class="ai-btn primary" data-act="save" data-hook="savebtn">保存</button>' +
+    '</div>' +
+    '<div class="ai-main">' +
+      '<div class="ai-pal" data-hook="pal"></div>' +
+      '<div class="ai-canvas" data-hook="canvas"></div>' +
+      '<div class="ai-side">' +
+        '<div class="ai-side-h">我的 AI</div>' +
+        '<div class="ai-list" data-hook="list"><div class="ai-tip">读取中…</div></div>' +
+        '<div class="ai-side-h">问题 / 提示</div>' +
+        '<div class="ai-problems" data-hook="problems"></div>' +
+      '</div>' +
+    '</div>';
+  S.host.appendChild(p);
+
+  S.els = {
+    page: p,
+    name: q('[data-hook=name]', p),
+    badge: q('[data-hook=badge]', p),
+    savebtn: q('[data-hook=savebtn]', p),
+    pal: q('[data-hook=pal]', p),
+    canvas: q('[data-hook=canvas]', p),
+    list: q('[data-hook=list]', p),
+    problems: q('[data-hook=problems]', p)
+  };
+
+  S.els.name.value = S.name;
+  S.els.name.addEventListener('input', function () { S.name = S.els.name.value; updateBadge(); });
+
+  p.addEventListener('click', function (e) {
+    var act = e.target.closest('[data-act]');
+    if (act) {
+      var a = act.getAttribute('data-act');
+      if (a === 'new') newAi();
+      else if (a === 'check') { scheduleValidate(true); }
+      else if (a === 'draft') save('draft');
+      else if (a === 'save') save('ready');
+      return;
+    }
+    var chip = e.target.closest('.pchip');
+    if (chip) { cycleParam(chip); return; }
+    var opc = e.target.closest('.opchip');
+    if (opc) { toggleOp(opc); return; }
+    var del = e.target.closest('.blk-x');
+    if (del) { removeByUid(del.getAttribute('data-del')); return; }
+    var ai = e.target.closest('[data-aiid]');
+    if (ai) { loadAi(ai.getAttribute('data-aiid')); return; }
+    var prob = e.target.closest('[data-problemuid]');
+    if (prob) { focusUid(prob.getAttribute('data-problemuid')); return; }
+  });
+
+  S.els.canvas.addEventListener('change', function (e) {
+    var inp = e.target.closest('.pnum');
+    if (!inp) return;
+    var box = inp.closest('[data-uid]');
+    if (!box) return;
+    var node = findNode(S.root, box.getAttribute('data-uid'));
+    if (!node) return;
+    var spec = paramSpec(node.t, inp.getAttribute('data-p'));
+    var v = Number(inp.value);
+    if (!isFinite(v)) v = spec && spec.num ? spec.num.min : 0;
+    if (spec && spec.num) v = Math.max(spec.num.min, Math.min(spec.num.max, Math.round(v)));
+    node.p[inp.getAttribute('data-p')] = v;
+    renderProgram();
+    scheduleValidate();
+  });
+
+  document.addEventListener('mousedown', onDown, true);
+  renderPalette();
+}
+
+/* ============================================================ 2. 调色板 */
+function renderPalette() {
+  var pal = S.els.pal;
+  pal.innerHTML = '';
+  M.GROUPS.forEach(function (g) {
+    var box = el('div', 'pal-grp');
+    box.appendChild(el('div', 'pal-h', g.name));
+    g.items.forEach(function (it) {
+      var d = M.defOf(it.t);
+      var label = it.label || (d ? d.name : it.t);
+      var item = el('div', 'pal-item' + (kindOf({ t: it.t }) === 'stmt' ? ' stmt' : ' cond'));
+      item.setAttribute('data-tpl', it.t);
+      item.setAttribute('data-grip', '1');
+      if (it.preset) item.setAttribute('data-preset', JSON.stringify(it.preset));
+      item.setAttribute('data-label', label);
+      item.appendChild(el('span', 'pal-t', label));
+      if (it.t === 'if' || it.t === 'ifloop') item.appendChild(el('span', 'pal-sub', '带条件槽'));
+      box.appendChild(item);
+    });
+    pal.appendChild(box);
+  });
+}
+
+/* ============================================================ 3. 积木渲染 */
+function paramSpec(t, key) {
+  var d = M.defOf(t);
+  if (!d) return null;
+  return (d.params || []).filter(function (s) { return s.k === key; })[0] || null;
+}
+
+function chip(node, spec) {
+  var b = el('button', 'pchip');
+  b.setAttribute('data-p', spec.k);
+  b.textContent = M.paramText(node.t, spec.k, node.p[spec.k]) + ' ▾';
+  return b;
+}
+
+function paramEl(node, sp) {
+  if (sp.num) {
+    var wrap = el('span', 'pnumwrap');
+    var inp = el('input', 'pnum');
+    inp.type = 'number';
+    inp.min = sp.num.min; inp.max = sp.num.max; inp.step = sp.num.step || 1;
+    inp.value = node.p[sp.k];
+    inp.setAttribute('data-p', sp.k);
+    wrap.appendChild(inp);
+    return wrap;
+  }
+  return chip(node, sp);
+}
+
+function paramRow(node) {
+  var d = M.defOf(node.t);
+  return (d.params || []).map(function (sp) { return paramEl(node, sp); });
+}
+
+function specOf(node, key) {
+  var d = M.defOf(node.t);
+  return (d.params || []).filter(function (s) { return s.k === key; })[0] || null;
+}
+
+/* 语句块 */
+function blockEl(node) {
+  var d = M.defOf(node.t);
+  if (!d) return el('div', 'blk', '?');
+  if (isCond(node)) return reporterEl(node);
+
+  var wrap = el('div', 'blk blk-' + node.t);
+  wrap.setAttribute('data-uid', node.id);
+
+  /* 头部（拖动手柄） */
+  var head = el('div', 'blk-h');
+  head.setAttribute('data-grip', '1');
+  var title = el('span', 'blk-t');
+  if (node.t === 'if') title.textContent = '如果';
+  else if (node.t === 'ifloop') title.textContent = '如果';
+  else if (node.t === 'loop') title.textContent = '循环';
+  else title.textContent = M.titleOf(node);
+  head.appendChild(title);
+
+  if (node.t === 'if' || node.t === 'ifloop') {
+    head.appendChild(condSlot(node));
+    head.appendChild(el('span', 'blk-t', node.t === 'if' ? '则' : '则循环'));
+  }
+  if (node.t === 'loop') {
+    /* 循环：模式下拉 + （次数模式下）内联数字框；标题只说「循环」，避免和模式下拉重复 */
+    var modeSpec = specOf(node, 'mode');
+    var nSpec = specOf(node, 'n');
+    if (modeSpec) head.appendChild(paramEl(node, modeSpec));
+    if (node.p.mode === 'count' && nSpec) {
+      head.appendChild(paramEl(node, nSpec));
+      head.appendChild(el('span', 'blk-t', '次'));
+    }
+  } else {
+    paramRow(node).forEach(function (x) { head.appendChild(x); });
+  }
+
+  if (node.id !== S.lockedUid) {
+    var x = el('button', 'blk-x', '✕');
+    x.setAttribute('data-del', node.id);
+    x.title = '删除这个积木';
+    head.appendChild(x);
+  }
+  wrap.appendChild(head);
+
+  /* 开口槽 */
+  if (node.t === 'if') {
+    wrap.appendChild(bodySlot(node, 'then'));
+    wrap.appendChild(el('div', 'blk-mid', '否则'));
+    wrap.appendChild(bodySlot(node, 'else'));
+    wrap.appendChild(el('div', 'blk-tail'));
+  } else if (node.t === 'ifloop' || node.t === 'loop') {
+    wrap.appendChild(bodySlot(node, 'body'));
+    wrap.appendChild(el('div', 'blk-tail'));
+  } else if (node.t === 'skill') {
+    ['fail', 'out'].forEach(function (k) { /* fail = 槽A（先判），out = 槽B */
+      var lbl = el('div', 'blk-lbl', (d.slotNames && d.slotNames[k]) || k);
+      wrap.appendChild(lbl);
+      wrap.appendChild(bodySlot(node, k, true));
+    });
+    wrap.appendChild(el('div', 'blk-tail'));
+  }
+  return wrap;
+}
+
+function bodySlot(node, key, isSkillSlot) {
+  var s = el('div', 'blk-body slot');
+  s.setAttribute('data-slot', key);
+  s.setAttribute('data-owner', node.id);
+  var list = (node.slots && node.slots[key]) || [];
+  list.forEach(function (c) { s.appendChild(blockEl(c)); });
+  if (!list.length) {
+    var hint = el('div', 'slot-empty', isSkillSlot ? '（空 → 等待）' : '拖积木到这里');
+    s.appendChild(hint);
+  }
+  return s;
+}
+
+function condSlot(node) {
+  var s = el('span', 'cond-slot');
+  s.setAttribute('data-condslot', node.id);
+  var items = (node.cond && node.cond.items) || [];
+  if (!items.length) s.appendChild(el('span', 'cond-empty', '拖条件'));
+  items.forEach(function (it, i) {
+    if (i > 0) {
+      var opb = el('button', 'opchip', it.op === 'or' ? '或' : '且');
+      opb.setAttribute('data-op', String(i));
+      s.appendChild(opb);
+    }
+    s.appendChild(reporterEl(it.node));
+  });
+  return s;
+}
+
+/* 椭圆报告块（条件） */
+function reporterEl(node) {
+  var r = el('span', 'rp rp-' + node.t);
+  r.setAttribute('data-uid', node.id);
+  r.setAttribute('data-grip', '1');
+  r.appendChild(el('span', 'rp-t', M.titleOf(node)));
+  paramRow(node).forEach(function (x) { r.appendChild(x); });
+  if (node.id !== S.lockedUid) {
+    var x = el('button', 'blk-x', '✕');
+    x.setAttribute('data-del', node.id);
+    r.appendChild(x);
+  }
+  return r;
+}
+
+function renderProgram() {
+  if (!S.els) return;
+  var cv = S.els.canvas;
+  var keep = cv.scrollTop;
+  cv.innerHTML = '';
+  var holder = el('div', 'ai-rootbox');
+  var slot = el('div', 'slot ai-rootslot');
+  slot.setAttribute('data-slot', 'root');
+  slot.setAttribute('data-owner', '');
+  S.root.forEach(function (n) { slot.appendChild(blockEl(n)); });
+  if (!S.root.length) slot.appendChild(el('div', 'slot-empty', '把积木拖到这里'));
+  holder.appendChild(slot);
+  cv.appendChild(holder);
+  cv.scrollTop = keep;
+  applyErrors();
+}
+
+/* ============================================================ 4. 错误高亮 */
+function errsByUid() {
+  var m = {};
+  function add(e) {
+    if (!e || !e.uid) return;
+    (m[e.uid] = m[e.uid] || []).push(e.message);
+  }
+  S.local.forEach(add);
+  if (S.server && !S.server.ok) (S.server.errors || []).forEach(add);
+  return m;
+}
+function applyErrors() {
+  var map = errsByUid();
+  var nodes = S.els.canvas.querySelectorAll('[data-uid]');
+  Array.prototype.forEach.call(nodes, function (box) {
+    var uid = box.getAttribute('data-uid');
+    var msgs = map[uid];
+    var prev = box.querySelector(':scope > .errmsg');
+    if (prev) prev.parentNode.removeChild(prev);
+    box.classList.toggle('err', !!msgs);
+    if (msgs && msgs.length) {
+      var d = el('div', 'errmsg', msgs.join('；'));
+      box.appendChild(d);
+    }
+  });
+}
+function focusUid(uid) {
+  var box = S.els.canvas.querySelector('[data-uid="' + uid + '"]');
+  if (!box) return;
+  box.scrollIntoView({ block: 'center' });
+  box.classList.add('flash');
+  setTimeout(function () { box.classList.remove('flash'); }, 900);
+}
+
+/* ============================================================ 5. 参数交互 */
+function cycleParam(chipEl) {
+  var box = chipEl.closest('[data-uid]');
+  if (!box) return;
+  var node = findNode(S.root, box.getAttribute('data-uid'));
+  if (!node) return;
+  var key = chipEl.getAttribute('data-p');
+  var spec = paramSpec(node.t, key);
+  if (!spec || !spec.list) return;
+  var cur = node.p[key];
+  var idx = 0;
+  for (var i = 0; i < spec.list.length; i += 1) if (spec.list[i].v === cur) { idx = i; break; }
+  node.p[key] = spec.list[(idx + 1) % spec.list.length].v;
+  renderProgram();
+  scheduleValidate();
+}
+
+function toggleOp(opEl) {
+  var slotEl = opEl.closest('[data-condslot]');
+  if (!slotEl) return;
+  var node = findNode(S.root, slotEl.getAttribute('data-condslot'));
+  if (!node || !node.cond) return;
+  var i = Number(opEl.getAttribute('data-op'));
+  var it = node.cond.items[i];
+  if (!it) return;
+  it.op = it.op === 'or' ? 'and' : 'or';
+  renderProgram();
+  scheduleValidate();
+}
+
+function findNode(list, uid) {
+  var hit = null;
+  if (uid) M.walk(list, function (n) { if (!hit && n.id === uid) hit = n; });
+  return hit;
+}
+
+function removeByUid(uid) {
+  if (!uid) return;
+  if (uid === S.lockedUid) { DL.toast('默认的「无限循环」不能删除（它是程序的入口）', 'warn'); return; }
+  M.removeNode(S.root, uid);
+  renderProgram();
+  scheduleValidate();
+}
+
+/* ============================================================ 6. 拖动 */
+var drag = null;
+
+function onDown(e) {
+  if (!S.active || e.button !== 0) return;
+  var t = e.target;
+  if (!t || !t.closest) return;
+  if (t.closest('.pchip, .pnum, .opchip, .blk-x, .ai-name, input, textarea, select')) return;
+  var grip = t.closest('[data-grip]');
+  if (!grip) return;
+
+  var palItem = t.closest('[data-tpl]');
+  var nodeEl = t.closest('[data-uid]');
+
+  if (palItem) {
+    var tpl = palItem.getAttribute('data-tpl');
+    var preset = null;
+    try { preset = JSON.parse(palItem.getAttribute('data-preset') || 'null'); } catch (err) { preset = null; }
+    drag = { kind: 'tpl', tpl: tpl, preset: preset, label: palItem.getAttribute('data-label'), blocked: {} };
+  } else if (nodeEl) {
+    var uid = nodeEl.getAttribute('data-uid');
+    var node = findNode(S.root, uid);
+    if (!node) return;
+    if (uid === S.lockedUid) { DL.toast('默认的「无限循环」不能拖动/删除', 'warn'); return; }
+    var blocked = {};
+    M.walk([node], function (n) { blocked[n.id] = true; });
+    drag = { kind: 'node', uid: uid, node: node, label: M.titleOf(node), blocked: blocked };
+  } else {
+    return;
+  }
+
+  drag.cond = drag.kind === 'tpl' ? (kindOf({ t: drag.tpl }) !== 'stmt') : isCond(drag.node);
+  drag.moved = false;
+  drag.ghost = el('div', 'drag-ghost' + (drag.cond ? ' cond' : ''), drag.label);
+  document.body.appendChild(drag.ghost);
+  moveGhost(e.clientX, e.clientY);
+
+  document.addEventListener('mousemove', onMove, true);
+  document.addEventListener('mouseup', onUp, true);
+  e.preventDefault();
+}
+
+function moveGhost(x, y) {
+  if (!drag || !drag.ghost) return;
+  drag.ghost.style.left = (x + 12) + 'px';
+  drag.ghost.style.top = (y + 10) + 'px';
+}
+
+function onMove(e) {
+  if (!drag) return;
+  if (!drag.moved) drag.moved = true;
+  moveGhost(e.clientX, e.clientY);
+  var hit = hitTest(e.clientX, e.clientY);
+  showIndicator(hit);
+  e.preventDefault();
+}
+
+function onUp(e) {
+  document.removeEventListener('mousemove', onMove, true);
+  document.removeEventListener('mouseup', onUp, true);
+  var hit = hitTest(e.clientX, e.clientY);
+  clearIndicator();
+  if (drag && drag.ghost && drag.ghost.parentNode) drag.ghost.parentNode.removeChild(drag.ghost);
+
+  var d = drag;
+  drag = null;
+  if (!d) return;
+
+  if (!hit) {
+    /* 拖到空白处 = 删除（调色板拖出没放下就什么都不做） */
+    if (d.kind === 'node') {
+      M.removeNode(S.root, d.uid);
+      DL.toast('已移除积木', 'ok');
+      renderProgram();
+      scheduleValidate();
+    }
+    return;
+  }
+
+  if (hit.type === 'cond') {
+    var owner = findNode(S.root, hit.owner);
+    if (!owner || !owner.cond) return;
+    if (!d.cond) { DL.toast('语句积木不能放进条件槽', 'warn'); return; }
+    var cnode = d.kind === 'tpl' ? M.newNode(d.tpl, d.preset) : M.removeNode(S.root, d.uid);
+    if (!cnode) return;
+    owner.cond.items.push({ op: 'and', node: cnode });
+    renderProgram();
+    scheduleValidate();
+    return;
+  }
+
+  /* 语句槽 */
+  if (d.cond) { DL.toast('条件要插在『如果』的椭圆槽里', 'warn'); return; }
+  var ownerNode = hit.owner ? findNode(S.root, hit.owner) : null;
+  var newNodeObj;
+  var adjust = 0;
+  if (d.kind === 'tpl') {
+    newNodeObj = M.newNode(d.tpl, d.preset);
+  } else {
+    var from = M.locate(S.root, d.uid);
+    if (from && from.parent && hit.owner && from.parent.id === hit.owner && from.slot === hit.key && from.index < hit.index) {
+      adjust = -1;
+    }
+    newNodeObj = M.removeNode(S.root, d.uid);
+  }
+  if (!newNodeObj) return;
+  M.insertNode(S.root, ownerNode, hit.key === 'root' ? null : hit.key, hit.index + adjust, newNodeObj);
+  renderProgram();
+  scheduleValidate();
+}
+
+/* 命中测试：语句槽（插入下标）与条件槽（整体替换/追加） */
+function hitTest(x, y) {
+  if (!drag) return null;
+  var best = null;
+
+  if (drag.cond) {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-condslot]'), function (cs) {
+      var owner = cs.getAttribute('data-condslot');
+      if (drag.blocked[owner]) return;
+      var r = cs.getBoundingClientRect();
+      var pad = 8;
+      if (x < r.left - pad || x > r.right + pad || y < r.top - pad || y > r.bottom + pad) return;
+      var cx = (r.left + r.right) / 2;
+      var cy = (r.top + r.bottom) / 2;
+      var score = Math.sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy)) - depthOf(cs) * 4;
+      if (!best || score < best.score) best = { type: 'cond', owner: owner, score: score, el: cs };
+    });
+    return best;
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('[data-slot]'), function (slotEl) {
+    var owner = slotEl.getAttribute('data-owner') || '';
+    if (owner && drag.blocked[owner]) return;
+    var r = slotEl.getBoundingClientRect();
+    if (x < r.left - 70 || x > r.right + 40) return;
+    if (y < r.top - 16 || y > r.bottom + 16) return;
+
+    var kids = Array.prototype.filter.call(slotEl.children, function (c) { return c.classList.contains('blk'); });
+    var idx = 0;
+    for (var i = 0; i < kids.length; i += 1) {
+      var kr = kids[i].getBoundingClientRect();
+      if (y > kr.top + kr.height / 2) idx += 1;
+    }
+    var lineY;
+    if (kids.length === 0) lineY = r.top + Math.min(10, r.height / 2);
+    else if (idx < kids.length) lineY = kids[idx].getBoundingClientRect().top;
+    else lineY = kids[kids.length - 1].getBoundingClientRect().bottom;
+
+    var score = Math.abs(y - lineY) - depthOf(slotEl) * 5;
+    if (!best || score < best.score) {
+      best = { type: 'slot', owner: owner || null, key: slotEl.getAttribute('data-slot'), index: idx, score: score, el: slotEl };
+    }
+  });
+  return best;
+}
+
+function showIndicator(hit) {
+  clearIndicator();
+  if (!hit) return;
+  if (hit.type === 'cond') {
+    hit.el.classList.add('hot');
+    S.hotEl = hit.el;
+    return;
+  }
+  var line = el('div', 'drop-line');
+  var kids = Array.prototype.filter.call(hit.el.children, function (c) { return c.classList.contains('blk'); });
+  if (hit.index < kids.length) hit.el.insertBefore(line, kids[hit.index]);
+  else hit.el.appendChild(line);
+  S.lineEl = line;
+}
+
+function clearIndicator() {
+  if (S.hotEl) { S.hotEl.classList.remove('hot'); S.hotEl = null; }
+  if (S.lineEl && S.lineEl.parentNode) S.lineEl.parentNode.removeChild(S.lineEl);
+  S.lineEl = null;
+}
+
+/* ============================================================ 7. 校验 */
+function scheduleValidate(force) {
+  if (!S.active || !S.els) return;
+  S.local = M.validateLocal(S.root);
+  renderProblems();
+  updateBadge();
+  if (S.timer) clearTimeout(S.timer);
+  S.timer = setTimeout(runRemote, force ? 0 : 260);
+}
+
+function runRemote() {
+  if (!S.active) return;
+  var built = M.buildProgram(S.root);
+  var mine = ++S.tx;
+  S.busy = true;
+  updateBadge();
+  DL.post('/api/v1/me/ai/validate', { program: built.program }, { silent: true }).then(function (r) {
+    if (!S.active || mine !== S.tx) return;
+    S.busy = false;
+    if (r.ok) {
+      S.server = { ok: true, warnings: (r.data && r.data.warnings) || [] };
+    } else {
+      var e = r.error || {};
+      var details = Array.isArray(e.details) ? e.details : [];
+      S.server = {
+        ok: false,
+        message: e.message || e.code || ('HTTP ' + r.status),
+        errors: details.length ? M.mapServerErrors(built.map, details)
+          : [{ uid: null, message: e.message || '服务端校验未通过' }]
+      };
+    }
+    applyErrors();
+    renderProblems();
+    updateBadge();
+  });
+}
+
+function totalProblems() {
+  var n = S.local.length;
+  if (S.server && !S.server.ok) n += (S.server.errors || []).length;
+  return n;
+}
+
+function updateBadge() {
+  if (!S.els) return;
+  var badge = S.els.badge;
+  var n = totalProblems();
+  if (S.busy) { badge.className = 'ai-badge wait'; badge.textContent = '校验中…'; }
+  else if (n > 0) { badge.className = 'ai-badge bad'; badge.textContent = '✗ ' + n + ' 个问题'; }
+  else if (S.server && S.server.ok) { badge.className = 'ai-badge ok'; badge.textContent = '✓ 校验通过'; }
+  else { badge.className = 'ai-badge wait'; badge.textContent = '待校验'; }
+
+  var btn = S.els.savebtn;
+  var why = saveBlockedReason();
+  btn.disabled = !!why || S.busy;
+  btn.title = why || '保存为正式 AI';
+}
+
+function saveBlockedReason() {
+  if (!S.name || !String(S.name).trim()) return '先给 AI 起个名字';
+  if (S.local.length) return '还有 ' + S.local.length + ' 个本地问题没修（见右侧「问题」列表）';
+  if (S.busy) return '正在校验，请稍候';
+  if (S.server && !S.server.ok) return '服务端校验未通过：[' + S.server.message + ']';
+  if (!S.server || !S.server.ok) return '还没有拿到服务端校验结果';
+  return '';
+}
+
+function renderProblems() {
+  if (!S.els) return;
+  var box = S.els.problems;
+  box.innerHTML = '';
+  var any = false;
+  S.local.forEach(function (e) {
+    any = true;
+    box.appendChild(problemRow(e.uid, e.message, '本地'));
+  });
+  if (S.server && !S.server.ok) {
+    (S.server.errors || []).forEach(function (e) {
+      any = true;
+      box.appendChild(problemRow(e.uid, e.message, e.path ? ('服务端 ' + e.path) : '服务端'));
+    });
+    if (!(S.server.errors || []).length) {
+      any = true;
+      box.appendChild(problemRow(null, S.server.message || '服务端校验未通过', '服务端'));
+    }
+  }
+  if (!any) {
+    var ok = el('div', 'ai-ok', S.server && S.server.ok ? '✓ 服务端校验通过，可以保存' : '✓ 本地检查通过');
+    box.appendChild(ok);
+    if (S.server && S.server.ok && (S.server.warnings || []).length) {
+      S.server.warnings.forEach(function (w) {
+        box.appendChild(el('div', 'ai-warn', '提醒：' + (w.message || w.code)));
+      });
+    }
+  }
+  updateBadge();
+}
+
+function problemRow(uid, msg, tag) {
+  var row = el('div', 'ai-prob');
+  if (uid) {
+    row.setAttribute('data-problemuid', uid);
+    row.title = '点击定位到这个积木';
+  }
+  row.appendChild(el('span', 'ai-prob-tag', tag));
+  row.appendChild(el('span', 'ai-prob-txt', msg));
+  return row;
+}
+
+/* ============================================================ 8. 存取 */
+function newAi() {
+  S.root = M.defaultTree();
+  S.lockedUid = S.root[0] ? S.root[0].id : null;
+  S.name = '新 AI';
+  S.aiId = null;
+  S.server = null;
+  if (S.els) {
+    S.els.name.value = S.name;
+    renderProgram();
+    renderList();
+  }
+  scheduleValidate(true);
+}
+
+function loadAi(aiId) {
+  var item = null;
+  S.list.forEach(function (x) { if (x.aiId === aiId) item = x; });
+  if (!item) return;
+  var t = M.treeFromProgram(item.program);
+  S.root = t.root;
+  S.lockedUid = (S.root[0] && S.root[0].t === 'loop') ? S.root[0].id : null;
+  S.name = item.name || 'AI';
+  S.aiId = item.aiId;
+  S.server = null;
+  if (S.els) S.els.name.value = S.name;
+  renderProgram();
+  renderList();
+  if (t.warnings && t.warnings.length) DL.toast(t.warnings[0], 'warn', 4200);
+  else DL.toast('已打开「' + S.name + '」' + (item.status === 'draft' ? '（草稿）' : ''), 'ok');
+  scheduleValidate(true);
+}
+
+function renderList() {
+  if (!S.els) return;
+  var box = S.els.list;
+  box.innerHTML = '';
+  if (!S.list.length) { box.appendChild(el('div', 'ai-tip', '还没有保存过的 AI')); return; }
+  S.list.forEach(function (it) {
+    var b = el('div', 'ai-item' + (it.aiId === S.aiId ? ' on' : ''));
+    b.setAttribute('data-aiid', it.aiId);
+    b.appendChild(el('span', 'ai-item-n', it.name || it.aiId));
+    b.appendChild(el('span', 'ai-item-s ' + (it.status === 'draft' ? 'draft' : 'ready'),
+      it.status === 'draft' ? '草稿' : '正式'));
+    box.appendChild(b);
+  });
+}
+
+function fetchList() {
+  return DL.get('/api/v1/me/ai', { silent: true }).then(function (r) {
+    if (!S.active) return;
+    if (r.ok && r.data) { S.list = r.data.items || []; renderList(); }
+    else if (S.els) { S.els.list.innerHTML = '<div class="ai-tip">读取失败</div>'; }
+  });
+}
+
+function save(status) {
+  if (S.busy) return;
+  var name = String(S.els.name.value || '').trim();
+  if (!name) { DL.toast('先给 AI 起个名字', 'warn'); return; }
+  if (status === 'ready') {
+    var why = saveBlockedReason();
+    if (why) { DL.toast('不能保存：' + why, 'err', 4200); return; }
+  }
+  S.name = name;
+  var built = M.buildProgram(S.root);
+  var body = { name: name, program: built.program, status: status };
+  S.busy = true;
+  updateBadge();
+  var req;
+  if (S.aiId) {
+    req = DL.api('/api/v1/me/ai/' + encodeURIComponent(S.aiId), { method: 'PUT', body: body, silent: true });
+  } else {
+    req = DL.post('/api/v1/me/ai', body, { silent: true });
+  }
+  req.then(function (r) {
+    S.busy = false;
+    if (r.ok) {
+      S.aiId = (r.data && r.data.aiId) || S.aiId;
+      DL.toast(status === 'draft' ? '已存为草稿' : '已保存（正式 AI）', 'ok');
+      fetchList();
+      updateBadge();
+      return;
+    }
+    var e = r.error || {};
+    var det = (e.details && e.details[0]) ? ('：' + e.details[0].message) : '';
+    DL.toast('保存失败 [' + (e.code || r.status) + '] ' + (e.message || '') + det, 'err', 5200);
+    updateBadge();
+  });
+}
+
+/* ============================================================ 9. 挂载/卸载 */
+function mount(host) {
+  M = window.AiModel;
+  S.host = host;
+  S.active = true;
+  if (!M) {
+    host.innerHTML = '<div class="ai-page"><div class="ai-fatal">积木模型没加载（public/ui/ai-model.js）</div></div>';
+    return;
+  }
+  /* 顺序要紧：先建骨架（S.els 才有值），再灌默认程序 → 否则渲染会读到 null */
+  S.root = M.defaultTree();
+  S.lockedUid = S.root[0] ? S.root[0].id : null;
+  S.name = '新 AI';
+  S.aiId = null;
+  S.server = null;
+  S.local = [];
+  S.list = [];
+  renderShell();
+  renderProgram();
+  renderList();
+  scheduleValidate(true);
+  fetchList();
+}
+
+function unmount() {
+  S.active = false;
+  if (S.timer) { clearTimeout(S.timer); S.timer = 0; }
+  if (drag) {
+    document.removeEventListener('mousemove', onMove, true);
+    document.removeEventListener('mouseup', onUp, true);
+    if (drag.ghost && drag.ghost.parentNode) drag.ghost.parentNode.removeChild(drag.ghost);
+    drag = null;
+  }
+  document.removeEventListener('mousedown', onDown, true);
+  clearIndicator();
+  S.els = null;
+  S.root = [];
+  S.list = [];
+  S.server = null;
+  S.host = null;
+}
+
+/* 测试/调试钩子（截图脚本用；不参与业务逻辑） */
+function _state() {
+  return {
+    name: S.name, aiId: S.aiId, local: S.local, server: S.server,
+    problems: totalProblems(),
+    tree: JSON.parse(JSON.stringify(S.root)),
+    saveBlocked: saveBlockedReason(),
+    badge: S.els ? S.els.badge.textContent : ''
+  };
+}
+
+return { mount: mount, unmount: unmount, _state: _state };
+})();
+
+window.AiEditor = AiEditor;

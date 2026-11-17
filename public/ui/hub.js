@@ -1748,10 +1748,7 @@ function fire(el) {
     case 'goto-quick': DL.Router.go('quick'); break;
     case 'goto-configs': DL.Router.go('configs'); break;
     case 'warehouse-open': openWarehouse(); break;
-    case 'goto-ai-editor':
-      /* 本轮只给提示，不做编辑（layout.desc 明确） */
-      DL.toast('AI 编辑器施工中，下一批开放', 'warn');
-      break;
+    case 'goto-ai-editor': DL.Router.go('ai'); break;
     /* 角色 / 技能点击 = 主界面原地展开环绕插槽层（不是弹窗），见 ui/slots.js。
        没装角色/技能时也**照常展开**：中间就是那个"＋"模板槽，点它选模板装上
        （旧逻辑"没装就点不动"会让新号永远装不上）。 */

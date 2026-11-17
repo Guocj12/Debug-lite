@@ -79,6 +79,7 @@ const aiSeq = (statements) => ({ type: 'seq', statements });
 const aiCmp = (op, left, right) => ({ type: 'cmp', op, left, right });
 const aiArith = (op, left, right) => ({ type: 'arith', op, left, right });
 const aiIf = (cond, thenNode, elseNode) => ({ type: 'if', cond, then: thenNode, else: elseNode });
+const aiLogic = (op, left, right) => ({ type: 'logic', op, left, right });
 const aiGap = () => aiArith('-', aiGet('enemy.x'), aiGet('self.x')); // 敌我 x 差（正 = 敌在右）
 // D-178：积木蓝图的小构造器（与上面 AST 构造器一一对应）
 const aiBp = (uid, node, params, inputs) => ({ uid, node, params: params || {}, inputs: inputs || [] });
@@ -186,8 +187,49 @@ function blueprintOf(preset, sub) {
   return { type: 'blueprint', version: 1, body };
 }
 
-function buildDefaultLoadout(identity, options) {
-  const o = options || {};
+/* ---------- 新玩家默认 AI（2026-11-17 用户拍板，替换旧的"推进 + 血少防御"）----------
+ * 语义（与前端 #/ai 编辑器「释放技能」E 型块的两个开口槽一一对应）：
+ *   无限循环 {
+ *     如果 背向对方 → 转身
+ *     否则 → 释放技能Ⅰ
+ *              无法释放时（先判：ready && mp/sp/hp 够不够）   → 等待
+ *              对方不在射程内时（能放但够不着）               → 向对方移动
+ *   }
+ * 顺序：**先判能不能放（资源 + CD）→ 不能就进"无法释放"槽；能放再看射程 → 射程外进"不在射程"槽；
+ *       两关都过才真放技能**。
+ * 结构约束（server/ai/ast.js 的硬规则）：循环体内每个 if 的 then/else 必须各自至少含一个 action，
+ *   因此"释放技能"这一整段必须落在"背向对方"判断的 else 分支里。
+ * 每次调用返回**全新对象**（AST 校验的环检测按对象引用判重，禁止复用节点对象）。 */
+function defaultAiProgram() {
+  const idx = 0;                       // 技能槽 1 ↔ 快照数组下标 0
+  const k = `self.skills[${idx}]`;
+  // 技能可用 = ready && mp>=costMp && sp>=costSp && hp>costHp
+  const usable = aiLogic('and',
+    aiLogic('and',
+      aiLogic('and', aiGet(`${k}.ready`), aiCmp('>=', aiGet('self.mp'), aiGet(`${k}.costMp`))),
+      aiCmp('>=', aiGet('self.sp'), aiGet(`${k}.costSp`))),
+    aiCmp('>', aiGet('self.hp'), aiGet(`${k}.costHp`)));
+  // 敌人在射程内：(enemy.x - self.x) <= self.skills[i].range
+  const inRange = aiCmp('<=', aiGap(), aiGet(`${k}.range`));
+  const skillBlock = aiIf(
+    usable,
+    aiSeq([aiIf(inRange, aiSeq([aiAct('skill:skill1')]), aiSeq([aiAct('move_right')]))]),
+    aiSeq([aiAct('wait')])
+  );
+  const turnWhenBack = aiIf(
+    aiCmp('==', aiGet('self.facing'), aiLit(-1)),
+    aiSeq([aiAct('turn')]),
+    aiSeq([skillBlock])
+  );
+  return {
+    type: 'program',
+    version: 2,
+    // 根 body 必须是 seq（ast.js 的 bad_root 契约：隐式主循环由 runtime 负责，body 是"每轮要跑的东西"）
+    body: aiSeq([{ type: 'loop', kind: 'while', cond: aiLit(true), body: aiSeq([turnWhenBack]) }]),
+  };
+}
+
+function buildDefaultLoadout(identity, options) {  const o = options || {};
   const ROLE = require('./data/role-templates.json').roleTemplates.find((r) => r.id === 'role_bal');
   const TEMPLATES = require('./data/skill-templates.json').skillTemplates;
   const variant = variantOf(identity);
@@ -204,9 +246,7 @@ function buildDefaultLoadout(identity, options) {
       unlockTier: t.unlockTier || 'common',
     });
   }
-  // D-178：默认 AI 走**积木蓝图**编译（编译不过时回退旧 AST 构造，保证"永远有可跑的 AI"）
-  const aiBlueprint = blueprintOf(preset, sub);
-  const compiled = blueprintMod.compileBlueprint(aiBlueprint);
+  // 默认 AI = 上面这棵 AST（不再走积木蓝图编译；编辑器在前端自建树并编译成 program）
   return {
     role: {
       uid: 'bot_role', kind: 'role', templateId: ROLE.id, quality: 'common', slotCount: 0, slots: [],
@@ -214,10 +254,10 @@ function buildDefaultLoadout(identity, options) {
       regen: ROLE.regen, pluginPoints: DEFAULT_PLUGIN_POINTS, unlockTier: 'common',
     },
     skills: skillItems,
-    ai: compiled.ok ? compiled.program : aiProgramOf(preset, sub),
-    aiBlueprint,
-    aiTraceMap: compiled.ok ? compiled.traceMap : null,
-    aiCompilerVersion: compiled.ok ? blueprintMod.limits.blueprintVersion : null,
+    ai: defaultAiProgram(),
+    aiBlueprint: null,
+    aiTraceMap: null,
+    aiCompilerVersion: null,
     preset,
     sub,
   };

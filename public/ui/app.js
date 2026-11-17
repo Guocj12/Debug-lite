@@ -15,6 +15,7 @@
      #/records      战绩（两个 tab：GET /me/records + GET /me/defense）        ← 第四批
      #/settings     设置（昵称 / 改密码 / 退出登录 / 版本）                    ← 第四批
      #/profile      个人资料（GET /me 的身份与战绩摘要）                       ← 第四批
+     #/ai           AI 编辑器（积木树 → 编译成 program → /me/ai/validate + /me/ai）← 第六批
      未知路由 → #/hub（需求 2）
    加新页面只需三件事：
      1) 在 ui/ 下写一个 mount(host)；
@@ -71,8 +72,14 @@ var ROUTES = [
     mount: function (host) { Profile.mount(host); },
     unmount: function () { Profile.unmount(); } },
 
-  /* ---------------------------------------------------- 第三批：对战链路 */
-  /* 主界面点「快速对战」→ #/quick 立刻 POST /api/v1/quick/run → #/battle 观战 → #/settle 结算 */
+  /* ------------------------------------------------- 第六批：AI 编辑器 */
+  /* 积木树 → 编译成 program → POST /me/ai/validate 实时校验 / POST|PUT /me/ai 保存。
+     页面自己持有树模型（不含服务端蓝图），见 ui/ai-model.js + ui/ai-editor.js */
+  { path: '#/ai', needAuth: true,
+    mount: function (host) { AiEditor.mount(host); },
+    unmount: function () { AiEditor.unmount(); } },
+
+  /* ---------------------------------------------------- 第三批：对战链路 */  /* 主界面点「快速对战」→ #/quick 立刻 POST /api/v1/quick/run → #/battle 观战 → #/settle 结算 */
   { path: '#/quick', needAuth: true,
     mount: function (host, query) { Quick.mount(host, query); },
     unmount: function () { Quick.unmount(); } },
