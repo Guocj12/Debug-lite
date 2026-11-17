@@ -217,6 +217,28 @@ const Pal = {
   dim:    '#1a2336'
 };
 
+/* ------------------------------------------------------- 五维配色常量
+   2026-11-17：战斗屏 HUD 统一到全局五维配色。
+   ⚠ 与 palette.css 的 --stat-* 必须保持一致（同值唯一真源，改色两处一起改）：
+     HP 粉 #ff5fb4 / ATK 红 #ff3b54 / DEF 银灰 #c6d2dc / SP 绿 #a6ff2e / MP 蓝 #3f8cff
+   这里从上面 :root 的同名 CSS 变量读取，读不到才回落到同值字面量。 */
+const _statCS = getComputedStyle(document.documentElement);
+function _statVar(n, fallback) {
+  let v = '';
+  try { v = String(_statCS.getPropertyValue(n) || '').trim(); } catch (e) { v = ''; }
+  return v || fallback;
+}
+const STAT_HP  = _statVar('--stat-hp',  '#ff5fb4');
+const STAT_ATK = _statVar('--stat-atk', '#ff3b54');
+const STAT_DEF = _statVar('--stat-def', '#c6d2dc');
+const STAT_SP  = _statVar('--stat-sp',  '#a6ff2e');
+const STAT_MP  = _statVar('--stat-mp',  '#3f8cff');
+/* 战场 HUD 只画 HP / MP / SP；ATK / DEF 与全局五维表同源留档，供后续 HUD 复用 */
+const STAT = { hp: STAT_HP, atk: STAT_ATK, def: STAT_DEF, sp: STAT_SP, mp: STAT_MP };
+/* 条面高光：同色系提亮（替代原先的阵营 light 色）。mixC 在上面 colors 段定义，
+   这里只包一层函数，绘制时才取色（mixC 自带缓存，逐帧调用无开销）。 */
+function statHi(c) { return mixC(c, '#ffffff', 0.45); }
+
 /* --------------------------------------------------------------- maths */
 const PI2 = Math.PI * 2;
 function lerp(a, b, t) { return a + (b - a) * t; }
@@ -728,17 +750,25 @@ function drawBase(s) {
     BR(8 + k * 24, GY - 12, 2, 9, A(dim, 0.9));
     R(BX(9 + k * 24), GY - 13, 2, 2, A(col, 0.5 * flick));
   }
-  /* power spine */
+  /* power spine = 基地血条
+     2026-11-17：填充改用全局五维 HP 粉（基地挨打扣的就是血量），
+     阵营辨识交给外框：左右竖轨 + 上下横梁用该侧阵营色（S.main），外面再加一圈阵营微光。
+     受击仍走 baseFlash → 粉混白（原机制不变）。 */
   const gu = 12, gtop = 146, gbot = 392, gh = gbot - gtop;
+  const baseFill = baseFlash[s] > 0.05
+    ? mixC(STAT_HP, '#ffffff', 0.55 * clamp(baseFlash[s], 0, 1)) : STAT_HP;
+  BR(gu - 3, gtop - 3, 13, gh + 6, A(S.main, 0.10));            /* 阵营微光底 */
   BR(gu, gtop, 7, gh, 'rgba(4,6,12,0.82)');
-  BR(gu - 1, gtop - 2, 9, 1, A(col, 0.55));
-  BR(gu - 1, gbot + 1, 9, 1, A(col, 0.55));
+  BR(gu - 2, gtop - 2, 1, gh + 4, A(S.main, 0.78));             /* 阵营竖轨 · 外 */
+  BR(gu + 8, gtop - 2, 1, gh + 4, A(S.main, 0.78));             /* 阵营竖轨 · 内 */
+  BR(gu - 1, gtop - 2, 9, 1, A(S.main, 0.62));                  /* 阵营横梁 · 上 */
+  BR(gu - 1, gbot + 1, 9, 1, A(S.main, 0.62));                  /* 阵营横梁 · 下 */
   const cells = 16, chh = gh / cells;
   for (let i = 0; i < cells; i++) {
     const f0 = i / cells;
     if (hp > f0 + 0.001) {
       const hh = Math.min(chh - 1, Math.max(2, (hp - f0) * gh));
-      BR(gu, gbot - (i + 1) * chh + 1, 7, hh, i % 2 ? A(col, 0.92) : A(mixC(col, '#ffffff', 0.3), 1));
+      BR(gu, gbot - (i + 1) * chh + 1, 7, hh, i % 2 ? A(baseFill, 0.92) : A(mixC(baseFill, '#ffffff', 0.3), 1));
     }
   }
   /* 基地读数：留足内边距 + 独立底板（此前贴着屏幕边缘） */
@@ -4333,9 +4363,17 @@ function fxReset() {
 function segBar(x, y, w, h, n, frac, chipf, fill, hi, mirror, frameCol) {
   const gap = 2;
   const sw = Math.max(1, (w - (n - 1) * gap) / n);
+  /* 2026-11-17：三条（HP/MP/SP）填充改用全局五维色后，两侧同色 ——
+     阵营辨识改由外框承担，追加三件东西，不动机芯（分段/白芯/闪白/缓动全保留）：
+       ① 外圈 1px 阵营色描边 + 两端更亮的夹口（frameCol = 该侧 S.main）
+       ② 外圈一圈低透明阵营微光，靠色相就能扫出左右
+       ③ 空槽底色混一点阵营色，血量越低越像"该侧的暗光" */
+  R(x - 3, y - 3, w + 6, h + 6, A(frameCol, 0.12));        /* ② 阵营微光 */
   R(x - 2, y - 2, w + 4, h + 4, 'rgba(4,6,12,0.65)');
-  R(x - 2, y - 2, w + 4, 1, A(frameCol, 0.35));
-  R(x - 2, y + h + 1, w + 4, 1, A(frameCol, 0.35));
+  R(x - 3, y - 2, 1, h + 4, A(frameCol, 0.90));            /* ① 左夹口 */
+  R(x + w + 2, y - 2, 1, h + 4, A(frameCol, 0.90));        /* ① 右夹口 */
+  R(x - 2, y - 2, w + 4, 1, A(frameCol, 0.55));
+  R(x - 2, y + h + 1, w + 4, 1, A(frameCol, 0.55));
   for (let i = 0; i < n; i++) {
     const si = mirror ? (n - 1 - i) : i;
     const sx = x + si * (sw + gap);
@@ -4351,7 +4389,7 @@ function segBar(x, y, w, h, n, frac, chipf, fill, hi, mirror, frameCol) {
       if (part > 0.95) R(sx, y, sw, 1, hi);
       if (part > 0.95) R(sx, y + h - 1, sw, 1, A('#000000', 0.35));
     } else {
-      R(sx, y, sw, h, 'rgba(255,255,255,0.04)');
+      R(sx, y, sw, h, A(frameCol, 0.07));                  /* ③ 空槽阵营微光 */
     }
   }
 }
@@ -4405,6 +4443,16 @@ function actionChips(pl, side) {
   return out.slice(0, 3);
 }
 
+/* 2026-11-17：属性读数两段色 —— 属性名（MP/SP）走全局五维色，数字走该侧阵营亮色。
+   条改成同色之后，这一行仍然是"看得出左右"的证据之一（与 HP 读数同色系）。
+   xl = 左对齐起点（p1 用），xr = 右对齐终点（p2 用），二选一。 */
+function statRead(label, val, xl, xr, y, colStat, colSide) {
+  const total = textW(label + ' ' + val, 1);
+  const sx = (xr === null || xr === undefined) ? xl : xr - total;
+  text(label, sx, y, 1, A(colStat, 0.92));
+  text(val, sx + 6 * (String(label).length + 1), y, 1, A(colSide, 0.9));
+}
+
 function drawHud() {
   const d = frameAt(xi);
   if (!d) return;
@@ -4444,22 +4492,21 @@ function drawHud() {
     const hpn = hpv + '/' + mhp;
     if (mirror) text(hpn, x0, 30, 1, A(S.light, 0.88));
     else textR(hpn, x0 + 300, 30, 1, A(S.light, 0.88));
-    /* 第 3 行：HP 分段条（30 段 + 白芯缓动 + 受击闪白） */
+    /* 第 3 行：HP 分段条（30 段 + 白芯缓动 + 受击闪白）
+       2026-11-17：填充统一为全局五维 HP 粉，受击闪白仍是粉→白混色（机制不变）；
+       阵营辨识交给 segBar 的阵营色外框/两端夹口（frameCol = 该侧 S.main）。 */
     segBar(x0, 40, 300, 9, 30, frac, chipf,
-      hpFlash[s] > 0.4 ? mixC(S.main, '#ffffff', 0.5 * clamp(hpFlash[s], 0, 1)) : S.main,
-      S.light, mirror, S.main);
-    /* 第 4 行：MP / SP 分段条 */
+      hpFlash[s] > 0.4 ? mixC(STAT_HP, '#ffffff', 0.5 * clamp(hpFlash[s], 0, 1)) : STAT_HP,
+      statHi(STAT_HP), mirror, S.main);
+    /* 第 4 行：MP / SP 分段条（MP 蓝 / SP 绿，同属五维色；外框仍是阵营色） */
     const mpf = clamp(mpv / mmp, 0, 1), spf = clamp(spv / msp, 0, 1);
-    segBar(x0, 56, 146, 4, 24, mpf, mpf, Pal.violet, Pal.magl, mirror, Pal.violet);
-    segBar(x0 + 154, 56, 146, 4, 24, spf, spf, Pal.acid, Pal.acidl, mirror, Pal.acid);
-    /* 第 5 行：MP / SP 读数（同样独立成行） */
-    if (!mirror) {
-      text('MP ' + mpv + '/' + mmp, x0, 62, 1, A(Pal.violet, 0.78));
-      text('SP ' + spv + '/' + msp, x0 + 154, 62, 1, A(Pal.acid, 0.78));
-    } else {
-      textR('MP ' + mpv + '/' + mmp, x0 + 146, 62, 1, A(Pal.violet, 0.78));
-      textR('SP ' + spv + '/' + msp, x0 + 300, 62, 1, A(Pal.acid, 0.78));
-    }
+    segBar(x0, 56, 146, 4, 24, mpf, mpf, STAT_MP, statHi(STAT_MP), mirror, S.main);
+    segBar(x0 + 154, 56, 146, 4, 24, spf, spf, STAT_SP, statHi(STAT_SP), mirror, S.main);
+    /* 第 5 行：MP / SP 读数（同样独立成行；属性名五维色 + 数字阵营色） */
+    statRead('MP', mpv + '/' + mmp, mirror ? null : x0, mirror ? x0 + 146 : null,
+      62, STAT_MP, S.light);
+    statRead('SP', spv + '/' + msp, mirror ? null : x0 + 154, mirror ? x0 + 300 : null,
+      62, STAT_SP, S.light);
     /* 第 6 行：状态徽标（DOT / GUARD / EVADE / effects） */
     let cx0 = mirror ? x0 + 300 : x0;
     const effs = pl.effects || [];
