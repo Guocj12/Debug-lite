@@ -1,0 +1,205 @@
+/* =====================================================================
+   batch4.css —— 第四批：排行榜 / 战绩（对战+防守）/ 设置 / 个人资料
+   ---------------------------------------------------------------------
+   颜色一律取 palette.css 的变量，不新造色值；层级沿用 .btn.primary / .btn.ghost。
+   一屏一件事：每页只有一个"内容主体"，切换器与说明都压在它上面/下面，不另开区块。
+   ===================================================================== */
+
+/* ============================================================ 排行榜 */
+/* 面板自上而下：切换条 → 我的名次（常驻）→ 列头 → 榜单（滚动）→ 页脚 */
+.page-body.lb-body { gap:10px; }
+.lb-panel {
+  --cut:14px; flex:1 1 auto; min-height:0;
+  display:flex; flex-direction:column; gap:8px; padding:10px 14px 8px;
+}
+
+.lb-tool { flex:0 0 auto; display:flex; align-items:center; gap:6px; }
+.lb-tool .lbl { letter-spacing:2px; margin-right:2px; }
+.lb-tool .spacer { flex:1 1 auto; }
+.lb-tool .tab { padding:5px 12px; }
+
+/* 我的名次：常驻条，不随列表滚走（未上榜时同一块位置给一句自解释） */
+.lb-self {
+  --cut:6px; flex:0 0 auto;
+  display:flex; align-items:center; gap:10px; padding:6px 10px;
+  background:#08131c; box-shadow:inset 0 0 0 1px #2f6f92;
+  clip-path:var(--chamfer);
+}
+.lb-self .k { letter-spacing:2px; color:var(--dim); }
+.lb-self .rk { font-size:15px; color:var(--cyan); font-variant-numeric:tabular-nums; }
+.lb-self .nm { color:#eafeff; letter-spacing:1px; }
+.lb-self .pt { color:var(--acid); font-variant-numeric:tabular-nums; }
+.lb-self .tr { color:var(--amber); letter-spacing:1px; }
+.lb-self .spacer { flex:1 1 auto; }
+.lb-self.none .k { color:var(--dim); }
+.lb-self .hint { color:var(--dim); letter-spacing:1px; }
+
+/* 列头：与行同一套网格，行不会错位 */
+.lb-head {
+  flex:0 0 auto;
+  display:grid; grid-template-columns:64px 1fr 92px 92px; gap:10px;
+  padding:0 10px 4px; border-bottom:1px solid var(--line2);
+}
+.lb-head > span:nth-child(3), .lb-head > span:nth-child(4) { text-align:right; }
+
+.lb-list { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
+.lb-row {
+  flex:0 0 auto;
+  display:grid; grid-template-columns:64px 1fr 92px 92px; gap:10px; align-items:center;
+  height:26px; padding:0 10px; cursor:pointer; color:var(--txt);
+  border-bottom:1px solid rgba(29,54,72,.35);
+}
+.lb-row:hover { background:#0b1926; }
+.lb-row.open { background:#0d2030; }
+.lb-row .rk { color:var(--dim); font-variant-numeric:tabular-nums; }
+.lb-row .nm { color:#dff6ff; letter-spacing:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.lb-row .pt { text-align:right; color:var(--acid); font-variant-numeric:tabular-nums; }
+.lb-row .tr { text-align:right; color:var(--amber); letter-spacing:1px; }
+/* 前三名只提亮名次，不加徽章/奖杯（不堆装饰） */
+.lb-row.top3 .rk { color:var(--cyan); }
+/* 自己那一行：一条青色基准边 + 极淡底，一眼可辨但不抢焦点 */
+.lb-row.me { background:rgba(62,242,255,.07); box-shadow:inset 2px 0 0 var(--cyan); }
+.lb-row.me .rk { color:var(--cyanl); }
+.lb-row.me .nm { color:#ffffff; }
+
+/* 展开的详情：到达时间 / 排行 ID 收在这里，不铺在行上 */
+.lb-detail {
+  flex:0 0 auto;
+  display:grid; grid-template-columns:1fr 1fr; gap:2px 18px;
+  padding:6px 10px 7px 74px; background:#070f18;
+  border-bottom:1px solid rgba(29,54,72,.35);
+}
+.lb-detail .kv { border-bottom:0; padding:1px 0; font-size:11px; }
+
+.lb-foot { flex:0 0 auto; display:flex; align-items:center; gap:10px; padding-top:2px; }
+.lb-foot .spacer { flex:1 1 auto; }
+
+.lb-empty {
+  flex:1 1 auto; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:8px; color:var(--dim); letter-spacing:2px; text-align:center;
+}
+.lb-empty .big { font-size:13px; color:var(--steel); letter-spacing:3px; }
+.lb-err { color:#ff9db0; letter-spacing:1px; }
+
+/* ============================================================== 战绩 */
+.page-body.rec-body { gap:10px; }
+.rec-tabs { flex:0 0 auto; display:flex; align-items:center; gap:8px; }
+.rec-tabs .spacer { flex:1 1 auto; }
+/* 未读：小方块红点（与主界面 MATCH LOG 上的红点同一套观感） */
+.rec-tabs .nb {
+  display:inline-block; margin-left:6px; padding:0 4px; font-size:10px;
+  color:#ffd0d8; background:#3a0c14; box-shadow:inset 0 0 0 1px var(--red);
+  letter-spacing:0;
+}
+.rec-panel {
+  --cut:14px; flex:1 1 auto; min-height:0;
+  display:flex; flex-direction:column; padding:6px 14px 10px;
+}
+.rec-list { flex:1 1 auto; min-height:0; }
+
+.rec-row {
+  display:grid; grid-template-columns:40px minmax(0,1fr) 76px 96px 14px; gap:10px; align-items:center;
+  height:26px; padding:0 6px; cursor:pointer; color:var(--txt);
+  border-bottom:1px solid rgba(29,54,72,.35);
+}
+.rec-row:hover { background:#0b1926; }
+.rec-row.open { background:#0d2030; }
+.rec-row .res { letter-spacing:1px; }
+.rec-row.win .res { color:#8dffbe; }
+.rec-row.loss .res { color:#ff8ea2; }
+.rec-row.draw .res { color:#ffd070; }
+/* 对手 + 模式挤在同一格：模式只是名字后面的小字，不单独占一列（否则中间一大片空白） */
+.rec-row .op { display:flex; align-items:center; gap:8px; min-width:0; }
+.rec-row .op .nm { color:#dff6ff; letter-spacing:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.rec-row .op .md { flex:0 0 auto; font-style:normal; color:var(--dim); letter-spacing:1px; font-size:11px; }
+.rec-row .op .nd { flex:0 0 auto; width:5px; height:5px; display:block;
+  background:var(--red); box-shadow:0 0 6px rgba(255,59,84,.75); }
+.rec-row .dl { text-align:right; font-variant-numeric:tabular-nums; }
+.rec-row .dl.up { color:#8dffbe; }
+.rec-row .dl.down { color:#ff8ea2; }
+.rec-row .dl.flat { color:var(--dim); }
+.rec-row .tm { text-align:right; color:var(--dim); font-variant-numeric:tabular-nums; }
+.rec-row .cv { text-align:center; color:var(--dim); transition:transform .12s linear; }
+.rec-row.open .cv { transform:rotate(90deg); color:var(--cyan); }
+
+/* 展开详情：左键值（真实字段）+ 右侧唯一的动作「看回放」 */
+.rec-detail {
+  display:flex; align-items:flex-start; gap:18px;
+  padding:8px 10px 9px 14px; background:#070f18;
+  border-bottom:1px solid rgba(29,54,72,.35);
+}
+.rec-detail .kvs { flex:1 1 auto; display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:2px 20px; }
+.rec-detail .kv { border-bottom:0; padding:1px 0; font-size:11px; }
+.rec-detail .side { flex:0 0 auto; display:flex; flex-direction:column; align-items:flex-end; gap:6px; }
+
+.rec-foot { flex:0 0 auto; display:flex; align-items:center; gap:10px; padding:7px 2px 3px; }
+.rec-foot .spacer { flex:1 1 auto; }
+.rec-empty {
+  flex:1 1 auto; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:8px; color:var(--dim); letter-spacing:2px; text-align:center;
+}
+.rec-empty .big { font-size:13px; color:var(--steel); letter-spacing:3px; }
+.rec-stat { display:flex; align-items:baseline; gap:14px; letter-spacing:1px; }
+.rec-stat b { font-weight:400; }
+.rec-stat .w b { color:#8dffbe; }
+.rec-stat .d b { color:#ffd070; }
+.rec-stat .l b { color:#ff8ea2; }
+.rec-err { color:#ff9db0; letter-spacing:1px; }
+
+/* ============================================================== 设置 */
+.page-body.set-body { gap:14px; }
+/* 两列定宽 + 整组居中：输入框不会被拉成 900px 长条，底部也不会留一片死空 */
+.set-grid {
+  flex:1 1 auto; min-height:0;
+  display:grid; grid-template-columns:620px 392px; gap:14px;
+  justify-content:center; align-content:center; align-items:start;
+}
+.set-panel { --cut:12px; display:flex; flex-direction:column; gap:12px; padding:14px 16px 16px; }
+.set-h { display:flex; align-items:baseline; gap:10px; }
+.set-h .t { font-size:13px; letter-spacing:5px; color:#eafeff; }
+.set-h .spacer { flex:1 1 auto; }
+.set-sub { color:var(--dim); letter-spacing:1px; font-size:11px; }
+.set-row { display:flex; align-items:flex-end; gap:8px; }
+.set-row .field { flex:1 1 auto; min-width:0; }
+.set-acts { display:flex; justify-content:flex-end; gap:8px; }
+.set-msg { min-height:15px; letter-spacing:1px; color:var(--dim); }
+.set-msg.ok { color:#7dffb0; }
+.set-msg.err { color:#ff8ea2; }
+.set-kv { display:flex; align-items:baseline; gap:10px; }
+.set-kv .k { letter-spacing:2px; color:var(--dim); }
+.set-kv .v { color:#dff6ff; letter-spacing:1px; word-break:break-all; }
+.set-kv .spacer { flex:1 1 auto; }
+/* 标识类文本（publicId / 接口路径）不用 .cap：那个类会 text-transform:uppercase，
+   而 publicId 是**大小写敏感**的（u_350d7436 ≠ U_350D7436）。 */
+.ident { color:var(--dim); letter-spacing:1px; word-break:break-all; }
+
+/* ========================================================== 个人资料 */
+.page-body.prof-body { align-items:center; justify-content:center; }
+.prof-panel { --cut:14px; width:600px; display:flex; flex-direction:column; gap:16px; padding:22px 24px 20px; }
+.prof-top { display:flex; align-items:center; gap:16px; }
+/* 头像：切角方块 + 昵称首字（不画假图，也不引外链） */
+.prof-av {
+  --cut:12px; flex:0 0 auto; width:88px; height:88px;
+  display:flex; align-items:center; justify-content:center;
+  background:radial-gradient(120% 120% at 30% 18%, #0e2634, #050a12 72%);
+  box-shadow:inset 0 0 0 1px #2f6f92, inset 0 0 26px rgba(62,242,255,.14);
+  clip-path:var(--chamfer);
+  font-size:36px; line-height:1; color:#dffaff;
+  text-shadow:0 0 18px rgba(62,242,255,.35);
+}
+.prof-id { min-width:0; flex:1 1 auto; }
+.prof-id .nm { font-size:20px; color:#eafeff; letter-spacing:2px;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.prof-id .meta { display:flex; align-items:baseline; gap:10px; margin-top:8px; }
+.prof-chip {
+  --cut:4px; padding:2px 8px; font-size:11px; letter-spacing:2px; color:var(--amber);
+  box-shadow:inset 0 0 0 1px #4a3410; clip-path:var(--chamfer); background:#14100a;
+}
+.prof-chip.cy { color:var(--cyan); box-shadow:inset 0 0 0 1px #14313b; background:#08141a; }
+.prof-stats { display:grid; grid-template-columns:repeat(4, 1fr); gap:1px; background:rgba(29,54,72,.7); }
+.prof-stat { display:flex; flex-direction:column; gap:3px; padding:9px 12px; background:#070f18; }
+.prof-stat .k { letter-spacing:2px; color:var(--dim); }
+.prof-stat b { font-size:18px; font-weight:400; color:#eafeff; font-variant-numeric:tabular-nums; }
+.prof-stat.w b { color:#8dffbe; }
+.prof-stat.l b { color:#ff8ea2; }
+.prof-stat.d b { color:#ffd070; }

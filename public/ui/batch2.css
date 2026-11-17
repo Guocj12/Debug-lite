@@ -1,0 +1,362 @@
+/* =====================================================================
+   batch2.css —— 第二批新增页面的样式（插槽装配 / 配置页 / 开箱页）
+   ---------------------------------------------------------------------
+   只补"新结构"需要的类，颜色一律引用 palette.css 的变量，不新造色值。
+   约定：.panel 是壳（切角+描边），这里只排版；主操作 .btn.primary、危险 .btn.danger 已在
+   palette.css 里定好层级，本文件不改它们的观感。
+   ===================================================================== */
+
+/* ------------------------------------------------------- 插槽装配弹窗 */
+.slotwrap { display:flex; flex-direction:column; gap:12px; min-height:0; flex:1 1 auto; }
+
+.slothead { display:flex; align-items:center; gap:14px; }
+.slothead .slotmeta { min-width:0; flex:1 1 auto; }
+.slothead .slotmeta .name { font-size:16px; color:#eafeff; letter-spacing:2px; }
+.slothead .slotmeta .q { font-size:10px; letter-spacing:3px; margin-top:2px; }
+.slothead .slotmeta .sub { color:var(--steel); font-size:11px; margin-top:6px; letter-spacing:1px; }
+
+/* 点数预算：一格一点，装了几点就亮几格 */
+.pointsbar { flex:0 0 auto; min-width:132px; text-align:right; }
+.pointsbar b { display:block; font-size:15px; color:#eafeff; letter-spacing:2px; margin:2px 0 6px; }
+.ptrack { display:flex; gap:3px; justify-content:flex-end; }
+.ptrack i {
+  width:9px; height:9px; display:block; background:#16222e;
+  box-shadow:inset 0 0 0 1px rgba(120,170,210,.22);
+}
+.ptrack i.on { background:var(--acid); box-shadow:0 0 8px rgba(166,255,46,.45), inset 0 0 0 1px var(--acid); }
+
+/* 插槽格：空槽是虚线感（弱），已装是亮框（强） */
+.slotsrow { display:flex; gap:10px; flex-wrap:wrap; }
+.slotcell {
+  --cut:8px; position:relative; width:172px; height:92px; padding:8px;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+  background:#060b13; color:var(--steel); cursor:pointer; border:0;
+  box-shadow:inset 0 0 0 1px rgba(120,170,210,.22);
+  clip-path:var(--chamfer);
+}
+.slotcell:hover { background:#0b1926; box-shadow:inset 0 0 0 1px var(--cyan); }
+.slotcell.sel { box-shadow:inset 0 0 0 1px var(--cyanl), 0 0 16px rgba(62,242,255,.18); }
+.slotcell.full { box-shadow:inset 0 0 0 1px #2f6f92; }
+.slotcell .sloticon { margin-bottom:2px; }
+.slotcell .ty {
+  position:absolute; left:9px; top:6px; font-size:10px; letter-spacing:2px; color:var(--dim);
+}
+.slotcell .cost {
+  position:absolute; right:12px; top:6px; font-size:9px; letter-spacing:1px; color:var(--acid);
+}
+.slotcell .plus { font-size:20px; color:#2f4a5c; line-height:1; margin:6px 0 2px; }
+.slotcell .nm { font-size:11px; letter-spacing:1px; color:var(--txt); max-width:152px;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.slotcell.full .nm { color:#dff6ff; }
+
+/* 展开区：候选插件列表（就地展开，不再叠一层弹窗） */
+.pickpanel { display:flex; flex-direction:column; gap:8px; min-height:0; flex:1 1 auto; }
+.pickpanel .cap { letter-spacing:2px; }
+/* 候选列表最多露出 4 行（4×62 + 3×6 = 266），再多就滚——弹窗高度不会失控 */
+.picklist { display:flex; flex-direction:column; gap:6px; min-height:0; max-height:266px; padding-right:4px; }
+.plugrow {
+  --cut:6px; display:flex; align-items:center; gap:10px; padding:8px 10px; text-align:left;
+  background:#070d15; border:0; cursor:pointer; color:var(--txt);
+  box-shadow:inset 0 0 0 1px var(--line2); clip-path:var(--chamfer);
+}
+.plugrow:hover { background:#0c1a26; box-shadow:inset 0 0 0 1px #2f6f92; }
+.plugrow .t { min-width:0; flex:1 1 auto; }
+.plugrow .nm { font-size:13px; color:#eafeff; letter-spacing:1px; display:flex; align-items:baseline; gap:8px; }
+.plugrow .nm .cost { font-size:10px; color:var(--acid); letter-spacing:1px; }
+.plugrow .af { font-size:11px; color:var(--steel); margin-top:2px; white-space:nowrap;
+  overflow:hidden; text-overflow:ellipsis; }
+.plugrow .why { font-size:11px; color:var(--amber); margin-top:2px; }
+/* 装不上：整行降对比，但**仍然可点**（点一下把原因说清，不让用户猜） */
+.plugrow.off { background:rgba(7,13,21,.55); box-shadow:inset 0 0 0 1px rgba(29,54,72,.5); }
+.plugrow.off .nm { color:#7d93a4; }
+.plugrow.off .nm .cost { color:var(--dim); }
+.plugrow.off:hover { box-shadow:inset 0 0 0 1px var(--amber); }
+/* 候选行：这一格当前已装的那一件（也在列表里，标出来免得看不出"现在装的是哪个"） */
+.plugrow.sel { background:#0a1a12; box-shadow:inset 0 0 0 1px var(--acid); }
+.plugrow.sel .nm { color:#e9ffc0; }
+
+.slotfoot { display:flex; gap:8px; align-items:center; justify-content:flex-end; }
+.slotfoot .btn { --cut:5px; }
+.sloterr {
+  --cut:5px; padding:7px 10px; color:#ff9db0; background:#22090f;
+  box-shadow:inset 0 0 0 1px #5c1c28; letter-spacing:1px;
+}
+.hint { color:var(--dim); letter-spacing:1px; font-size:11px; }
+
+/* --------------------------------------------------------- 出战配置页 */
+/* 三列等宽；行高按内容，整体在页面里垂直居中（720 高的设计面里不留一大片死空） */
+.cfg-grid {
+  flex:1 1 auto; min-height:0;
+  display:grid; grid-template-columns:repeat(3, 1fr); gap:14px;
+  align-content:center; align-items:stretch;
+}
+.cfg-card {
+  --cut:12px; display:flex; flex-direction:column; gap:10px; padding:14px 14px 12px;
+  min-height:0;
+}
+.cfg-card.active { box-shadow:inset 0 0 0 1px #3f6b06, 0 0 26px rgba(166,255,46,.10); }
+.cfg-card.vacant { opacity:.86; }
+
+.cfg-head { display:flex; align-items:center; gap:8px; }
+.cfg-head .idx {
+  width:20px; height:20px; display:flex; align-items:center; justify-content:center;
+  font-size:11px; color:#0a1119; background:var(--steel); font-weight:700;
+}
+.cfg-card.active .cfg-head .idx { background:var(--acid); }
+.cfg-head .nm { font-size:15px; color:#eafeff; letter-spacing:2px; }
+.cfg-head .spacer { flex:1 1 auto; }
+.cfg-head .tag {
+  font-size:10px; letter-spacing:2px; padding:2px 6px; color:var(--steel);
+  box-shadow:inset 0 0 0 1px var(--line2);
+}
+.cfg-head .tag.on { color:#0c1503; background:var(--acid); box-shadow:none; font-weight:700; }
+.cfg-rename { --cut:4px; padding:4px 8px; font-size:14px; width:150px; }
+
+.cfg-main { display:flex; flex-direction:column; gap:10px; }
+.cfg-role { display:flex; align-items:center; gap:10px; }
+.cfg-role .txt { min-width:0; flex:1 1 auto; }
+.cfg-role .txt .nm { font-size:16px; letter-spacing:2px; }
+.cfg-role .txt .cap { margin-top:2px; }
+.cfg-role .pt { text-align:right; }
+.cfg-role .pt b { display:block; font-size:14px; color:#eafeff; letter-spacing:1px; }
+
+.cfg-skills { display:flex; flex-direction:column; gap:6px; }
+.cfg-skill {
+  display:flex; align-items:center; gap:8px; padding:5px 8px;
+  background:#070d15; box-shadow:inset 0 0 0 1px rgba(29,54,72,.7);
+}
+.cfg-skill .txt { min-width:0; flex:1 1 auto; }.cfg-skill .nm { font-size:12px; color:#eafeff; letter-spacing:1px; }
+.cfg-skill .ex { font-size:10px; color:var(--cyan); letter-spacing:1px; margin-top:1px;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+.cfg-info { display:flex; align-items:center; gap:8px; min-height:14px; }
+.cfg-acts { display:flex; gap:8px; margin-top:auto; }
+.cfg-acts .btn { flex:1 1 auto; }
+.cfg-err {
+  --cut:5px; padding:6px 9px; color:#ff9db0; background:#22090f;
+  box-shadow:inset 0 0 0 1px #5c1c28; font-size:11px; letter-spacing:1px;
+}
+
+/* ------------------------------------------------------------- 开箱页 */
+/* 整页只讲"开一箱"：箱子 + 结果 + 一个主按钮，竖着居中排成一组 */
+.page-body.box-body { align-items:center; justify-content:center; gap:14px; }
+.box-stage { flex:0 0 auto; }
+.box-acts { display:flex; gap:10px; justify-content:center; }
+.box-err { color:#ff9db0; letter-spacing:1px; text-align:center; min-height:16px; }
+
+.box-result { display:flex; flex-direction:column; gap:10px; align-items:center;
+  flex:0 1 auto; min-height:0; }
+.drop-head { display:flex; gap:16px; align-items:baseline; }
+.drop-head .cap { letter-spacing:3px; }
+
+.drops { display:flex; gap:12px; flex-wrap:wrap; justify-content:center; }
+.drops.many { max-width:900px; }
+.drop {
+  --cut:10px; position:relative; width:176px; padding:12px 10px 10px;
+  display:flex; flex-direction:column; align-items:center; gap:6px;
+  background:linear-gradient(180deg, rgba(10,16,24,.98), rgba(6,10,16,.98));
+  box-shadow:inset 0 0 0 1px var(--qc), 0 0 22px color-mix(in srgb, var(--qc) 30%, transparent);
+  clip-path:var(--chamfer);
+  opacity:0; transform:translateY(8px) scale(.96);
+  animation:dropPop .26s cubic-bezier(.2,.9,.2,1) forwards;
+}
+.drop .txt { text-align:center; }
+.drop .nm { font-size:12px; color:#eafeff; letter-spacing:1px; line-height:1.3; }
+.drop .q { font-size:10px; letter-spacing:2px; margin-top:2px; }
+/* 高品质更亮：绿(common) 几乎不加光 → 青(mythic) 双环 + 更亮的边 */
+.drop.q-rare { box-shadow:inset 0 0 0 1px var(--qc), 0 0 26px color-mix(in srgb, var(--qc) 40%, transparent); }
+.drop.q-epic { box-shadow:inset 0 0 0 2px var(--qc), 0 0 34px color-mix(in srgb, var(--qc) 55%, transparent); }
+.drop.q-legendary {
+  box-shadow:inset 0 0 0 2px var(--qc), 0 0 44px color-mix(in srgb, var(--qc) 70%, transparent),
+    inset 0 0 26px color-mix(in srgb, var(--qc) 26%, transparent);
+}
+.drop.q-mythic {
+  box-shadow:inset 0 0 0 2px var(--qc), 0 0 52px color-mix(in srgb, var(--qc) 85%, transparent),
+    inset 0 0 30px color-mix(in srgb, var(--qc) 34%, transparent);
+  animation:dropPop .26s cubic-bezier(.2,.9,.2,1) forwards, mythPulse 1.6s ease-in-out infinite alternate;
+}
+@keyframes dropPop { to { opacity:1; transform:none; } }
+@keyframes mythPulse {
+  from { filter:brightness(1); }
+  to { filter:brightness(1.22); }
+}
+
+/* =====================================================================
+   第五批：交互手感层（全部是"位移 / 缩放 / 透明度 / 描边亮度"，无 blur）
+   ---------------------------------------------------------------------
+     · 弹窗（所有 DL.modal）：进入 = 淡入 + 上移 8px + scale .97；
+       退出 = core.js 同步移除，所以由 hub.js 的 MutationObserver 留一张
+       替身（.dl-ghost）演 130ms 淡出收缩，遮罩同帧一起淡
+     · 页面切换：旧页替身淡出 120ms，新页 .page 淡入 130ms
+     · 按钮/卡片/列表行：hover 90ms 描边亮起 + 抬 1px；press 压 1px；松手回弹
+   ===================================================================== */
+
+/* --------------------------------------------------- 弹窗进出（DL.modal） */
+.modal-mask { animation:dlMaskIn .14s linear both; }
+.modal-card { animation:dlCardIn .16s cubic-bezier(.18,.9,.24,1) both; }
+@keyframes dlMaskIn { from { opacity:0; } to { opacity:1; } }
+@keyframes dlCardIn {
+  from { opacity:.001; transform:translateY(8px) scale(.97); }
+  to   { opacity:1; transform:none; }
+}
+
+/* 退出替身：拍下被移除的那一帧，原地淡出收缩 */
+.dl-ghost {
+  position:absolute; inset:0; z-index:79; pointer-events:none;
+  animation:dlGhostFade .13s linear forwards;
+}
+.dl-ghost * { animation:none !important; }
+.dl-ghost .modal-card { animation:dlGhostShrink .13s linear forwards !important; }
+@keyframes dlGhostFade { to { opacity:0; } }
+@keyframes dlGhostShrink { to { opacity:0; transform:translateY(-4px) scale(.96); } }
+
+/* --------------------------------------------------------- 页面切换淡入 */
+.page { animation:dlPageIn .13s linear both; }
+@keyframes dlPageIn { from { opacity:.001; } to { opacity:1; } }
+
+/* ----------------------------------------------- 按钮 / 卡片：hover·press */
+.btn, .tab, .plugrow, .cell, .slotcell, .cfg-skill, .drop {
+  transition:background .10s linear, color .10s linear, box-shadow .10s linear,
+             transform .09s cubic-bezier(.2,.9,.2,1);
+}
+.btn:hover:not(:disabled), .tab:hover, .cell:hover, .plugrow:hover { transform:translateY(-1px); }
+.btn:active:not(:disabled), .tab:active, .cell:active, .plugrow:active { transform:translateY(1px); }
+.btn.on:hover:not(:disabled) { transform:none; }
+
+/* =================================================== 槽旁弹层（ui/slots.js） */
+/* --------------------------------------------------- 事件墙：环绕层遮罩（真 DOM） */
+/* 为什么必须有它（2026-11-17 用户第 3 次实拍报障）：
+   装配/环绕层是**画在主 canvas 上**的，DOM 里没有它的任何元素；.spopmask 只在
+   "槽旁菜单/候选弹层"打开时才存在。于是**只有环绕层**的时候页面上一个遮挡物都没有，
+   hub.js 的 pointermove/pointerdown 照常按坐标 hitTest → 右侧「排行」还会 hover
+   高亮、还能被点进排行页。
+   这面 .dlwall 是环绕层一打开就挂上的**真遮罩**：
+     · position:fixed; inset:0 —— #stage 上有 transform，它就是 fixed 的包含块，
+       所以 inset:0 = 整幅 1280×720 设计面（缩放后铺满整个视口）；
+     · z-index:66 —— 压住 canvas（auto）与所有页面元素（.fx 60 等），
+       又低于槽旁弹层（.spopmask 71 / .spop 72）与模态（#modal-root 80）；
+     · pointer-events:auto —— 指针事件全部落在它身上，物理到不了 canvas；
+     · 全透明：压暗仍由 canvas 自己画（hub.js 的 ringOn 分支），不叠第二层。
+   它自己把坐标换算成环绕层命中：点槽 = 开该槽弹层，点模板 = 换模板，点空白 = 收一层。 */
+.dlwall {
+  position:fixed; inset:0; z-index:66; pointer-events:auto;
+  background:transparent; touch-action:none; cursor:default;
+}
+
+/* --------------------------------------------------------- 弹层遮罩（必须挡点击） */
+/* 覆盖整面设计面（#stage 有 transform → fixed 的包含块就是它，inset:0 = 1280×720），
+   吃掉所有指针事件；点它 = 关闭当前这层（一次只关一层，嵌套时轮不到下层）。
+   .spop 的 z-index 72 比它高一档 → 弹层自身照常交互；.dlwall(66) 比它低一档 →
+   环绕层遮罩不会挡住弹层。
+   不做 backdrop-filter：主界面 canvas 每帧重画，整面模糊会白掉帧率。 */
+.spopmask {
+  position:fixed; inset:0; z-index:71; cursor:default;
+  background:radial-gradient(120% 90% at 50% 46%, rgba(3,5,10,.50), rgba(2,3,7,.72));
+  animation:spopMaskIn .14s linear both;
+}
+@keyframes spopMaskIn { from { opacity:0; } to { opacity:1; } }
+
+.spop {
+  --tx:10px;
+  position:absolute; z-index:72; width:352px; max-height:334px;
+  display:flex; flex-direction:column;
+  background:linear-gradient(180deg,#081019,#050a11);
+  box-shadow:inset 0 0 0 1px #2f6f92, 0 0 30px rgba(62,242,255,.13), 0 16px 44px rgba(0,0,0,.62);
+  clip-path:polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px),
+            calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px);
+  animation:spopIn .16s cubic-bezier(.18,.9,.24,1) both;
+}
+.spop.pre { animation:none; opacity:0; }
+.spop.out { animation:spopOut .14s linear forwards; }
+@keyframes spopIn {
+  from { opacity:0; transform:translateX(var(--tx)) translateY(4px) scale(.94); }
+  to   { opacity:1; transform:none; }
+}
+@keyframes spopOut { to { opacity:0; transform:scale(.96); } }
+/* 朝向槽的那条亮边：一眼看出弹层属于哪个槽 */
+.spop[data-side="l"]::after,
+.spop[data-side="r"]::after,
+.spop[data-side="c"]::after {
+  content:""; position:absolute; top:16px; bottom:16px; width:2px;
+  background:linear-gradient(to bottom, transparent, var(--cyan), transparent); opacity:.55;
+}
+.spop[data-side="l"]::after { left:0; }
+.spop[data-side="r"]::after { right:0; }
+.spop[data-side="c"]::after { left:0; width:1px; }
+.spop .spacer { flex:1 1 auto; }
+
+.spophead { display:flex; align-items:center; gap:8px; padding:9px 12px 8px; border-bottom:1px solid var(--line); }
+.spophead .t { font-size:12px; letter-spacing:3px; color:#eafeff; }
+.spophead .s {
+  font-size:10px; letter-spacing:1px; color:var(--dim);
+  padding-left:9px; margin-left:1px; border-left:1px solid var(--line2);
+}
+.spophead .x {
+  width:18px; height:18px; display:flex; align-items:center; justify-content:center;
+  font-size:9px; color:var(--dim); cursor:pointer; box-shadow:inset 0 0 0 1px var(--line2);
+  transition:background .09s linear, color .09s linear;
+}
+.spophead .x:hover { color:#fff; background:#112436; }
+
+.spopbody { padding:8px 10px; display:flex; flex-direction:column; gap:5px; min-height:0; overflow-y:auto; }
+.spopcap { font-size:10px; letter-spacing:1px; color:var(--dim); padding:0 2px 1px; }
+.spopempty { font-size:11px; letter-spacing:1px; color:var(--dim); padding:8px 2px; }
+
+.sprow {
+  display:flex; align-items:center; gap:8px; width:100%; text-align:left;
+  padding:5px 7px; border:0; cursor:pointer; color:var(--txt); background:#070d15;
+  box-shadow:inset 0 0 0 1px var(--line2);
+  transition:background .09s linear, box-shadow .09s linear, transform .09s cubic-bezier(.2,.9,.2,1);
+}
+.sprow:hover { background:#0c1a26; box-shadow:inset 0 0 0 1px #2f6f92; transform:translateX(1px); }
+.sprow:active { transform:translateX(1px) translateY(1px); }
+.sprow .t { display:flex; flex-direction:column; gap:1px; min-width:0; flex:1 1 auto; }
+.sprow .nm { display:flex; align-items:baseline; gap:6px; font-size:11px; letter-spacing:1px; color:#eafeff; }
+.sprow .cost { font-size:9px; letter-spacing:1px; color:var(--acid); }
+.sprow .af { font-size:9px; letter-spacing:1px; color:var(--steel);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.sprow .why { font-size:9px; letter-spacing:1px; color:var(--amber); }
+.sprow.off { background:rgba(7,13,21,.55); box-shadow:inset 0 0 0 1px rgba(29,54,72,.5); }
+.sprow.off .nm { color:#7d93a4; }
+.sprow.off .cost { color:var(--dim); }
+.sprow.off:hover { box-shadow:inset 0 0 0 1px var(--amber); transform:none; }
+.sprow.sel { background:#0a1a12; box-shadow:inset 0 0 0 1px var(--acid); }
+.sprow.sel .nm { color:#e9ffc0; }
+/* 候选行：这件插件已经装在某份配置上（右上角角标写着配置号）→ 整行略微变暗，
+   但**照样列出来、照样可点**（点了把"已装配于配置 2"说清楚，不静默失败）。
+   只压图标与文字，角标保持全亮，信息不丢。 */
+.sprow.equip { background:rgba(7,13,21,.62); box-shadow:inset 0 0 0 1px rgba(29,54,72,.62); }
+.sprow.equip .spicon canvas { opacity:.55; }
+.sprow.equip .nm { color:#9db2c1; }
+.sprow.equip .af { color:#587a8d; }
+.sprow.equip:hover .nm { color:#d6e8f4; }
+.spicon { display:block; flex:0 0 auto; line-height:0; position:relative; }
+
+/* 角标（.spicon 里的 .cfgmark，跨页共用 palette.css 的底色）：右上角、小尺寸、
+   颜色比压暗后的图标亮 —— 所以图标压暗时角标**不能**跟着降透明度。 */
+.sprow .spicon .cfgmark { top:-2px; right:-2px; }
+.sprow.off .spicon canvas, .sprow.equip .spicon canvas { opacity:.55; }
+.sprow .cfgmark { opacity:1; }
+
+/* 换模板列表里的"换上去会引用冲突"的行：先标红档（左缘一道竖线），再把原因写在行内。
+   与 .off（结构性装不上）区分开：冲突是"现在这份配置写不进去"，不是插件类型不匹配。 */
+.sprow.conflict { box-shadow:inset 2px 0 0 var(--red), inset 0 0 0 1px rgba(29,54,72,.5); }
+.sprow.conflict .why { color:#ff9aae; }
+.sprow.conflict:hover { box-shadow:inset 2px 0 0 var(--red), inset 0 0 0 1px var(--red); }
+.sprow .why { white-space:normal; line-height:1.45; }
+
+/* 两行 toast：第一行服务端原文，第二行"人话 + 怎么办"（换模板失败用）。
+   .toast 默认 nowrap，这里按行显示，别把两句挤成一行。 */
+.toast.two-line {
+  white-space:pre-line; text-align:left; line-height:1.62;
+  max-width:min(620px, calc(100vw - 80px));
+}
+
+.spopitem { display:flex; align-items:center; gap:10px; padding:2px 2px 4px; }
+.spopitem .m { min-width:0; flex:1 1 auto; }
+.spopitem .m .nm { font-size:12px; letter-spacing:1px; color:#eafeff; }
+.spopitem .m .q { font-size:9px; letter-spacing:2px; margin-top:1px; }
+.spopitem .m .af { font-size:10px; letter-spacing:1px; color:var(--steel); margin-top:3px;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+.spopfoot { display:flex; gap:6px; justify-content:flex-end; padding:7px 10px 9px; border-top:1px solid var(--line); }

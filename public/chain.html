@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>CHAIN · 真数据战斗链路验证</title>
+<style>
+  :root{ --bg:#04050b; --panel:#0a0f18; --line:#12202e; --cyan:#4fe3ff; --mag:#ff4fd8; --txt:#cfe9f5; --dim:#5e7f92; }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; height:100%; background:var(--bg); color:var(--txt);
+    font-family:ui-monospace,Consolas,"Courier New",monospace; }
+  #wrap{ display:flex; height:100%; }
+  #left{ width:330px; flex:0 0 330px; border-right:1px solid var(--line); display:flex; flex-direction:column; }
+  #brand{ padding:14px 14px 10px; border-bottom:1px solid var(--line); }
+  #brand h1{ margin:0; font-size:20px; letter-spacing:3px; color:#fff; }
+  #brand p{ margin:6px 0 0; font-size:11px; color:var(--dim); letter-spacing:1px; }
+  #log{ flex:1; overflow:auto; padding:10px 12px; font-size:11.5px; line-height:1.65; }
+  .step{ margin-bottom:8px; border-left:2px solid var(--line); padding-left:8px; }
+  .step.ok{ border-left-color:#2ecc71; }
+  .step.err{ border-left-color:#ff4b6b; }
+  .step.run{ border-left-color:var(--cyan); }
+  .step b{ color:#fff; font-weight:600; }
+  .step .meta{ color:var(--dim); }
+  #bar{ border-top:1px solid var(--line); padding:10px 12px; display:flex; gap:8px; align-items:center; }
+  button{ background:#0d1a26; color:var(--cyan); border:1px solid #1d3648; padding:7px 12px;
+    font-family:inherit; font-size:12px; cursor:pointer; letter-spacing:1px; }
+  button:hover{ background:#12283a; color:#fff; }
+  button:disabled{ opacity:.45; cursor:default; }
+  #right{ flex:1; display:flex; flex-direction:column; min-width:0; }
+  #hud{ padding:8px 14px; border-bottom:1px solid var(--line); font-size:12px; color:var(--dim);
+    display:flex; gap:18px; align-items:center; }
+  #hud b{ color:var(--cyan); font-weight:600; }
+  canvas{ flex:1; width:100%; display:block; image-rendering:pixelated; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="left">
+    <div id="brand">
+      <h1>CHAIN</h1>
+      <p>真后端 · 零内嵌数据</p>
+    </div>
+    <div id="log"></div>
+    <div id="bar">
+      <button id="go">跑一场</button>
+      <button id="pp" disabled>暂停</button>
+      <button id="sp">1x</button>
+    </div>
+  </div>
+  <div id="right">
+    <div id="hud">
+      <span>tick <b id="hTick">-</b></span>
+      <span>seed <b id="hSeed">-</b></span>
+      <span>verdict <b id="hVerdict">-</b></span>
+      <span>frames <b id="hFrames">-</b></span>
+    </div>
+    <canvas id="cv"></canvas>
+  </div>
+</div>
+<script>
+'use strict';
+/* ---------- 常量（与后端一致，来自 battle-config：1 格 64px） ---------- */
+const LANE_MIN = -64, LANE_MAX = 1088, FIELD = 1024, CELL = 64;
+const API = ''; // 同源
+
+const logEl = document.getElementById('log');
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+
+function log(step, title, detail, cls) {
+  const d = document.createElement('div');
+  d.className = 'step ' + (cls || 'run');
+  d.innerHTML = '<b>' + step + '</b> ' + title + (detail ? '<div class="meta">' + detail + '</div>' : '');
+  logEl.appendChild(d);
+  logEl.scrollTop = logEl.scrollHeight;
+  return d;
+}
+
+async function api(path, opts) {
+  const t0 = performance.now();
+  const r = await fetch(API + path, opts);
+  const ms = Math.round(performance.now() - t0);
+  const txt = await r.text();
+  let j = null;
+  try { j = JSON.parse(txt); } catch (e) { j = null; }
+  return { status: r.status, ms, bytes: txt.length, json: j, raw: txt };
+}
+
+let FRAMES = [], seed = 0, verdict = null;
+let idx = 0, playing = false, speed = 1, acc = 0, last = 0;
+
+async function runChain() {
+  const btn = document.getElementById('go');
+  btn.disabled = true;
+  logEl.innerHTML = '';
+  const tag = 'c' + Date.now().toString(36).slice(-6);
+
+  // 1 注册账号（服务端派生 starter 装配）
+  let s = log('1/4', '注册账号 …');
+  const ra = await api('/api/v1/auth/register', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ username: 'u_' + tag, password: 'Passw0rd!23' }),
+  });
+  if (ra.status !== 200) { s.className = 'step err'; s.innerHTML += ' HTTP ' + ra.status; btn.disabled = false; return; }
+  const tok = ra.json.data.token;
+  s.className = 'step ok';
+  s.innerHTML += ' <span class="meta">' + ra.ms + 'ms · ' + ra.bytes + 'B · ' + ra.json.data.publicId + '</span>';
+
+  // 2 发起快速对战：服务端配对 + 重执行，直接返回回放帧
+  s = log('2/4', 'POST /api/v1/quick/run …');
+  const seedNum = Math.floor(Math.random() * 900000) + 100000;
+  const rq = await api('/api/v1/quick/run', {
+    method: 'POST', headers: { 'content-type': 'application/json', Authorization: 'Bearer ' + tok },
+    body: JSON.stringify({ seed: seedNum }),
+  });
+  if (rq.status !== 200) {
+    s.className = 'step err';
+    s.innerHTML += ' HTTP ' + rq.status + ' ' + (rq.json && rq.json.error ? rq.json.error.code : '');
+    btn.disabled = false; return;
+  }
+  const q = rq.json.data;
+  s.className = 'step ok';
+  s.innerHTML += ' <span class="meta">' + rq.ms + 'ms · ' + (rq.bytes / 1024).toFixed(1) + 'KB · replayId=' + q.replayId +
+    ' · ticks=' + q.ticks + ' · winner=' + q.winner + '</span>';
+
+  // 3 再用回放端点取一次（验证回放接口）
+  s = log('3/4', 'GET /api/v1/replay/' + q.replayId + ' …');
+  const rrep = await api('/api/v1/replay/' + encodeURIComponent(q.replayId), { headers: { Authorization: 'Bearer ' + tok } });
+  if (rrep.status !== 200) {
+    s.className = 'step err';
+    s.innerHTML += ' HTTP ' + rrep.status + ' → 改用 quick/run 内联帧';
+    FRAMES = q.frames || [];
+  } else {
+    FRAMES = rrep.json.data.frames;
+    s.className = 'step ok';
+    s.innerHTML += ' <span class="meta">' + rrep.ms + 'ms · ' + (rrep.bytes / 1024).toFixed(1) + 'KB · frames=' + FRAMES.length + '</span>';
+  }
+
+  // 4 开播
+  seed = q.seed; verdict = q.winner;
+  document.getElementById('hSeed').textContent = seed;
+  document.getElementById('hFrames').textContent = FRAMES.length;
+  document.getElementById('hVerdict').textContent = verdict;
+  log('4/4', '播放回放', FRAMES.length + ' 帧 · 对手 ' + (q.opponent ? q.opponent.nickname : '?'), 'ok');
+
+  idx = 0; playing = true; last = performance.now();
+  document.getElementById('pp').disabled = false;
+  btn.disabled = false;
+}
+
+/* ---------------------------- 渲染 ---------------------------- */
+function resize() {
+  const r = cv.getBoundingClientRect();
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.max(1, Math.round(r.width * dpr));
+  cv.height = Math.max(1, Math.round(r.height * dpr));
+}
+window.addEventListener('resize', resize);
+
+function sx(x) { // 世界 x → 画布 x
+  const pad = 40;
+  return pad + (x - LANE_MIN) / (LANE_MAX - LANE_MIN) * (cv.width - pad * 2);
+}
+function groundY() { return cv.height * 0.68; }
+
+function drawFrame(f) {
+  const W = cv.width, H = cv.height, gy = groundY();
+  ctx.fillStyle = '#04050b'; ctx.fillRect(0, 0, W, H);
+
+  // 地面网格
+  ctx.strokeStyle = 'rgba(79,227,255,0.10)'; ctx.lineWidth = 1;
+  for (let cx = 0; cx <= 16; cx++) {
+    const px = sx(cx * CELL);
+    ctx.beginPath(); ctx.moveTo(px, gy); ctx.lineTo(px + (px - W / 2) * 0.6, H); ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(79,227,255,0.35)';
+  ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+
+  // 基地
+  ctx.fillStyle = 'rgba(79,227,255,0.25)';
+  ctx.fillRect(sx(LANE_MIN), gy - 70, sx(0) - sx(LANE_MIN), 70);
+  ctx.fillStyle = 'rgba(255,79,216,0.25)';
+  ctx.fillRect(sx(FIELD), gy - 70, sx(LANE_MAX) - sx(FIELD), 70);
+
+  const d = f.diff;
+
+  // 弹幕（本帧存活）
+  (d.bullets || []).forEach((b) => {
+    const x0 = sx(b.spawnX), x1 = sx(b.endX);
+    const col = b.owner === 'p1' ? '#4fe3ff' : '#ff4fd8';
+    const lv = b.level || 1;
+    ctx.strokeStyle = col; ctx.lineWidth = Math.max(1, lv * 0.9);
+    ctx.globalAlpha = b.outcome === 'hit' ? 1 : 0.85;
+    ctx.beginPath(); ctx.moveTo(x0, gy - 26); ctx.lineTo(x1, gy - 26); ctx.stroke();
+    // 末端
+    ctx.globalAlpha = 0.9;
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(x1 - 1.5, gy - 28, 3, 4);
+    ctx.globalAlpha = 1;
+  });
+
+  // 角色
+  ['p1', 'p2'].forEach((s) => {
+    const p = d.players[s];
+    if (!p) return;
+    const x = sx(p.toX !== undefined ? p.toX : p.fromX);
+    const col = s === 'p1' ? '#4fe3ff' : '#ff4fd8';
+    const r = 22;
+    ctx.save(); ctx.translate(x, gy - 34);
+    // 悬浮几何体
+    ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.globalAlpha = p.defending ? 1 : 0.85;
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = -Math.PI / 2 + i * Math.PI / 3;
+      const px = Math.cos(a) * r, py = Math.sin(a) * r * 0.92;
+      i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+    }
+    ctx.closePath(); ctx.stroke();
+    ctx.fillStyle = col; ctx.globalAlpha = 0.18; ctx.fill();
+    ctx.globalAlpha = 1;
+    // 中心
+    ctx.fillStyle = '#fff'; ctx.fillRect(-2, -2, 4, 4);
+    // 受击/状态
+    if ((p.effects || []).length) {
+      ctx.strokeStyle = '#ffd24f'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(0, 0, r + 9, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.restore();
+
+    // HP 条
+    const bw = 64, bh = 5, bx = x - bw / 2, by = gy - 108;
+    ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(bx, by, bw, bh);
+    ctx.fillStyle = col; ctx.fillRect(bx, by, bw * Math.max(0, p.hp / p.maxHp), bh);
+    // SP / MP
+    ctx.fillStyle = 'rgba(255,255,255,0.10)'; ctx.fillRect(bx, by + 7, bw, 3);
+    ctx.fillStyle = '#7ef9c0'; ctx.fillRect(bx, by + 7, bw * Math.max(0, p.sp / p.maxSp), 3);
+    ctx.fillStyle = 'rgba(255,255,255,0.10)'; ctx.fillRect(bx, by + 12, bw, 3);
+    ctx.fillStyle = '#a07cff'; ctx.fillRect(bx, by + 12, bw * Math.max(0, p.mp / p.maxMp), 3);
+
+    // 动作标签
+    const a = p.action || {};
+    if (a.kind === 'cast') {
+      ctx.fillStyle = '#fff'; ctx.font = '11px ui-monospace,Consolas,monospace'; ctx.textAlign = 'center';
+      const label = (a.exclusiveId || a.skillName || a.animKey || 'cast') + (a.dir < 0 ? ' ◄' : ' ►');
+      ctx.fillText(label, x, by - 8);
+    }
+  });
+
+  // 伤害数字
+  (d.damages || []).forEach((dm) => {
+    const x = sx(dm.atX);
+    ctx.fillStyle = dm.crit ? '#ffd24f' : '#fff';
+    ctx.font = (dm.crit ? 'bold ' : '') + '13px ui-monospace,Consolas,monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('-' + dm.amount + (dm.crit ? '!' : ''), x, gy - 74 - Math.random() * 8);
+  });
+}
+
+function tick(now) {
+  if (playing && FRAMES.length) {
+    const dt = now - last;
+    acc += dt * speed;
+    const stepMs = 400;
+    while (acc >= stepMs) {
+      acc -= stepMs;
+      idx = (idx + 1) % FRAMES.length;
+    }
+  }
+  last = now;
+  if (FRAMES.length) {
+    drawFrame(FRAMES[idx]);
+    document.getElementById('hTick').textContent = (idx + 1) + '/' + FRAMES.length;
+  } else {
+    ctx.fillStyle = '#04050b'; ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.fillStyle = '#1d3648'; ctx.font = '14px ui-monospace,monospace'; ctx.textAlign = 'center';
+    ctx.fillText('点击左下「跑一场」', cv.width / 2, cv.height / 2);
+  }
+  requestAnimationFrame(tick);
+}
+
+document.getElementById('go').onclick = runChain;
+document.getElementById('pp').onclick = (e) => {
+  playing = !playing;
+  e.target.textContent = playing ? '暂停' : '播放';
+};
+document.getElementById('sp').onclick = (e) => {
+  speed = speed === 1 ? 2 : speed === 2 ? 4 : 1;
+  e.target.textContent = speed + 'x';
+};
+
+resize();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

@@ -1,0 +1,333 @@
+/* =====================================================================
+   palette.css —— 全套视觉基线（唯一真源）
+   ---------------------------------------------------------------------
+   调色板 / 字体 / 描边 / 扫描线 / 暗角 逐项抄自 public/battle.html：
+     · :root 变量 = battle.html:8..11 的 11 个色值 + bg/panel/line/line2
+     · 正文字体 = battle.html:14..15 的 12px/1.4 ui-monospace,Consolas,"Courier New"
+     · 扫描线/暗角 = battle.html postFx() 的 3px 周期 0.19 黑线 + 46 层收边
+   切角面板：CSS 用 inset 描边 + 四角 45° 渐变补齐斜边（不依赖 filter，
+   因为物品格是逐帧重画的 canvas，祖先加 filter 会拖垮帧率）。
+   新增页面只写内容，不要再自带颜色值。
+   ===================================================================== */
+
+:root {
+  /* battle.html:8-11 */
+  --bg:#04050b; --panel:#080c14; --line:#12202e; --line2:#1d3648;
+  --cyan:#3ef2ff; --mag:#ff2ad4; --acid:#a6ff2e; --violet:#8a5cff;
+  --amber:#ffb020; --red:#ff3b54; --txt:#cfe9f5; --dim:#5e7f92;
+  /* battle.html Pal 里额外用到的浅色/深色档 */
+  --cyanl:#c9feff; --cyand:#0c6f83; --cyandd:#093340;
+  --magl:#ffb6f2; --magd:#7d0f68; --magdd:#35062c;
+  --acidl:#e4ffb4; --acidD:#3f6b06;
+  --white:#f2feff; --steel:#8fa6b8; --ink:#05060c;
+  /* 品质色 = catalog QCOL（与图标引擎同源，勿改） */
+  --q-common:#2ecc71; --q-rare:#3498db; --q-epic:#9b59b6;
+  --q-legendary:#e67e22; --q-mythic:#1abc9c;
+  /* 五维配色（2026-11-16 全局统一，唯一真源）：
+       hp 粉 / atk 红 / def 银灰 / sp 绿 / mp 蓝
+     canvas 侧不写死色值，由 hub.js 的 statCol() 读这五个变量（同源），
+     HTML 侧直接用 .stats5 的 .hp/.atk/.def/.sp/.mp 类（同样读这五个变量）。
+     战斗屏 battle.html 自成一套 HP/MP/SP 条，不读这些变量（见本轮说明）。 */
+  --stat-hp:#ff5fb4; --stat-atk:#ff3b54; --stat-def:#c6d2dc;
+  --stat-sp:#a6ff2e; --stat-mp:#3f8cff;
+  --cut:8px;
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin:0; height:100%; background:var(--bg); color:var(--txt);
+  overflow:hidden;
+  font:12px/1.4 ui-monospace,Consolas,"Courier New",monospace;
+  -webkit-font-smoothing:antialiased;
+  user-select:none; -webkit-user-select:none;
+}
+a { color:var(--cyan); text-decoration:none; }
+button, input { font:inherit; color:inherit; }
+
+/* ---------------------------------------------------------------- stage */
+/* 1280×720 设计面；JS 只用整数倍（按 devicePixelRatio 折算）缩放，见 core.js fitStage() */
+#screen {
+  position:fixed; inset:0; overflow:hidden;
+  background:radial-gradient(circle at 50% 42%, #090b18 0%, #04040b 58%, #010103 100%);
+}
+#stage {
+  position:absolute; left:0; top:0; width:1280px; height:720px;
+  transform-origin:0 0; transform:scale(1);
+  background:var(--ink);
+  box-shadow:0 0 0 1px #17202f, 0 0 60px rgba(62,242,255,.09), 0 0 180px rgba(255,42,212,.05);
+}
+.layer { position:absolute; inset:0; }
+.layer.hidden { display:none; }
+canvas, img { image-rendering:pixelated; image-rendering:crisp-edges; }
+
+/* 后处理：扫描线 + 暗角（battle.html postFx 的同款参数） */
+.fx { position:absolute; inset:0; pointer-events:none; z-index:60; }
+.fx-scan {
+  background:repeating-linear-gradient(to bottom,
+    rgba(0,0,0,.19) 0, rgba(0,0,0,.19) 1px, transparent 1px, transparent 3px);
+}
+.fx-vignette {
+  background:
+    linear-gradient(to right, rgba(2,2,8,.30), transparent 12%, transparent 88%, rgba(2,2,8,.30)),
+    linear-gradient(to bottom, rgba(2,2,8,.34), transparent 10%, transparent 90%, rgba(2,2,8,.40)),
+    radial-gradient(120% 90% at 50% 45%, transparent 55%, rgba(2,2,8,.55) 100%);
+}
+
+/* ------------------------------------------------------------- 切角壳 */
+/* .panel = 切角面板：--cut 控制切角，--line 控制描边色，--fill 控制底 */
+.chamfer, .panel, .modal-card, .btn, .cell, .tab {
+  position:relative;
+  --chamfer: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut),
+             100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%,
+             var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut));
+  clip-path:var(--chamfer);
+}
+.panel {
+  --line:var(--line2); --fill:var(--panel);
+  background:var(--fill);
+  box-shadow:inset 0 0 0 1px var(--line);
+}
+/* 四角斜边：在 cut×cut 的角块里画一条 45° 线，补上 inset 描边画不到的斜边 */
+.panel::before, .modal-card::before {
+  content:""; position:absolute; inset:0; pointer-events:none;
+  background:
+    linear-gradient(to bottom right, transparent calc(50% - 1px), var(--line) calc(50% - 1px),
+      var(--line) 50%, transparent calc(50% + 1px)) no-repeat 0 0 / var(--cut) var(--cut),
+    linear-gradient(to bottom left, transparent calc(50% - 1px), var(--line) calc(50% - 1px),
+      var(--line) 50%, transparent calc(50% + 1px)) no-repeat 100% 0 / var(--cut) var(--cut),
+    linear-gradient(to top left, transparent calc(50% - 1px), var(--line) calc(50% - 1px),
+      var(--line) 50%, transparent calc(50% + 1px)) no-repeat 0 100% / var(--cut) var(--cut),
+    linear-gradient(to top right, transparent calc(50% - 1px), var(--line) calc(50% - 1px),
+      var(--line) 50%, transparent calc(50% + 1px)) no-repeat 100% 100% / var(--cut) var(--cut);
+}
+.panel.cy { --line:#2f6f92; }
+.panel.mg { --line:#7d2f6a; }
+.panel.ac { --line:#3f6b06; }
+.panel.flat { --fill:rgba(6,10,18,.9); }
+
+/* 栏目标签：像素字体，全大写小字（battle.html 的 chip 同款观感） */
+.cap { letter-spacing:2px; color:var(--dim); font-size:10px; text-transform:uppercase; }
+.cap.cy { color:var(--cyand); }
+.rule { height:1px; background:var(--line2); }
+.rule.cy { background:linear-gradient(to right, var(--cyan), transparent); }
+.rule.mg { background:linear-gradient(to right, var(--mag), transparent); }
+
+/* ------------------------------------------------------------- 按钮 */
+/* battle.html:52-56 的 idle/hover/press/on 四态，扩展到切角壳 */
+.btn {
+  --cut:6px; --line:var(--line2); --fill:#0b141d;
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  padding:9px 18px; background:var(--fill); color:var(--cyan);
+  letter-spacing:1px; cursor:pointer; border:0; text-align:center;
+  transition:background .10s linear, color .10s linear, box-shadow .10s linear;
+  box-shadow:inset 0 0 0 1px var(--line);
+}
+.btn:hover:not(:disabled) { background:#112436; color:#fff; box-shadow:inset 0 0 0 1px #2f6f92; }
+.btn:active:not(:disabled), .btn.held { background:#16324a; color:#fff; box-shadow:inset 0 0 0 1px var(--cyan); }
+.btn:disabled { opacity:.4; cursor:default; }
+.btn.on { background:#12324a; color:#fff; box-shadow:inset 0 0 0 1px #2f6f92; }
+/* 主操作：不铺亮色块（那会变成网页感），用亮边 + 内发光把层级拉开 */
+.btn.primary {
+  color:#dffaff; background:#0d2b36;
+  box-shadow:inset 0 0 0 1px var(--cyan), inset 0 0 18px rgba(62,242,255,.16), 0 0 18px rgba(62,242,255,.10);
+  font-weight:700;
+}
+.btn.primary:hover:not(:disabled) {
+  background:#12414f; color:#ffffff;
+  box-shadow:inset 0 0 0 1px var(--cyanl), inset 0 0 26px rgba(62,242,255,.26), 0 0 26px rgba(62,242,255,.18);
+}
+.btn.primary:active:not(:disabled) { background:#0a1f28; }
+.btn.danger { color:#ff8ea2; box-shadow:inset 0 0 0 1px #5c1c28; }
+.btn.danger:hover:not(:disabled) { background:#2a0b11; color:#ffb3c0; box-shadow:inset 0 0 0 1px var(--red); }
+.btn.danger.on { background:#3a0c14; color:#ffd0d8; box-shadow:inset 0 0 0 1px var(--red); }
+.btn.acid { color:var(--acid); box-shadow:inset 0 0 0 1px #2f4a18; }
+.btn.acid:hover:not(:disabled) { background:#1b2e0f; color:var(--acidl); box-shadow:inset 0 0 0 1px var(--acid); }
+.btn.ghost { background:transparent; color:var(--dim); box-shadow:inset 0 0 0 1px #16283a; }
+.btn.ghost:hover:not(:disabled) { color:var(--txt); background:#0a141d; }
+.btn.sm { padding:5px 10px; --cut:4px; font-size:11px; }
+.btn.lg { padding:13px 26px; --cut:10px; font-size:14px; letter-spacing:3px; }
+
+/* ------------------------------------------------------------- 滚动 */
+.scroll { overflow-y:auto; overflow-x:hidden; scrollbar-width:thin; scrollbar-color:#2f6f92 #0a1420; }
+.scroll::-webkit-scrollbar { width:8px; }
+.scroll::-webkit-scrollbar-track { background:#0a1420; }
+.scroll::-webkit-scrollbar-thumb { background:#204b60; box-shadow:inset 0 0 0 1px #0b141d; }
+.scroll::-webkit-scrollbar-thumb:hover { background:#2f6f92; }
+
+/* ------------------------------------------------------------- 模态 */
+.modal { position:absolute; inset:0; z-index:80; display:flex; align-items:center; justify-content:center; }
+.modal.hidden { display:none; }
+.modal-mask {
+  position:absolute; inset:0; background:rgba(2,4,9,.74);
+  backdrop-filter:blur(1px);
+}
+.modal-card {
+  --cut:14px; --line:#2f6f92; position:relative;
+  background:linear-gradient(180deg, #070c14, #05080e);
+  box-shadow:inset 0 0 0 1px var(--line), 0 0 60px rgba(62,242,255,.07), 0 24px 80px rgba(0,0,0,.6);
+  max-width:1180px; max-height:660px;
+  display:flex; flex-direction:column;
+}
+.modal-head {
+  display:flex; align-items:center; gap:12px; padding:14px 18px 12px;
+  border-bottom:1px solid var(--line);
+}
+.modal-title { font-size:14px; letter-spacing:6px; color:#eafeff; font-weight:700; }
+.modal-sub { color:var(--dim); letter-spacing:1px; }
+.modal-head .spacer { flex:1 1 auto; }
+.modal-body { padding:14px 18px 18px; overflow:hidden; display:flex; flex-direction:column; min-height:0; }
+.modal-x {
+  width:26px; height:26px; display:flex; align-items:center; justify-content:center;
+  color:var(--dim); cursor:pointer; --cut:5px; background:#0b141d;
+  box-shadow:inset 0 0 0 1px var(--line2);
+}
+.modal-x:hover { color:#fff; background:#112436; }
+
+/* ------------------------------------------------------------- toast */
+.toasts {
+  position:absolute; left:50%; bottom:26px; transform:translateX(-50%);
+  display:flex; flex-direction:column; gap:6px; z-index:95; pointer-events:none;
+}
+.toast {
+  --cut:6px; padding:8px 16px; background:rgba(6,10,18,.96);
+  box-shadow:inset 0 0 0 1px var(--line2); color:var(--txt);
+  letter-spacing:1px; white-space:nowrap; animation:toastIn .12s linear;
+}
+.toast.ok { color:#7dffb0; box-shadow:inset 0 0 0 1px #2ecc71; }
+.toast.err { color:#ff8ea2; box-shadow:inset 0 0 0 1px var(--red); }
+.toast.warn { color:#ffd070; box-shadow:inset 0 0 0 1px var(--amber); }
+@keyframes toastIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+
+/* ------------------------------------------------------------- 载入 */
+.loading { display:flex; align-items:center; gap:10px; color:var(--dim); letter-spacing:2px; }
+.loading i {
+  width:7px; height:7px; background:var(--cyan); display:block;
+  animation:blip .9s steps(2,end) infinite;
+}
+@keyframes blip { 0%,49% { opacity:.25 } 50%,100% { opacity:1 } }
+.skeleton { background:linear-gradient(90deg,#0a1420,#122436,#0a1420); background-size:200% 100%;
+  animation:shimmer 1.1s linear infinite; }
+@keyframes shimmer { from { background-position:120% 0 } to { background-position:-20% 0 } }
+
+/* ------------------------------------------------------------- 表单 */
+.field { display:flex; flex-direction:column; gap:6px; }
+.field > label { font-size:10px; letter-spacing:3px; color:var(--dim); text-transform:uppercase; }
+.input {
+  --cut:6px; background:#070d15; padding:10px 12px; color:#eafeff;
+  border:0; box-shadow:inset 0 0 0 1px var(--line2); outline:0; letter-spacing:1px;
+}
+.input:focus { box-shadow:inset 0 0 0 1px var(--cyan); background:#08131d; }
+.input::placeholder { color:#33505f; }
+.form-err { min-height:16px; color:#ff8ea2; letter-spacing:1px; }
+
+/* ------------------------------------------------------------- tabs */
+.tabs { display:flex; gap:4px; }
+.tab {
+  --cut:5px; padding:7px 12px; background:#070d15; color:var(--dim); cursor:pointer;
+  box-shadow:inset 0 0 0 1px var(--line2); letter-spacing:1px; white-space:nowrap;
+}
+.tab:hover { color:var(--txt); background:#0c1a26; }
+.tab.on { color:#eafeff; background:#12324a; box-shadow:inset 0 0 0 1px #2f6f92; }
+.tab .n { color:var(--steel); font-size:10px; margin-left:6px; }
+.tab.on .n { color:var(--cyanl); }
+
+/* ------------------------------------------------------- 物品格 / 网格 */
+.grid { display:grid; gap:6px; align-content:start; }
+.cell {
+  --cut:6px; position:relative; padding:0; background:#05080e; border:0; cursor:pointer;
+  box-shadow:inset 0 0 0 1px var(--line2); overflow:hidden;
+}
+.cell canvas { display:block; position:absolute; inset:0; width:100%; height:100%; }
+.cell:hover { box-shadow:inset 0 0 0 1px var(--cyanl); }
+.cell.on { box-shadow:inset 0 0 0 1px var(--white), 0 0 0 1px rgba(62,242,255,.5); }
+.cell.used::after {
+  content:""; position:absolute; left:3px; top:3px; width:5px; height:5px;
+  background:var(--acid); box-shadow:0 0 6px rgba(166,255,46,.8);
+}
+/* 空槽位（仓库网格）：**有底 + 有边**，低对比但一眼能认出"这是一格容器"。
+   2026-11-16：旧版只有一条极弱的 inset 边，在 1920×1080 上几乎看不见 → 改成
+   深底 + 1px 描边 + 极淡的中央＋（点击穿透由 pointer-events:none 保证不变）。 */
+.cell.slot-empty {
+  background:linear-gradient(180deg, rgba(15,26,38,.78), rgba(7,12,19,.78));
+  box-shadow:inset 0 0 0 1px rgba(70,116,146,.72), inset 0 0 12px rgba(62,242,255,.05);
+  pointer-events:none;
+}
+.cell.slot-empty::before {
+  content:"＋"; position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  color:rgba(126,168,198,.30); font-size:13px; line-height:1;
+}
+
+/* ------------------------------------------------- 已装配角标（跨页共用） */
+/* 表示"这件物品当前装配于配置几"，放在图标右上角；不改物品图标本身的观感。
+   仓库网格（.cell）与装配候选列表（.sprow .spicon）都用这一个类。 */
+.cfgmark {
+  position:absolute; top:0; right:0; z-index:3;
+  min-width:14px; height:13px; padding:0 2px;
+  display:flex; align-items:center; justify-content:center;
+  font-size:9px; line-height:13px; letter-spacing:0; text-align:center;
+  color:#081209; background:var(--acid); box-shadow:0 0 0 1px rgba(4,8,12,.92);
+}
+/* 物品格有 --cut:6 的切角 → 角标往里让 6px，否则会被斜切掉一半（数字就看不见了） */
+.cell .cfgmark { top:1px; right:6px; }
+/* 已装配 = 略微变暗（图标/文字降对比，角标保持全亮，仍有信息量） */
+.cell.equip canvas { opacity:.55; }
+.cell.equip .pips { opacity:.5; }
+
+/* ------------------------------------------------------ 五维读数（HTML 侧） */
+/* 与主界面 canvas 五维条同源：颜色只从 --stat-* 取，任何页面都不要再写死。
+   结构：<div class="stats5"><div class="r hp"><span class="k">HP</span>
+           <span class="bar"><i style="width:62%"></i></span><span class="v">93</span></div>… */
+.stats5 { display:flex; flex-direction:column; gap:3px; }
+.stats5 .r { display:flex; align-items:center; gap:7px; font-size:11px; letter-spacing:1px; }
+.stats5 .r .k { flex:0 0 auto; width:26px; color:var(--dim); font-size:10px; letter-spacing:1px; }
+.stats5 .r .bar { flex:1 1 auto; height:5px; background:rgba(255,255,255,.06); }
+.stats5 .r .bar i { display:block; height:5px; background:currentColor; }
+.stats5 .r .v { flex:0 0 auto; width:30px; text-align:right; color:currentColor; }
+.stats5 .r.hp { color:var(--stat-hp); }
+.stats5 .r.atk { color:var(--stat-atk); }
+.stats5 .r.def { color:var(--stat-def); }
+.stats5 .r.sp { color:var(--stat-sp); }
+.stats5 .r.mp { color:var(--stat-mp); }
+/* 行内数值染色（没有条、只有数字的场合）：<b class="st hp">93</b> */
+.st-hp { color:var(--stat-hp); } .st-atk { color:var(--stat-atk); } .st-def { color:var(--stat-def); }
+.st-sp { color:var(--stat-sp); } .st-mp { color:var(--stat-mp); }
+.cell .pips { position:absolute; left:4px; bottom:3px; display:flex; gap:2px; }
+.cell .pips i { width:3px; height:3px; background:var(--acid); display:block; }
+.cell .pips i.off { background:#22303c; }
+
+.empty {
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:12px; color:var(--dim); letter-spacing:2px; text-align:center;
+}
+
+/* ------------------------------------------------------ 物品详情面板 */
+.detail { display:flex; flex-direction:column; gap:10px; min-height:0; }
+.detail .name { font-size:15px; color:#eafeff; letter-spacing:2px; }
+.detail .q { font-size:10px; letter-spacing:3px; }
+/* 键值行：左标签右值，行与行之间用 1px 虚线分隔（详情面板/配置详情共用） */
+.kv { display:flex; justify-content:space-between; align-items:baseline; gap:10px;
+  color:var(--steel); padding:3px 0; border-bottom:1px solid rgba(29,54,72,.55); }
+.kv > span { flex:0 0 auto; color:var(--dim); }
+.kv > b { color:var(--txt); font-weight:400; text-align:right; word-break:break-all; }
+.affix { --cut:5px; background:#070d15; padding:8px 10px; box-shadow:inset 0 0 0 1px var(--line2); }
+.affix .t { color:var(--txt); }
+.affix .v { color:var(--cyan); font-size:11px; }
+.slots { display:flex; gap:4px; flex-wrap:wrap; }
+.slotchip {
+  --cut:4px; padding:3px 8px; background:#070d15; color:var(--steel);
+  font-size:10px; letter-spacing:1px; box-shadow:inset 0 0 0 1px var(--line2);
+}
+.slotchip.full { color:var(--acid); box-shadow:inset 0 0 0 1px #2f4a18; }
+
+/* ------------------------------------------------------------- 页面壳 */
+/* 所有非 canvas 页面共用同一层底：battle.html #stage 的那道径向底 + 上下细规线 */
+.page { position:absolute; inset:0; display:flex; flex-direction:column;
+  background:radial-gradient(120% 90% at 50% 38%, #070a12 0%, #04050b 70%); }
+.page::before { content:""; position:absolute; left:36px; right:36px; top:64px; height:1px;
+  background:linear-gradient(to right, var(--cyan), rgba(120,170,210,.14) 30%, rgba(120,170,210,.14) 70%, var(--mag));
+  opacity:.35; pointer-events:none; }
+.page-head { display:flex; align-items:center; gap:14px; padding:22px 36px 12px; }
+.page-head .t { font-size:15px; letter-spacing:8px; color:#eafeff; }
+.page-head .spacer { flex:1 1 auto; }
+.page-body { flex:1 1 auto; min-height:0; padding:0 36px 28px; display:flex; flex-direction:column; }
+.page-foot { padding:0 36px 18px; display:flex; align-items:center; gap:10px; color:var(--dim); }

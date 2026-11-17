@@ -1,0 +1,409 @@
+/* =====================================================================
+   core.js —— 前端骨架（所有页面共用，后续批次只往上加路由与页面）
+   ---------------------------------------------------------------------
+   提供：DL.api / DL.Session / DL.Router / DL.modal / DL.toast / DL.bus / DL.fitStage
+   ---------------------------------------------------------------------
+   接口契约（2026-11-15 用真实请求逐条核对过，见每条注释）：
+     成功 = HTTP 200 + {ok:true, data:{...}, log:{...}}
+     失败 = HTTP 4xx/5xx + {ok:false, error:{code, message, details:[]}}
+     鉴权 = Authorization: Bearer <token>
+   ===================================================================== */
+'use strict';
+
+var DL = (function () {
+
+/* ------------------------------------------------------------------ 环境 */
+/* http:// 下与 battle.html 同源、同目录；file:// 直开时窗口打 XHR 需绝对地址
+   （battle.html:4977-4978 同款策略） */
+var FILE_MODE = location.protocol === 'file:';
+var API_BASE = FILE_MODE ? 'http://127.0.0.1:3000' : '';
+
+/* localStorage 键：token + publicId（battle.html 用 dl.battle.*，这里独立命名空间，
+   两个页面共用同一后端会话但不会互相覆盖） */
+var LS_TOKEN = 'dl.ui.token';
+var LS_PUB = 'dl.ui.publicId';
+var LS_SLOT = 'dl.ui.viewedSlot';
+
+/* ------------------------------------------------------------------ 工具 */
+function esc(s) {
+  return String(s === undefined || s === null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+function num(v, d) { return (typeof v === 'number' && isFinite(v)) ? v : d; }
+function pct(v) { return (Math.round(num(v, 0) * 1000) / 10) + '%'; }
+function h(tag, cls, html) {
+  var e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (html !== undefined) e.innerHTML = html;
+  return e;
+}
+
+/* ------------------------------------------------------------- 事件总线 */
+/* 页面之间只通过事件同步（例如仓库改了 → 主界面仓库角标/配置摘要要跟着变） */
+var bus = (function () {
+  var m = {};
+  return {
+    on: function (k, fn) { (m[k] = m[k] || []).push(fn); return fn; },
+    off: function (k, fn) { if (!m[k]) return; m[k] = m[k].filter(function (f) { return f !== fn; }); },
+    emit: function (k, v) { (m[k] || []).forEach(function (f) { try { f(v); } catch (e) { console.error('[bus]', k, e); } }); }
+  };
+})();
+
+/* ----------------------------------------------------------------- toast */
+var toastWrap = null;
+function toast(msg, kind, ms) {
+  if (!toastWrap) {
+    toastWrap = h('div', 'toasts');
+    var stage = document.getElementById('stage') || document.body;
+    stage.appendChild(toastWrap);
+  }
+  var t = h('div', 'toast' + (kind ? ' ' + kind : ''), esc(msg));
+  toastWrap.appendChild(t);
+  setTimeout(function () {
+    t.style.transition = 'opacity .16s linear';
+    t.style.opacity = '0';
+    setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 200);
+  }, ms === undefined ? 2600 : ms);
+  return t;
+}
+
+/* --------------------------------------------------------------- session */
+var Session = {
+  token: function () { return localStorage.getItem(LS_TOKEN) || ''; },
+  publicId: function () { return localStorage.getItem(LS_PUB) || ''; },
+  viewedSlot: function () { return localStorage.getItem(LS_SLOT) || ''; },
+  set: function (data) {
+    if (!data) return;
+    if (data.token) localStorage.setItem(LS_TOKEN, data.token);
+    if (data.publicId) localStorage.setItem(LS_PUB, data.publicId);
+  },
+  setViewedSlot: function (slotId) { if (slotId) localStorage.setItem(LS_SLOT, slotId); },
+  clear: function () {
+    localStorage.removeItem(LS_TOKEN);
+    localStorage.removeItem(LS_PUB);
+  },
+  has: function () { return !!Session.token(); }
+};
+
+/* ------------------------------------------------------------------- api */
+/* 约定：
+   · 自动带 Authorization（有 token 时）
+   · HTTP 401 → 清会话 + 回 #/login + toast（除非 opts.noAuthRedirect）
+   · {ok:false,error} → 默认 toast，并把 error 挂在返回值上；调用方想看细节就传 opts.silent
+   · 返回 Promise<{status, ok, data, error, json}>，永不 throw（网络异常折成 status:0） */
+function api(path, opts) {
+  opts = opts || {};
+  var headers = { 'content-type': 'application/json' };
+  var t = Session.token();
+  if (t) headers.Authorization = 'Bearer ' + t;
+  if (opts.headers) for (var k in opts.headers) headers[k] = opts.headers[k];
+  var init = { method: opts.method || 'GET', headers: headers };
+  if (opts.body !== undefined) init.body = JSON.stringify(opts.body);
+
+  return fetch(API_BASE + path, init).then(function (r) {
+    return r.text().then(function (txt) {
+      var json = null;
+      try { json = txt ? JSON.parse(txt) : null; } catch (e) { json = null; }
+      var ok = r.status === 200 && json && json.ok === true;
+      var out = { status: r.status, ok: ok, data: ok ? (json.data || {}) : null,
+        error: (json && json.error) || null, json: json };
+
+      if (r.status === 401 && !opts.noAuthRedirect) {
+        Session.clear();
+        invalidate();            /* 身份没了，任何缓存都不能再被当成"当前用户的数据" */
+        if (location.hash !== '#/login') location.hash = '#/login';
+        toast('会话已失效，请重新登录', 'warn');
+        return out;
+      }
+      if (!ok && !opts.silent) {
+        var m = out.error && out.error.message ? out.error.message
+          : (out.error && out.error.code ? out.error.code : ('请求失败 HTTP ' + r.status));
+        toast(m, 'err');
+      }
+      return out;
+    });
+  }).catch(function () {
+    if (!opts.silent) toast('连不上后端 ' + (API_BASE || location.origin), 'err');
+    return { status: 0, ok: false, data: null, error: { code: 'network', message: '网络不可达' }, json: null };
+  });
+}
+/* 常用短写 */
+function get(path, opts) { return api(path, opts); }
+function post(path, body, opts) {
+  opts = opts || {};
+  opts.method = 'POST';
+  opts.body = body === undefined ? {} : body;
+  return api(path, opts);
+}
+
+/* ------------------------------------------------------------------ 数据 */
+/* 轻缓存：同一批页面反复进出不必重复拉；写操作后 invalidate 对应键。
+   注意缓存的是**整个返回信封** {status,ok,data,error}，不是 data，
+   否则二次读取会拿到裸 data（ok 字段丢失 → 页面误判为失败）。 */
+var cache = {};
+function memo(key, path, opts) {
+  if (cache[key] && !(opts && opts.force)) return Promise.resolve(cache[key]);
+  return get(path, opts).then(function (r) {
+    if (r.ok) cache[key] = r;
+    return r;
+  });
+}
+function fetchMe(opts) { return memo('me', '/api/v1/me', opts); }
+function fetchConfigs(opts) { return memo('configs', '/api/v1/me/configs', opts); }
+function fetchWarehouse(opts) { return memo('warehouse', '/api/v1/me/warehouse', opts); }
+function invalidate(what) {
+  if (!what) { cache = {}; return; }
+  [].concat(what).forEach(function (k) { delete cache[k]; });
+}
+
+/* ---------------------------------------------------------------- modal */
+/* 多层模态栈：openModal 压栈（不关旧层），点遮罩 / ESC / ✕ 都只关**最上面一层**。
+   ---------------------------------------------------------------------
+   ⚠ 遮罩穿透的根因（2026-11-16 用 CDP 真鼠标事件在 1920×1080 上实测）：
+     z-index 只能保证"按下时事件目标是遮罩"，管不住**同一次点击序列里遮罩被摘掉之后**
+     剩下的那几个事件 —— 关窗发生在遮罩的 click 上，DOM 当场把 .modal 摘掉，
+     紧接着的 pointerdown/pointerup/click（双击的第二下、连点的后续、跨关窗时刻的
+     松手）就没有任何东西挡着，直接命中下层 #view 里的 <canvas>；而 hub 的按钮
+     命中测试是**在 canvas 上用坐标算出来的**（hub.js hitTest），于是
+     "点遮罩关窗" 变成 "关窗 + 顺手按下/触发了下层按钮（设为出战 等）"。
+   ---------------------------------------------------------------------
+   两道闸门：
+     1) 捕获阶段统一拦截（guardPointer）：document 上最先看到事件，弹窗栈非空时，
+        凡是不落在**最上层卡片内部**的指针/鼠标/触摸/滚轮事件，一律
+        stopPropagation + stopImmediatePropagation —— 页面里任何监听（包括 hub
+        的 canvas 命中测试、window 上的兜底 pointerup）都收不到，物理上不可能穿透。
+     2) 关窗后的短窗口（SWALLOW_MS）：一次手势常常是 pointerdown→mousedown→
+        pointerup→mouseup→click（触摸还多一对 touchstart/touchend），关窗只该消耗
+        **一次**；窗口内剩下的尾巴事件照样吃掉，所以双击/连点也不会漏。 */
+var modalStack = [];
+var swallowUntil = 0;        /* 关窗后这段时间内，指针类事件一律吃掉（不关窗，只吞） */
+var SWALLOW_MS = 350;        /* 覆盖快速双击/连点的第二下与松手尾巴 */
+var guardOn = false;
+
+function topModal() { return modalStack.length ? modalStack[modalStack.length - 1] : null; }
+function modalRoot() {
+  var r = document.getElementById('modal-root');
+  if (!r) {
+    r = h('div', '');
+    r.id = 'modal-root';
+    document.getElementById('stage').appendChild(r);
+  }
+  return r;
+}
+function stopEvent(e) {
+  e.stopPropagation();
+  if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+}
+/* 事件是否落在**最上层**弹窗的卡片里（卡片里的按钮/滚动照常工作） */
+function inTopCard(e) {
+  var top = topModal();
+  if (!top || !top.el) return false;
+  var t = e.target;
+  if (!t || !t.closest) return false;
+  var card = t.closest('.modal-card');
+  return !!(card && top.el.contains(card));
+}
+var GUARD_EVTS = ['pointerdown', 'pointerup', 'mousedown', 'mouseup',
+  'click', 'dblclick', 'auxclick', 'touchstart', 'touchend', 'contextmenu', 'wheel'];
+
+function guardPointer(e) {
+  var top = topModal();
+  if (top && inTopCard(e)) return;                  /* 卡片内部：不干预 */
+  var now = Date.now();
+  if (now < swallowUntil) { stopEvent(e); return; }  /* 关窗后的尾巴：只吞，不再关 */
+  if (!top) return;                                 /* 没弹窗、也不在窗口内 → 放行 */
+  /* 遮罩（以及卡片之外的任何位置）：整条事件链吃掉，并且只关最上面一层 */
+  stopEvent(e);
+  if (e.type === 'pointerdown' || e.type === 'mousedown' || e.type === 'touchstart') {
+    swallowUntil = now + SWALLOW_MS;
+    closeModal();                                   /* 一次一层 */
+  }
+}
+/* ESC 一次关一层；关完同样进吞事件窗口（否则 ESC 后紧接的点击会落到下层） */
+function onModalKey(e) {
+  if (!modalStack.length) return;
+  if (e.key !== 'Escape') return;
+  var t = e.target;
+  if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) return;
+  e.preventDefault();
+  stopEvent(e);
+  swallowUntil = Date.now() + SWALLOW_MS;
+  closeModal();
+}
+function installGuard() {
+  if (guardOn) return;
+  guardOn = true;
+  /* capture:true —— document 是冒泡链上最外层，捕获阶段先于任何页面监听执行 */
+  GUARD_EVTS.forEach(function (t) { document.addEventListener(t, guardPointer, true); });
+  document.addEventListener('keydown', onModalKey, true);
+}
+function closeModal(id) {
+  if (!modalStack.length) return;
+  var idx = modalStack.length - 1;
+  if (id) {
+    idx = -1;
+    for (var i = modalStack.length - 1; i >= 0; i--) {
+      if (modalStack[i].id === id) { idx = i; break; }
+    }
+    if (idx < 0) return;
+  }
+  var st = modalStack[idx];
+  modalStack.splice(idx, 1);
+  if (st.el && st.el.parentNode) st.el.parentNode.removeChild(st.el);
+  /* 任何关闭路径（遮罩 / ✕ / ESC / 程序调用）都给一次"事件静默期"：
+     摘掉 DOM 之后同一串手势的余波不许落到下层 */
+  swallowUntil = Date.now() + SWALLOW_MS;
+  if (st.onClose) { try { st.onClose(); } catch (e) { console.error('[modal]', e); } }
+}
+/* 换路由：整栈清掉（onClose 不回调，与旧行为一致；DOM 里不留半截弹层） */
+function dropModals() {
+  modalStack.length = 0;
+  swallowUntil = 0;
+  var r = document.getElementById('modal-root');
+  if (r) r.innerHTML = '';
+}
+function openModal(o) {
+  o = o || {};
+  installGuard();
+  var root = modalRoot();
+  var wrap = h('div', 'modal');
+  wrap.innerHTML =
+    '<div class="modal-mask"></div>' +
+    '<div class="modal-card" role="dialog" aria-modal="true">' +
+      '<div class="modal-head">' +
+        '<span class="modal-title">' + esc(o.title || '') + '</span>' +
+        (o.sub ? '<span class="modal-sub">' + esc(o.sub) + '</span>' : '') +
+        '<span class="spacer"></span>' +
+        '<div class="modal-x" role="button" tabindex="0">✕</div>' +
+      '</div>' +
+      '<div class="modal-body"></div>' +
+    '</div>';
+  var card = wrap.querySelector('.modal-card');
+  if (o.width) card.style.width = o.width + 'px';
+  if (o.height) card.style.height = o.height + 'px';
+  var body = wrap.querySelector('.modal-body');
+  root.appendChild(wrap);
+
+  wrap.dataset.id = o.id || 'modal';
+  /* 遮罩的 click 保底：正常路径已被 guardPointer 在捕获阶段吃掉（关窗并吃事件）；
+     这里只兜"捕获阶段没跑到"的极端情况（例如合成事件），行为一致：只关一层。 */
+  wrap.querySelector('.modal-mask').addEventListener('click', function () {
+    var top = topModal();
+    if (top && top.el === wrap) { swallowUntil = Date.now() + SWALLOW_MS; closeModal(); }
+  });
+  wrap.querySelector('.modal-x').addEventListener('click', function () { closeModal(o.id); });
+
+  modalStack.push({ id: o.id || 'modal', el: wrap, onClose: o.onClose });
+  swallowUntil = 0;                 /* 新层打开：立刻恢复交互，不吃第一下 */
+  if (o.build) o.build(body, wrap);
+  return { el: wrap, body: body, close: function () { closeModal(o.id); } };
+}
+
+/* --------------------------------------------------------------- router */
+/* hash 路由：#/login #/hub #/warehouse #/battle …；未知路由回落 #/hub（需求 2） */
+var routes = {};
+var current = null;
+var routeHost = null;
+
+function host() {
+  if (!routeHost) routeHost = document.getElementById('view');
+  return routeHost;
+}
+function parseHash() {
+  var hh = (location.hash || '').replace(/^#\/?/, '');
+  var qi = hh.indexOf('?');
+  var qs = '';
+  if (qi >= 0) { qs = hh.slice(qi + 1); hh = hh.slice(0, qi); }
+  return { name: hh || '', query: qs };
+}
+function go(name, replace) {
+  var want = '#/' + name;
+  if (location.hash === want) { render(); return; }
+  if (replace) location.replace(location.pathname + location.search + want);
+  else location.hash = want;
+}
+function render() {
+  var r = parseHash();
+  var name = r.name || 'hub';
+  var def = routes[name];
+  /* 未知路由回落主界面，并把地址栏也纠正过去（否则后退/刷新会一直停在死链上） */
+  if (!def) {
+    if (name !== 'hub') { location.replace(location.pathname + location.search + '#/hub'); return; }
+    def = routes.hub;
+    if (!def) return;
+  }
+  if (current && current.name === name && current.def === def && !current.force) return;
+  if (current && current.def.unmount) { try { current.def.unmount(); } catch (e) { console.error(e); } }
+  var ho = host();
+  /* 只清掉非持久层（hub 的画布层自己保留，重新 append 回去） */
+  Array.prototype.slice.call(ho.children).forEach(function (c) {
+    if (!c.dataset || !c.dataset.persist) ho.removeChild(c);
+  });
+  current = { name: name, def: def };
+  dropModals();
+  def.mount(ho, r.query);
+  bus.emit('route', { name: name, query: r.query });
+}
+function addRoute(name, def) { routes[name] = def; }
+function startRouter() {
+  window.addEventListener('hashchange', render);
+  render();
+}
+
+/* ---------------------------------------------------------------- stage */
+/* 1280×720 设计面**铺满视口**（不再整数倍留黑边）：
+     raw  = min(vw/1280, vh/720)                  CSS 倍数
+     devW = round(1280 × raw × dpr)               吸附到整设备像素
+     s    = devW / (1280 × dpr)                   回算 CSS 倍数（≠raw，但设备像素是整数）
+   为什么这样不会糊：canvas 的 backing 按 s×dpr（= 每设计像素多少设备像素）开，
+   pxdraw/pixfont 里所有图元的坐标都**乘 s×dpr 后取整**（见 PXD.setScale），
+   于是"设计像素 → 设备像素"的每一步都落在整数格上，没有半像素插值；
+   1920×1080/dpr=1 时 s = 1.5、backing 正好 1920×1080，画面铺满且干净。 */
+var stageScale = 1;
+function fitStage() {
+  var stage = document.getElementById('stage');
+  if (!stage) return 1;
+  var dpr = Math.min(3, window.devicePixelRatio || 1);
+  var vw = window.innerWidth, vh = window.innerHeight;
+  var raw = Math.min(vw / 1280, vh / 720);
+  if (!(raw > 0)) raw = 1;
+  var devW = Math.max(1, Math.round(1280 * raw * dpr));
+  var s = devW / (1280 * dpr);
+  var w = 1280 * s, hgt = 720 * s;
+  /* 居中偏移也吸附到整设备像素，否则整幅画布会被半像素平移（一样会糊） */
+  var tx = Math.round((vw - w) / 2 * dpr) / dpr;
+  var ty = Math.round((vh - hgt) / 2 * dpr) / dpr;
+  stage.style.width = '1280px';
+  stage.style.height = '720px';
+  stage.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + s + ')';
+  stage.dataset.scale = String(s);
+  stageScale = s;
+  bus.emit('stage', s);
+  return s;
+}
+/* 每设计像素多少个设备像素：canvas backing 与图元取整都用它 */
+function uiScale() {
+  return stageScale * Math.min(3, window.devicePixelRatio || 1);
+}
+
+/* --------------------------------------------------------------- boot */
+function boot() {
+  DL.fitStage();
+  window.addEventListener('resize', fitStage);
+  startRouter();
+}
+
+window.DL = {
+  FILE_MODE: FILE_MODE, API_BASE: API_BASE,
+  api: api, get: get, post: post,
+  Session: Session, bus: bus, toast: toast,
+  openModal: openModal, closeModal: closeModal, closeAllModals: dropModals,
+  modalCount: function () { return modalStack.length; },
+  Router: { add: addRoute, go: go, render: render, start: startRouter, current: function () { return current; } },
+  fetchMe: fetchMe, fetchConfigs: fetchConfigs, fetchWarehouse: fetchWarehouse, invalidate: invalidate,
+  esc: esc, clamp: clamp, num: num, pct: pct, h: h,
+  fitStage: fitStage, boot: boot, uiScale: uiScale, stage: function () { return stageScale; }
+};
+return window.DL;
+})();
