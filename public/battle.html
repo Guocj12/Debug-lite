@@ -9,6 +9,12 @@
     --bg:#04050b; --panel:#080c14; --line:#12202e; --line2:#1d3648;
     --cyan:#3ef2ff; --mag:#ff2ad4; --acid:#a6ff2e; --violet:#8a5cff;
     --amber:#ffb020; --red:#ff3b54; --txt:#cfe9f5; --dim:#5e7f92;
+    /* 2026-11-17 全局五维配色（HUD 用）：
+       与 palette.css 的 --stat-* 必须保持一致（同名同值，两处一起改）。
+       battle.html 是独立文件、读不到 public/ui/palette.css，所以这里再定义一份，
+       下面 JS 里用 STAT_HP/ATK/DEF/SP/MP 读这五个变量（战场 HUD 只用到 hp/mp/sp）。 */
+    --stat-hp:#ff5fb4; --stat-atk:#ff3b54; --stat-def:#c6d2dc;
+    --stat-sp:#a6ff2e; --stat-mp:#3f8cff;
   }
   *{ box-sizing:border-box; }
   html,body{ margin:0; height:100%; background:var(--bg); color:var(--txt); overflow:hidden;
