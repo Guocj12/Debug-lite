@@ -7,8 +7,11 @@
  * 纯函数内核（L11）：无 IO / 无随机 / 无 console；日志经 withLogger 注入（缺省 nullLogger）。
  * 事件：bullet.spawn(debug) / bullet.hit(debug) / bullet.block(debug)（§4.6）。
  * 边界（B7 登记）：本模块交付**运动学**（判定/互撞/递归/falloff 系数）；完整伤害数值（×atk×mult×抵消×护甲×背击×暴击）由 B9 伤害链路组合。
- * 互撞语义（B7 登记，复现 C9 双变体）：对每枚弹幕（生成序），先扫描与存活敌弹的 **t=0 立即拦截**（D-32，优先于一切 t>0），
- *   再做 t>0 逐对判定；判据基于"当前存活集合"（D-27 递归），任何移除影响后续判定。
+ * 互撞语义（B7 登记，复现 C9 双变体）：
+ *   **2026-11-15 修订（用户裁定"多弹幕分别计算"）**：一次结算里 N 发对 M 发 = 按**接触时刻**逐对配对。
+ *   实现：枚举全部异方候选对（t=0 同点拦截优先，D-32）→ 按 (t, 生成序) 升序逐个结算 →
+ *   每次结算前复查存活集合（败者当帧移出，不会被吃两次；胜者留在场上继续前进）。
+ *   判据基于"当前存活集合"（D-27 递归），任何移除影响后续判定。
  */
 const { nullLogger } = require('../../shared/log.js');
 const field = require('./field.js');
@@ -66,35 +69,35 @@ function makeBullets(logger) {
     const aliveSet = new Set(battle.bullets.map((b) => b.uid));
     const events = { spawns: [], collides: [], hits: [], expires: [] };
 
-    // ── 1) 弹幕互撞（D-27 递归语义）
-    // 阶段一：**全局 t=0 立即拦截扫描**（D-32：生成点同位置的碰撞优先于一切 t>0，C9 双变体复现；
-    //   循环直到无 t=0 碰撞——每次结算都会改变存活集合，需按当前集合重扫）
-    let foundT0 = true;
-    while (foundT0) {
-      foundT0 = false;
-      outer0:
-      for (const b1 of battle.bullets) {
-        if (!aliveSet.has(b1.uid)) continue;
-        for (const b2 of battle.bullets) {
-          if (b2.uid === b1.uid || !aliveSet.has(b2.uid) || b2.owner === b1.owner) continue;
-          if (Math.abs(b1.x0 - b2.x0) > 0.5) continue; // cl:0.5 位置容差（通用精度常量，非战斗数值；与 battle-config.lowHpThreshold 撞值）
-          battleResolve(b1, b2, Math.round((b1.x0 + b2.x0) / 2), aliveSet, events);
-          foundT0 = true;
-          break outer0;
+    // ── 1) 弹幕互撞（D-27 递归语义 + 2026-11-15 配对顺序修正）
+    // 语义（用户裁定）：一次结算里 N 发对 M 发 = **按接触时刻逐对配对**，不是整批抵消。
+    //   - 先枚举所有异方候选对，算出各自的接触时刻 t 与接触点 x（t=0 同点拦截，D-32）；
+    //   - 全局按 (t, 生成序) 升序结算：接触越早越先配对 → **先到的弹幕先被消耗**，
+    //     "连射的第一发撞上后消失、后面三发继续" 自然成立（同点同速时 t 相同 → 生成序定序）；
+    //   - 结算前复查存活集合：**败者当帧移出**，绝不会被第二对再吃一次；
+    //   - 胜者留在存活集合继续前进，后面仍可能被更早/更晚的另一对再次判定（D-28/D-32）。
+    // 修前：按"生成序 × 敌方列表序"配对（不是接触序）——阶梯/路径弹幕会由**靠后的那一发**
+    //   抢吃掉本该由靠前那一发撞上的敌弹，等级矩阵不同时结果与用户描述不一致。
+    const pairs = [];
+    const list = battle.bullets;
+    for (let i = 0; i < list.length; i++) {
+      for (let j = i + 1; j < list.length; j++) {
+        const b1 = list[i];
+        const b2 = list[j];
+        if (b1.owner === b2.owner) continue;
+        if (Math.abs(b1.x0 - b2.x0) <= 0.5) { // cl:0.5 位置容差（通用精度常量，非战斗数值；与 battle-config.lowHpThreshold 撞值）
+          pairs.push({ t: 0, atX: Math.round((b1.x0 + b2.x0) / 2), i, j, b1, b2 }); // D-32：生成点同位置拦截优先于一切 t>0
+          continue;
         }
+        const it = solveIntersection(b1.x0, b1.dir * b1.v, b2.x0, b2.dir * b2.v, 1, 0);
+        if (!it) continue;
+        pairs.push({ t: it.t, atX: Math.round(it.x), i, j, b1, b2 });
       }
     }
-    // 阶段二：t>0 逐对（生成序 × 存活敌弹）
-    for (const b1 of battle.bullets) {
-      if (!aliveSet.has(b1.uid)) continue;
-      const enemyList = battle.bullets.filter((b) => b.owner !== b1.owner && b.uid !== b1.uid && aliveSet.has(b.uid));
-      for (const b2 of enemyList) {
-        if (!aliveSet.has(b2.uid) || !aliveSet.has(b1.uid)) continue;
-        const it = solveIntersection(b1.x0, b1.dir * b1.v, b2.x0, b2.dir * b2.v, 1, 0);
-        if (it) {
-          battleResolve(b1, b2, Math.round(it.x), aliveSet, events);
-        }
-      }
+    pairs.sort((p, q) => (p.t - q.t) || (p.i - q.i) || (p.j - q.j)); // 接触时刻 → 生成序（确定性）
+    for (const pr of pairs) {
+      if (!aliveSet.has(pr.b1.uid) || !aliveSet.has(pr.b2.uid)) continue; // 已被更早的一对吃掉 → 跳过（不重复消耗）
+      battleResolve(pr.b1, pr.b2, pr.atX, aliveSet, events);
     }
 
     // ── 2) 命中判定（存活弹幕 vs 敌方目标；同方/fullDodge/已死/基地区域跳过）

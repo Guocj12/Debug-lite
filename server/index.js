@@ -479,6 +479,27 @@ async function createRuntime(logger, options) {
       // 用户名 → playerId 复用 auth 的用户名索引（不在 admin 层重复实现）
       resolveUsername: (name) => (rt.auth && typeof rt.auth.usernameIndexOf === 'function' ? rt.auth.usernameIndexOf(name) : null),
     });
+    // 开发种子器接入点（**默认关闭**，`DL_DEV_ROSTER=1` 才生效）：启动即幂等落地 20 人测试阵容
+    //   （server/dev/roster.js：真实档案 + 服务端权威仓库 + 已校验的正式 AI；用于把 20 个技能的特效全打出来）。
+    //   放在 store 装配完成之后 → 与 `node server/dev/roster.js --seed` 走同一个 ensure()，同进程持锁，
+    //   不会与运行中的服务抢单进程锁；失败只记 warn，不影响服务启动。
+    if (String(env.DL_DEV_ROSTER || '') === '1') {
+      try {
+        const rosterDev = require('./dev/roster.js');
+        const seeded = await rosterDev.ensure({ store: rt.store, logger });
+        const rosterDataDir = rt.store.dataDir || storeMod.resolveDataDir(opts.dataDir, env);
+        rosterDev.writeManifest(rosterDataDir, seeded.accounts);
+        logger.info('store', 'store.write',
+          `dev roster 就绪（新建 ${seeded.created} / 更新 ${seeded.updated} / 跳过 ${seeded.skipped}）`, {
+            op: 'devRoster.ensure', accounts: seeded.accounts.length,
+            created: seeded.created, updated: seeded.updated, skipped: seeded.skipped, dataDir: rosterDataDir,
+          });
+      } catch (err) {
+        logger.warn('store', 'store.error', `dev roster 落地失败（不影响服务启动）：${err && err.message ? err.message : err}`, {
+          op: 'devRoster.ensure', code: (err && err.code) || null,
+        });
+      }
+    }
   }
   // 未装配存储时：管理员判定恒 false（admin 面整体不可用，既有语义不变）
   rt.isAdminPlayer = (player) => (rt.admin && typeof rt.admin.isAdminPlayer === 'function' ? rt.admin.isAdminPlayer(player) : false);
@@ -507,6 +528,40 @@ function createHandler(logger, extraRoutes, runtime) {
   const rt = runtime;
   const routes = {
     GET: {
+    // 2026-11-15：开发者阵容名单（技能巡演用）。只在 DL_DEV_ROSTER=1 时挂载，默认 404。
+    '/api/v1/dev/roster': {
+      auth: false,
+      tolerant: true,
+      handler: async () => {
+        if (String(process.env.DL_DEV_ROSTER || '') !== '1') {
+          return failStatus(404, 'unknown_endpoint', '未知端点 GET /api/v1/dev/roster');
+        }
+        const store = rt.store;
+        if (!store) return failStatus(503, 'store_off', '存储层未开启');
+        const rows = [];
+        const ids = store.listPlayerIds();
+        for (const pid of ids) {
+          const a = await store.loadArchive(pid);
+          if (!a) continue;
+          if (!/^(roster\d+|tank|walker|dodger)$/i.test(String(a.nickname || ''))) continue;
+          const active = archiveFx.activeSlot(a);
+          let loadout = null;
+          if (active && active.snapshot && active.snapshot.hash) {
+            const snap = await rankedMod.loadSnapshotOf(store, active.snapshot.hash);
+            if (rankedMod.isUsableSnapshot(snap)) loadout = snap[rankedMod.RAW_SNAPSHOT_FIELD] || snap;
+          }
+          const asm = loadout ? quickmatchMod.assemblyOf(loadout, a.warehouse) : null;
+          rows.push({
+            nickname: a.nickname, publicId: a.publicId, playerId: a.playerId,
+            role: asm && asm.role ? asm.role : null,
+            rolePlugins: asm ? asm.rolePlugins : [],
+            skills: asm ? asm.skills : [],
+          });
+        }
+        rows.sort((x, y) => String(x.nickname).localeCompare(String(y.nickname)));
+        return { status: 200, payload: okEnvelope({ roster: rows }, logger) };
+      },
+    },
       '/api/v1/health': () => ({ status: 200, payload: okEnvelope({ status: 'ok', version: VERSION }, logger) }),
       '/api/v1/log-level': () => ({ status: 200, payload: okEnvelope({ level: logger.getLevel() }, logger) }),
       '/api/v1/unlock': (ctx) => {
@@ -1402,6 +1457,78 @@ function createHandler(logger, extraRoutes, runtime) {
         return respond(await rt.account.createAi({
           playerId: ctx.player.playerId, name: body.name, program: body.program, status: body.status, blueprint: body.blueprint,
         }));
+      },
+    },
+    // 2026-11-15：开发者自选对战（技能巡演用）。只在 DL_DEV_ROSTER=1 时挂载，默认 404。
+    //   body: { a: 昵称|publicId, b: 昵称|publicId, seed? } → 用双方当前出战快照重执行一场，
+    //   回带 frames + assembly（双方装配摘要），供前端挑两个角色对打看演出。
+    '/api/v1/dev/match': {
+      auth: false,
+      tolerant: true,
+      handler: async (ctx) => {
+        if (String(process.env.DL_DEV_ROSTER || '') !== '1') {
+          return failStatus(404, 'unknown_endpoint', '未知端点 POST /api/v1/dev/match');
+        }
+        const body = bodyOf(ctx);
+        if (body === null) return failStatus(400, 'bad_json', '请求体不是合法 JSON');
+        const store = rt.store;
+        if (!store) return failStatus(503, 'store_off', '存储层未开启');
+        const keyA = String(body.a === undefined ? '' : body.a);
+        const keyB = String(body.b === undefined ? '' : body.b);
+        if (!keyA || !keyB) return failStatus(400, 'bad_request', '需要 a / b（昵称或 publicId）');
+
+        const findByKey = async (key) => {
+          const ids = store.listPlayerIds();
+          for (const pid of ids) {
+            const a = await store.loadArchive(pid);
+            if (!a) continue;
+            if (a.nickname === key || a.publicId === key || a.playerId === key) return a;
+          }
+          return null;
+        };
+        const buildSide = async (archive) => {
+          const active = archiveFx.activeSlot(archive);
+          if (!active || !active.snapshot || !active.snapshot.hash) return null;
+          const snap = await rankedMod.loadSnapshotOf(store, active.snapshot.hash);
+          if (!rankedMod.isUsableSnapshot(snap)) return null;
+          const loadout = snap[rankedMod.RAW_SNAPSHOT_FIELD] || snap;
+          let warehouse = archive.warehouse || null;
+          if (!warehouse && typeof store.getWarehouse === 'function') warehouse = await store.getWarehouse(archive.playerId);
+          if (!warehouse && rt.account && typeof rt.account.getWarehouseMirror === 'function') {
+            warehouse = await rt.account.getWarehouseMirror(archive.playerId);
+          }
+          return { loadout, warehouse, archive };
+        };
+        const A = await findByKey(keyA);
+        const B = await findByKey(keyB);
+        if (!A) return failStatus(404, 'not_found', `找不到玩家 ${keyA}`);
+        if (!B) return failStatus(404, 'not_found', `找不到玩家 ${keyB}`);
+        const sideA = await buildSide(A);
+        const sideB = await buildSide(B);
+        if (!sideA || !sideB) return failStatus(409, 'no_active_config', '一方出战配置/快照不可用');
+
+        const seed = Number.isInteger(body.seed) ? body.seed : Math.floor(Math.random() * 1000000) + 1;
+        const r = battleApi.runBattle({
+          p1: sideA.loadout, p2: sideB.loadout,
+          p1Warehouse: sideA.warehouse, p2Warehouse: sideB.warehouse,
+          warehouse: sideA.warehouse, tier: A.progress && A.progress.tier ? A.progress.tier : 'common', seed,
+        });
+        if (r.status !== 200) return failStatus(r.status, r.code || 'battle_failed', r.message || '对战失败');
+        return {
+          status: 200,
+          payload: okEnvelope({
+            seed, ticks: r.data.ticks, winner: r.data.winner, id: r.data.id,
+            frames: r.data.frames,
+            players: {
+              p1: { nickname: A.nickname, publicId: A.publicId },
+              p2: { nickname: B.nickname, publicId: B.publicId },
+            },
+            assembly: {
+              p1: quickmatchMod.assemblyOf(sideA.loadout, sideA.warehouse),
+              p2: quickmatchMod.assemblyOf(sideB.loadout, sideB.warehouse),
+            },
+          }, logger),
+        };
       },
     },
     '/api/v1/quick/run': {

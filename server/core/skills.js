@@ -44,21 +44,18 @@ function fieldValue(skill, ref) {
   return skill[ref];
 }
 
-// 落点（2026-09-28 D-174）：缺省 = 施法者前方 rangePx（clamp 到场内）；
-//   机制表声明 `emit.impactAim === 'enemyCell'` 时（定点类）：**敌方所在格**落在射程覆盖格内
-//   → 落点 = 该格格心（"以对方所在格为目标"）；射程内没有对方角色 → 回落"最远位置"释放（不再失败）。
-//   `ctx.targetX` = 敌方当前 px 坐标（引擎步骤 6 注入）；缺省 = 无敌人 → 最远位置（向后兼容）。
+// 落点（2026-09-28 D-174；2026-11-15 修订 = 用户裁定"定点落点始终以敌人为中心"）：
+//   缺省 = 施法者前方 rangePx（clamp 到场内）；
+//   机制表声明 `emit.impactAim === 'enemyCell'` 时（定点类）：**落点 = 敌方所在格的格心**，
+//   无条件（不再要求"敌方落在射程覆盖格内"）。射程只作为**无敌人坐标时**的前进距离兜底。
+//   `ctx.targetX` = 敌方**本 tick 行动前**的 px 坐标（引擎步骤 6 注入，早于步骤 7 落位写回）。
+//   修前：敌方格不在 [施法者格 .. 最远格] 区间内 → 退化成"最远位置"（`return maxX`）——
+//   敌人贴身/在身后时，落点会被甩到射程尽头（不是"以敌人为中心"），前端画出的弹幕区与敌人脱节。
 function impactXOf(skill, caster, emit, ctx) {
   const maxX = field.clampX(caster.x + caster.facing * fieldValue(skill, emit.impactFrom));
   if (emit.impactAim !== 'enemyCell') return maxX;
-  if (!ctx || !Number.isFinite(ctx.targetX)) return maxX;
-  const fromCell = field.cellOf(caster.x);
-  const toCell = field.cellOf(maxX);
-  const targetCell = field.cellOf(ctx.targetX);
-  const lo = Math.min(fromCell, toCell);
-  const hi = Math.max(fromCell, toCell);
-  if (targetCell < lo || targetCell > hi) return maxX; // 前方射程覆盖格内无敌人 → 最远位置
-  return field.xCenter(targetCell);                    // 命中敌方所在格（格心）
+  if (!ctx || !Number.isFinite(ctx.targetX)) return maxX;   // 无敌人坐标 → 最远位置（向后兼容）
+  return field.clampX(field.xCenter(field.cellOf(ctx.targetX))); // 以敌方格心为落点（本 tick 行动前位置）
 }
 
 function makeSkills(logger, tables) {
@@ -235,9 +232,35 @@ function makeSkills(logger, tables) {
 
   // 释放判定（S-5；纯函数：成功返回扣资源/写 CD 后的克隆 caster）
   // 第三参 `cooldownKey` = 冷却键（P1-4：引擎传槽位键 skill1..3 → **按槽位冷却**；缺省回落模板 id）。
-  function canCast(skill, caster, cooldownKey) {
+  // 第四参 `ctx`（2026-11-15）：`{ targetX }` —— 定点类（vertical）的**射程门**。
+  //   规则（用户口径）：敌人格必须落在「施法者所在格 → 面朝方向 range 格」之内，
+  //   否则**即使最远射程 + area 覆盖能擦到敌人也不允许释放**（reason: 'range'）。
+  //   射程只用于这一条判定；命中后的落点仍无条件以敌方格心为中心（见 impactXOf）。
+  function canCast(skill, caster, cooldownKey, ctx) {
     const sid = skill.sid || skill.templateId;
     const cdKey = typeof cooldownKey === 'string' && cooldownKey !== '' ? cooldownKey : sid;
+    if (skill && skill.type === 'vertical') {
+      const tX = ctx && Number.isFinite(ctx.targetX) ? ctx.targetX : null;
+      if (tX !== null) {
+        const fromCell = field.cellOf(caster.x);
+        const foeCell = field.cellOf(tX);
+        const span = skill.range;
+        // range 允许 [min,max] 形态（机制表 cellsFrom 同源）；单值 = 0..range
+        const lo = Array.isArray(span) ? span[0] : 0;
+        const hi = Array.isArray(span) ? span[1] : span;
+        const signedLo = Math.min(lo, hi) * caster.facing;
+        const signedHi = Math.max(lo, hi) * caster.facing;
+        const relA = fromCell + signedLo;
+        const relB = fromCell + signedHi;
+        const inRange = foeCell >= Math.min(relA, relB) && foeCell <= Math.max(relA, relB);
+        if (!inRange) {
+          L.info('skills', 'skill.reject', `skill ${sid} out-of-range`, {
+            reason: 'range', sid, slot: cdKey, fromCell, foeCell, range: span,
+          });
+          return { ok: false, reason: 'range' };
+        }
+      }
+    }
     // 缺键 → undefined > 0 为 false（旧存档/旧帧快照的 cooldowns 键与当前不一致时视作 0，不抛错）
     if ((caster.cooldowns && caster.cooldowns[cdKey]) > 0) {
       L.warn('skills', 'skill.reject', `skill ${sid} cooldown`, { reason: 'cooldown', sid, slot: cdKey });

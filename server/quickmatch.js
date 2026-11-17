@@ -112,6 +112,65 @@ function findMatch(input) {
 /* ---------- 工厂 ---------- */
 
 /**
+ * 装配摘要（2026-11-15）：把一方的出战配置解析成前端可直接画的形状。
+ * 为什么需要：客户端只能拿到自己的 `/me/configs`，拿不到对手装备了什么；
+ *   而战斗画面要按"角色模板 + 已装插件"画外观与插件叠加层。
+ * 只回带**展示所需的最小集合**（模板 id / 品质 / 插件 id+名称+品质），不回带物品数值。
+ */
+function assemblyOf(loadout, warehouse) {
+  if (!loadout) return null;
+  const buckets = (warehouse && warehouse.buckets) || {};
+  const findItem = (uid) => {
+    if (!uid) return null;
+    for (const key of Object.keys(buckets)) {
+      const arr = buckets[key];
+      if (!Array.isArray(arr)) continue;
+      const hit = arr.find((x) => x && x.uid === uid);
+      if (hit) return hit;
+    }
+    return null;
+  };
+  const pluginsOf = (item) => {
+    const slots = item && Array.isArray(item.slots) ? item.slots : [];
+    const out = [];
+    slots.forEach((s) => {
+      if (!s || !s.pluginUid) return;
+      const p = findItem(s.pluginUid);
+      if (!p) return;
+      // 2026-11-15：补 `points`（点数消耗）与词条数值，前端画强度分档要用，
+      //   此前只能靠 id 的 `_c1/_c2/_c3` 后缀猜。
+      out.push({
+        id: p.id || null,
+        name: p.name || null,
+        quality: p.quality || null,
+        slot: p.slot || s.type || null,
+        points: typeof p.pointCost === 'number' ? p.pointCost : (Array.isArray(p.affixes) ? p.affixes.length : null),
+        affixes: Array.isArray(p.affixes) ? p.affixes : [],
+      });
+    });
+    return out;
+  };
+  const role = loadout.role || null;
+  const rolePlugins = pluginsOf(role);
+  const skills = (Array.isArray(loadout.skills) ? loadout.skills : []).map((s) => {
+    const plugins = pluginsOf(s);
+    const ex = plugins.find((p) => p.slot === 'exclusive') || null;
+    return {
+      templateId: (s && s.templateId) || null,
+      quality: (s && s.quality) || null,
+      name: (s && s.name) || null,
+      exclusiveId: ex ? ex.id : null,
+      plugins,
+    };
+  });
+  return {
+    role: role ? { templateId: role.templateId || null, quality: role.quality || null, name: role.name || null } : null,
+    rolePlugins,
+    skills,
+  };
+}
+
+/**
  * createQuickMatch({ store, logger?, now?, config?, env?, runBattle? })
  *   store 必填（server/store 适配器，已 open）。
  * 返回方法（全部 async，返回 `{status, data}` 或 `{status, code, message, details?}`）：
@@ -451,6 +510,11 @@ function createQuickMatch(options) {
           delta: opponentDelta,
         },
         replayId: battleId,
+        // 2026-11-15：双方装配摘要（前端画外观/插件叠加层要用；对手装配此前客户端拿不到）
+        assembly: {
+          p1: assemblyOf(mine.snapshot.loadout, mine.warehouse),
+          p2: assemblyOf(foeSnapshot.loadout, found.opponent.warehouse),
+        },
         // D-176：本场掉落的包（**字段恒在**：无掉落时为 `[]`，前端契约 FC-1 依赖"字段必定可解析"）。
         //   幂等重放时同一场得到同一批（由 matchSeed 确定性派生），但不重复发放。
         drops,
@@ -513,6 +577,7 @@ function defaultQuickMatch(options) {
 
 module.exports = {
   createQuickMatch,
+  assemblyOf,
   defaultQuickMatch,
   // 纯函数（测试机器复算 + P7-4 复用）
   expectedScore,

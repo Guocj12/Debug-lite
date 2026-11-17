@@ -964,8 +964,8 @@
       "id": "ex_longsword",
       "kind": "skillPlugin",
       "slot": "exclusive",
-      "category": "近战·长剑",
-      "name": "长剑",
+      "category": "近战·双刀",
+      "name": "双刀",
       "desc": "范围改为 [0,3]",
       "forTypes": [
         "melee"
@@ -1466,6 +1466,17 @@
             "delta": 4,
             "remaining": 2
           }
+        ],
+        "hitEffects": [
+          {
+            "kind": "control",
+            "displacementFrom": "v",
+            "sign": 1,
+            "remaining": 1,
+            "params": {
+              "v": 1
+            }
+          }
         ]
       },
       "animKey": "ex_bash",
@@ -1524,6 +1535,7 @@
           "distance": 2,
           "dealDamage": true,
           "multiplier": 0.8,
+          "passThroughEnemy": true,
           "cost": {
             "hp": 0,
             "mp": 0,

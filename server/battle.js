@@ -41,6 +41,14 @@ function buildPlayer(owner, ld, wh, tier) {
     const agg = panel.panel.skills[i].params; // B20 聚合（含插件词条/消耗补偿）
     // 槽位键 = 引擎的寻址键（`skill:skillN`）**且**是冷却键（P1-4 裁定：按槽位冷却）
     //   → 同一模板装两槽时两槽 CD 独立；`inst.sid` 仍是模板 id（身份/日志用，两者不再混同）
+    // 2026-11-15：补 `exclusiveId`（装备的专属插件 id，如 ex_hammer）。
+    //   前端要靠它切换专属技能动画；此前技能实例上没有这个字段，帧 action.exclusiveId 恒为 null。
+    const exSlot = (sk.slots || []).find((s) => s && s.type === 'exclusive' && s.pluginUid);
+    if (exSlot) {
+      const bucket = (wh && wh.buckets && wh.buckets.skillPlugin) || [];
+      const plug = bucket.find((x) => x && x.uid === exSlot.pluginUid);
+      if (plug && plug.id) inst.exclusiveId = plug.id;
+    }
     p.skills[`skill${i + 1}`] = Object.assign(inst, agg);
   });
   return { ok: true, player: p, ctx };

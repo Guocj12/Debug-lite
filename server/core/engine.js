@@ -39,7 +39,21 @@ function actionOfPlan(plan, intent) {
     out.animKey = sk && sk.animKey !== undefined ? sk.animKey : null;
     out.sfxKey = sk && sk.sfxKey !== undefined ? sk.sfxKey : null;
     out.exclusiveId = sk && sk.exclusiveId !== undefined ? sk.exclusiveId : null;
+    // 2026-11-15：把本招的**几何参数**一并给前端（此前帧里没有 range/area/distance，
+    //   渲染方只能靠"本 tick 生成了哪些弹幕"反推覆盖范围，零弹幕的 cast 就画不出来）。
+    //   `range` 单值或 [min,max] 原样透传；`area` 为相对落点的 [min,max]；`distance` 为位移格数。
+    if (sk) {
+      out.range = sk.range === undefined ? null : sk.range;
+      out.area = sk.area === undefined ? null : sk.area;
+      out.distance = sk.distance === undefined ? null : sk.distance;
+      out.bulletLevel = sk.bulletLevel === undefined ? null : sk.bulletLevel;
+      out.bulletCount = sk.bulletCount === undefined ? null : sk.bulletCount;
+      out.multiplier = sk.multiplier === undefined ? null : sk.multiplier;
+    }
   }
+  // 2026-11-15：定点类技能把**实际落点 px** 暴露给帧（`impactX`）；此前只能靠"本 tick 生成了哪些
+  //   弹幕"反推落点格，落点没有弹幕（如 area 为空/被互撞吃掉）时前端就算不出来。
+  if (typeof p.impactX === 'number') out.impactX = p.impactX;
   if (p.kind === 'forced_move') out.cells = intent && typeof intent.cells === 'number' ? intent.cells : null;
   return out;
 }
@@ -60,14 +74,29 @@ function effectsSummaryOf(player) {
 // 弹幕生命周期：把"步骤 6 的生成记录"与"步骤 8 的解算事件（互撞/命中/清场）"合成一条**自足**的记录，
 //   使渲染方无需自行推算"在哪里消失 / 是什么结局"（弹幕当 tick 全解算，D-20）。
 //   outcome ∈ {'hit'|'collide'|'expire'}：'collide' = 该弹幕被互撞移除（含双方同灭）；'expire' = tick 末清场。
+//   2026-11-15：互撞的"终局"改为取**把它移除的那一次**（winner==='none' 或 winner≠自己）——
+//     修前用 collides.find() 取第一条：一发连赢两次再输时取到的是"赢的那条" → outcome 退化成
+//     'expire' 且 endX 跑到射程尽头（视觉上"撞了还继续往前飞"）。胜者若一次都没输，才回落到它的胜局。
+//   `collideWinner` = 胜方 uid（'none' = 同级双消），`collideWinnerOwner` = 胜方阵营（'p1'/'p2'/'none'，
+//     两套口径都给，免调用方自己反查 uid→owner）；`removed` = 是否当帧被移出存活集合。
 function bulletsLifecycleOf(spawns, events) {
   const ev = events || {};
   const collides = Array.isArray(ev.collides) ? ev.collides : [];
   const hits = Array.isArray(ev.hits) ? ev.hits : [];
   const expires = Array.isArray(ev.expires) ? ev.expires : [];
-  return (Array.isArray(spawns) ? spawns : []).map((b) => {
-    const col = collides.find((c) => c.a === b.uid || c.b === b.uid) || null;
-    const removedByCollide = col !== null && (col.winner === 'none' || col.winner !== b.uid);
+  const spawnList = Array.isArray(spawns) ? spawns : [];
+  const ownerOfUid = new Map(spawnList.map((b) => [b.uid, b.owner]));
+  const ownerOfWinner = (w) => (w === undefined || w === null ? null : (w === 'none' ? 'none' : (ownerOfUid.has(w) ? ownerOfUid.get(w) : null)));
+  return spawnList.map((b) => {
+    let removal = null;
+    let win = null;
+    for (const c of collides) {
+      if (c.a !== b.uid && c.b !== b.uid) continue;
+      if (c.winner === 'none' || c.winner !== b.uid) { removal = c; break; } // 第一次被移除 = 终局
+      if (win === null) win = c;                                            // 胜局（继续前进）
+    }
+    const col = removal || win || null;
+    const removedByCollide = removal !== null;
     const hit = hits.find((h) => h.uid === b.uid) || null;
     const exp = expires.find((e) => e.uid === b.uid) || null;
     const endX = hit ? hit.atX : (col && removedByCollide ? col.atX : round1(b.x + b.dir * b.len));
@@ -86,7 +115,9 @@ function bulletsLifecycleOf(spawns, events) {
       hitTarget: hit ? hit.target : null,
       collideWith: col ? (col.a === b.uid ? col.b : col.a) : null,
       collideWinner: col ? col.winner : null,
+      collideWinnerOwner: col ? ownerOfWinner(col.winner) : null,
       collided: col !== null,
+      removed: removedByCollide,
       expired: exp !== null,
     };
     if (hit) out.falloffFactor = hit.falloffFactor;
@@ -288,6 +319,8 @@ function createBattle(cfgIn, options) {
     const aBase = hitBase(a);
     const bBase = hitBase(b);
     if (aBase || bBase) {
+      // 2026-11-15（用户口径修正）：撞基地也是"冲过去 → 撞 → **退回原位**"。
+      //   引擎里 toX 回到出发点，前端按 baseHits[].atX 画冲撞回弹。
       const settle = (m) => (hitBase(m) ? m.x : m.toX);
       // D-167：**双方可在同一 tick 各自撞到对方基地**（修前只回报第一个 ⇒ 第二个基地不掉血）。
       //   这里返回数组；`baseHit` 保留为首项（兼容既有调用点/测试）。
@@ -329,10 +362,16 @@ function createBattle(cfgIn, options) {
         const tStar = Math.min(...sols);
         const ax = a.x + v1 * tStar;
         const bx = b.x + v2 * tStar;
+        // 2026-11-15（用户口径）：撞上之后要**弹回来**，不是干站在原地。
+        //   两方各自沿自己前进方向的反向退 BOUNCE_PX（贴到接触点两侧 minGap 之后再退），
+        //   这样前端能画出"冲过去 → 撞 → 弹回"的三段位移，而不是只有掉血。
+        const BOUNCE_PX = 0;   // 退回原位（用户口径）
+        const bounceA = a.x;
+        const bounceB = b.x;
         return {
-          p1: { fromX: a.x, toX: round1(field.clampX(ax)) },
-          p2: { fromX: b.x, toX: round1(field.clampX(bx)) },
-          collision: { contactX: round1((ax + bx) / 2), t: round1(tStar * 10000) / 10000 },
+          p1: { fromX: a.x, toX: round1(bounceA) },
+          p2: { fromX: b.x, toX: round1(bounceB) },
+          collision: { contactX: round1((ax + bx) / 2), t: round1(tStar * 10000) / 10000, bouncePx: BOUNCE_PX },
           baseHit: null,
           baseHits: [],
         };
@@ -473,13 +512,15 @@ function createBattle(cfgIn, options) {
         }
         // P1-4：冷却键 = 槽位键（intent.sid 就是 AI 动作名里的槽位，也是 p.skills 的查找键）
         //   → 同一模板装两个槽时两槽 CD 独立（默认出战配置会重复同一模板）
-        const can = skills.canCast(sk, p, intent.sid);
+        const can = skills.canCast(sk, p, intent.sid, { targetX: foe && Number.isFinite(foe.x) ? foe.x : null });
         if (!can.ok) { plans[owner] = plan; continue; } // 无效技能行动 → 空行动（07 §5 / skill.reject 已记）
         Object.assign(p, can.caster); // 扣资源 + 写 CD
-        // D-174：定点类技能"以对方所在格为目标"（射程内无敌人 → 最远位置）；targetX = 敌方 px
+        // D-174：定点类技能"以对方所在格为目标"（2026-11-15 起：无条件以敌方格心为落点）；
+        //   targetX = 敌方 **本 tick 行动前** px（步骤 7 才写回落位，此处读到的一定是行动前位置）
         const act = skills.buildSkillAction(sk, { x: p.x, facing: p.facing }, { targetX: foe.x });
         plan.kind = 'cast';
         plan.skill = sk;
+        if (typeof act.impactX === 'number') plan.impactX = act.impactX; // 帧里暴露实际落点（定点类）
         bullets.spawnBullets(state, Object.assign({ owner }, act));
         if (act.move) {
           plan.kind = 'displacement';
@@ -510,7 +551,9 @@ function createBattle(cfgIn, options) {
     //   技能未装配/不可施放 → plan 保持 kind:'wait'（诚实表达"这一步什么也没做成"）
     state._frameActions = { p1: actionOfPlan(plans.p1, intents.p1), p2: actionOfPlan(plans.p2, intents.p2) };
     // 弹幕快照（B22 回放帧：bullets[] 契约——步骤 6 生成完毕、步骤 8 解算前的场上弹幕，1px x0）
-    state._frameBullets = state.bullets.map((b) => ({ uid: b.uid, owner: b.owner, type: b.type, level: b.level, dir: b.dir, x: b.x0, len: b.len, v: b.v }));
+    // 2026-11-15：补 `srcType`（melee/straight/vertical/displacement）——前端要靠它区分弹幕形态，
+    //   此前只投影 `type`，导致 frame.bullets[].srcType 恒为 null。
+    state._frameBullets = state.bullets.map((b) => ({ uid: b.uid, owner: b.owner, type: b.type, srcType: b.srcType, level: b.level, dir: b.dir, x: b.x0, len: b.len, v: b.v }));
 
     // 步骤 7：统一落位与角色碰撞（07 §1 五步）
     //   转向写回（06-field §4.2：`turn` 翻转朝向；move/dodge/位移**不**改变朝向，D-50 的"位移后朝向"= 本步骤写回后的朝向）
@@ -612,8 +655,12 @@ function createBattle(cfgIn, options) {
         p.hp = Math.max(0, p.hp - cut);
         base.hp = Math.max(0, base.hp - baseCut);
         // D-167：超时扣血也进帧（否则渲染方看到血条无故下降，无法归因）
-        state._frameDamages.push({ target: owner, amount: cut, atX: null, kind: 'overtime', srcUid: null, attacker: null, crit: false, critM: 1, backstab: false, backM: 1, dodged: false, overtime: 'role' });
-        state._frameDamages.push({ target: owner, amount: baseCut, atX: null, kind: 'overtime', srcUid: null, attacker: null, crit: false, critM: 1, backstab: false, backM: 1, dodged: false, overtime: 'base' });
+        // 2026-11-15：补 `atX`（此前为 null，渲染方只能靠猜）。角色扣血落在角色当前位，
+        //   基地扣血落在场地对应端点（p1 基地 0 / p2 基地 fieldPx），便于前端定位飘字。
+        const roleAtX = typeof p.x === 'number' ? p.x : null;
+        const baseAtX = owner === 'p1' ? 0 : cfg.fieldPx;
+        state._frameDamages.push({ target: owner, amount: cut, atX: roleAtX, kind: 'overtime', srcUid: null, attacker: null, crit: false, critM: 1, backstab: false, backM: 1, dodged: false, overtime: 'role' });
+        state._frameDamages.push({ target: owner, amount: baseCut, atX: baseAtX, kind: 'overtime', srcUid: null, attacker: null, crit: false, critM: 1, backstab: false, backM: 1, dodged: false, overtime: 'base' });
       }
       logger.info('engine', 'battle.overtime', `tick ${tick} 超时扣血`, { tick });
     }
@@ -647,6 +694,12 @@ function createBattle(cfgIn, options) {
         effects: effectsSummaryOf(p),
       };
     };
+    // 2026-11-15：本 tick 弹幕 uid → 阵营（clashes 的 winner 额外给 owner 口径时用）
+    const ownerOfWinnerUid = (() => {
+      const m = new Map();
+      for (const x of (battleState._frameBullets || [])) m.set(x.uid, x.owner);
+      return (w) => (w === undefined || w === null ? null : (w === 'none' ? 'none' : (m.has(w) ? m.get(w) : null)));
+    })();
     const diff = {
       tick,
       players: { p1: sideFrame('p1'), p2: sideFrame('p2') },
@@ -659,6 +712,20 @@ function createBattle(cfgIn, options) {
       collision: resolved.collision,
       baseHits: (resolved.baseHits || []).map((h) => ({ owner: h.owner, by: h.by && h.by.owner ? h.by.owner : null, atX: h.atX })),
       bulletHits: bulletEvents.hits.map((h) => ({ uid: h.uid, target: h.target, atX: h.atX })),
+      // 2026-11-15：弹幕互撞的**接触点**（此前前端只能看到 bullets[].outcome==='collide'，
+      //   拿不到"撞在哪"，于是只能在整个技能覆盖格里都播一次 CLASH）。每条 = 一对相撞弹幕 + 接触 x。
+      //   `winner` 保持**uid 口径**（'none' = 同级双消，格式不变）；额外补 `winnerOwner`（'p1'/'p2'/'none'），
+      //   免调用方再反查 uid→阵营（历史数据里两种口径都出现过）。
+      clashes: (bulletEvents.collides || []).map((c) => {
+        const w = c.winner === undefined ? null : c.winner;
+        return {
+          a: c.a === undefined ? null : c.a,
+          b: c.b === undefined ? null : c.b,
+          atX: c.atX === undefined ? null : c.atX,
+          winner: w,
+          winnerOwner: ownerOfWinnerUid(w),
+        };
+      }),
       damages: (battleState._frameDamages || []).slice(),
       verdict: state.verdict || null,
       aiTrace: aiTraceBuf ? aiTraceBuf.slice() : [],
