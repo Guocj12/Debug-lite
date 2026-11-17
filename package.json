@@ -2,23 +2,12 @@
   "name": "debug-lite",
   "version": "3.0.0",
   "private": true,
-  "description": "Debug-Lite v3：编程式自动对战游戏（后端优先：P0-P5 后端，P6 前端延后）",
+  "description": "Debug-Lite v3 后端服务（/api/v1）",
   "type": "commonjs",
   "engines": {
     "node": ">=24.18.0"
   },
   "scripts": {
-    "start": "node server/index.js",
-    "demo": "node scripts/demo.js",
-    "play": "node scripts/play.js",
-    "e2e": "node scripts/e2e.js",
-    "demo:log": "node scripts/demo.js --log-level trace",
-    "cli": "node cli/index.js",
-    "hooks:install": "git config core.hooksPath .githooks",
-    "load-test": "node scripts/load-test.js",
-    "lab": "node tools/layout/lab-server.js",
-    "layout:apply": "node tools/layout/import-layout.js",
-    "assets:manifest": "node tools/layout/asset-manifest.js",
-    "assets:apply": "node tools/layout/apply-assets.js"
+    "start": "node server/index.js"
   }
 }
