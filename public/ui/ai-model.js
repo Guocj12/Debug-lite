@@ -753,6 +753,19 @@ function defaultTree() {
   return [loop];
 }
 
+/* 根入口锁定（用户 2026-11-18）：最外层的「循环（无限循环）」不能删除 / 拖动 / 改类型，
+   它固定是 AI 的入口，玩家只能往它里面的开口槽放节点。
+   · 返回该节点的 uid（根不是循环时返回 null）；
+   · 顺手把根循环的 mode 归一成 forever —— 旧存档里若是「次数」模式的根循环，
+     编辑器已经不再给模式下拉，若不平移会出现"显示无限循环、编译成次数"的偏差。 */
+function lockedRootUid(rootList) {
+  var first = (rootList || [])[0];
+  if (!first || first.t !== 'loop') return null;
+  if (!first.p || typeof first.p !== 'object') first.p = { mode: 'forever' };
+  first.p.mode = 'forever';
+  return first.id;
+}
+
 /* ============================================================ 7. 反编译（program → 树） */
 /* 只有缺少 `program.ui`（旧 AI / 别的客户端存的）时才走这里，尽力还原成积木；
    遇到认不出的结构 → 一律落成「等待」并给一条 warning，绝不静默改写语义。 */
@@ -996,7 +1009,8 @@ return {
   containsNode: containsNode, countNodes: countNodes,
   validateLocal: validateLocal, validateRemote: validateRemote,
   compile: compile, buildProgram: buildProgram, mapServerErrors: mapServerErrors,
-  defaultTree: defaultTree, fromProgram: fromProgram, treeFromProgram: treeFromProgram,
+  defaultTree: defaultTree, lockedRootUid: lockedRootUid,
+  fromProgram: fromProgram, treeFromProgram: treeFromProgram,
   emptyList: function () { return []; }
 };
 })();

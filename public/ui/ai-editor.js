@@ -8,10 +8,21 @@
         槽 A「无法释放时」     ← 显示顺序 = 判断顺序：先判能不能放（CD/法力/体力/血量）
         槽 B「对方不在射程内时」← 能放但够不着
         空槽默认按「等待」编译（服务端"每条分支都要有 action"因此天然满足）；
-     · 条件是椭圆报告块，插进 C 型块头部的椭圆槽；从第二个条件起前面有「且/或」按钮；
-     · 参数一律是块上的**下拉/按钮**（点一下换下一档）与内联数字框，不弹输入框；
+     · 条件是椭圆报告块，插进 C 型块头部的椭圆槽；从第二个条件起前面有「且/或」下拉；
+     · 参数一律是块上的**真下拉菜单**（2026-11-18 用户要求：点一下展开全部选项，
+       点哪个就是哪个，不再点击循环切换）与内联数字框，不弹输入框；
      · 左侧调色板分「基础 / 条件 / 结构」三组，**拖出**即放到目标槽；拖到空白处 = 删除；
      · 拖动时目标槽显示**插入位置横线**（条件槽高亮），可任意嵌套。
+
+   2026-11-18 四条修复（用户原话见 docs 提交说明）：
+     1) 参数 → 真下拉菜单（.pdrop / .opdrop + body 上的 .ai-drop 浮层）；
+     2) 最外层「循环（无限循环）」= **锁定根**：无删除按钮、无拖动手柄、不能改类型
+        （模式下拉换成静态文字 + 🔒 角标），拖动/删除尝试都有 toast + 抖动反馈；
+        **根层不再接受任何节点**（节点只能放进循环的开口槽），根层命中回 toast；
+     3) 顶部「← 主界面」按钮（.btn.ghost.sm，与其它页同一套）→ #/hub；
+     4) 我的 AI 列表：右上角角标 = 该 AI 被哪几份配置引用（I/II/III，与 slots.js 的
+        cfgNums 同一口径但代码自带）；每项 ✕ 删除 + 二次确认；
+        **正在出战（activeSlotId 那份配置引用的）AI 不能删**：按钮禁用 + 行内写明原因。
    校验：每次增/删/改都跑一次 —— 本地规则（空分支、循环体无动作、跳出越界、标记/跳转配对…）
    立刻出结果；再把编译好的 program 送 `POST /api/v1/me/ai/validate` 拿服务端逐条中文错误，
    错误 path 由 ai-model 的 map 回映射到积木 → 出错块高亮 + 就地提示。
@@ -26,7 +37,9 @@ var S = {
   root: [], name: '', aiId: null, lockedUid: null,
   list: [], local: [], server: null, tx: 0, timer: 0,
   busy: false, els: null, scroll: 0,
-  hotEl: null, lineEl: null
+  hotEl: null, lineEl: null,
+  /* 出战/引用（需求 4）：cfgRef = aiId → [配置号 1/2/3]；activeNo = 出战配置号 */
+  cfgRef: {}, activeNo: 0, cfgOk: false, usage: {}, listErr: false
 };
 
 /* ----------------------------------------------------------------- 小工具 */
@@ -46,6 +59,8 @@ function renderShell() {
   var p = el('div', 'ai-page');
   p.innerHTML =
     '<div class="ai-top">' +
+      /* 需求 3：AI 屏也能回主界面。位置/样式与仓库/战绩/配置页的「← 主界面」同一套 */
+      '<button class="btn ghost sm ai-back" data-act="back" title="回到主界面">← 主界面</button>' +
       '<span class="ai-title">AI 编辑器</span>' +
       '<input class="ai-name" data-hook="name" maxlength="24" spellcheck="false" placeholder="AI 名称">' +
       '<span class="ai-badge wait" data-hook="badge">…</span>' +
@@ -85,18 +100,21 @@ function renderShell() {
     var act = e.target.closest('[data-act]');
     if (act) {
       var a = act.getAttribute('data-act');
+      if (a === 'back') { DL.Router.go('hub'); return; }
       if (a === 'new') newAi();
       else if (a === 'check') { scheduleValidate(true); }
       else if (a === 'draft') save('draft');
       else if (a === 'save') save('ready');
       return;
     }
-    var chip = e.target.closest('.pchip');
-    if (chip) { cycleParam(chip); return; }
-    var opc = e.target.closest('.opchip');
-    if (opc) { toggleOp(opc); return; }
+    /* 需求 1：参数一律走真下拉（点开选项列表，选哪个是哪个） */
+    var pdl = e.target.closest('.pdrop, .opdrop');
+    if (pdl) { openDrop(pdl); return; }
     var del = e.target.closest('.blk-x');
     if (del) { removeByUid(del.getAttribute('data-del')); return; }
+    /* 需求 4：列表项的删除入口（先于"点一行 = 打开这个 AI"） */
+    var delAi = e.target.closest('.ai-item-x');
+    if (delAi) { askDeleteAi(delAi.getAttribute('data-delaid')); return; }
     var ai = e.target.closest('[data-aiid]');
     if (ai) { loadAi(ai.getAttribute('data-aiid')); return; }
     var prob = e.target.closest('[data-problemuid]');
@@ -119,7 +137,11 @@ function renderShell() {
     scheduleValidate();
   });
 
+  /* 捕获阶段：先于一切页面监听（拖动起点判定 + 下拉层收起） */
   document.addEventListener('mousedown', onDown, true);
+  document.addEventListener('keydown', onKey, true);
+  window.addEventListener('resize', closeDrop);
+  document.addEventListener('scroll', closeDrop, true);
   renderPalette();
 }
 
@@ -153,10 +175,13 @@ function paramSpec(t, key) {
   return (d.params || []).filter(function (s) { return s.k === key; })[0] || null;
 }
 
-function chip(node, spec) {
-  var b = el('button', 'pchip');
+/* 需求 1：参数 = **真下拉菜单按钮**（点一下展开全部选项）。文字靠 ▾ 角标提示可展开。 */
+function dropBtn(node, spec) {
+  var b = el('button', 'pdrop');
+  b.setAttribute('type', 'button');
   b.setAttribute('data-p', spec.k);
-  b.textContent = M.paramText(node.t, spec.k, node.p[spec.k]) + ' ▾';
+  b.setAttribute('title', (spec.label || '参数') + '：点开选择');
+  b.textContent = M.paramText(node.t, spec.k, node.p[spec.k]);
   return b;
 }
 
@@ -171,7 +196,7 @@ function paramEl(node, sp) {
     wrap.appendChild(inp);
     return wrap;
   }
-  return chip(node, sp);
+  return dropBtn(node, sp);
 }
 
 function paramRow(node) {
@@ -190,16 +215,23 @@ function blockEl(node) {
   if (!d) return el('div', 'blk', '?');
   if (isCond(node)) return reporterEl(node);
 
-  var wrap = el('div', 'blk blk-' + node.t);
-  wrap.setAttribute('data-uid', node.id);
+  /* 需求 2：最外层「循环（无限循环）」= 锁定根 —— 不能删、不能拖、不能改类型 */
+  var locked = !!S.lockedUid && node.id === S.lockedUid;
 
-  /* 头部（拖动手柄） */
+  var wrap = el('div', 'blk blk-' + node.t + (locked ? ' blk-locked' : ''));
+  wrap.setAttribute('data-uid', node.id);
+  if (locked) {
+    wrap.setAttribute('data-locked', '1');
+    wrap.setAttribute('title', '最外层的「无限循环」是 AI 的入口：不能删除 / 拖动 / 改类型，只能往它里面的槽放节点');
+  }
+
+  /* 头部（拖动手柄）—— 锁定的根没有手柄，样式也是"不可拖" */
   var head = el('div', 'blk-h');
-  head.setAttribute('data-grip', '1');
+  if (!locked) head.setAttribute('data-grip', '1');
   var title = el('span', 'blk-t');
   if (node.t === 'if') title.textContent = '如果';
   else if (node.t === 'ifloop') title.textContent = '如果';
-  else if (node.t === 'loop') title.textContent = '循环';
+  else if (node.t === 'loop') title.textContent = locked ? '循环（无限循环）' : '循环';
   else title.textContent = M.titleOf(node);
   head.appendChild(title);
 
@@ -208,19 +240,26 @@ function blockEl(node) {
     head.appendChild(el('span', 'blk-t', node.t === 'if' ? '则' : '则循环'));
   }
   if (node.t === 'loop') {
-    /* 循环：模式下拉 + （次数模式下）内联数字框；标题只说「循环」，避免和模式下拉重复 */
-    var modeSpec = specOf(node, 'mode');
-    var nSpec = specOf(node, 'n');
-    if (modeSpec) head.appendChild(paramEl(node, modeSpec));
-    if (node.p.mode === 'count' && nSpec) {
-      head.appendChild(paramEl(node, nSpec));
-      head.appendChild(el('span', 'blk-t', '次'));
+    if (locked) {
+      /* 模式写成静态文字：既不能被切到「次数」，也不给任何可点的参数入口 */
+      var lockChip = el('span', 'blk-lock', '🔒 固定入口');
+      lockChip.title = '最外层循环固定为「无限循环」：不可删除 / 拖动 / 改类型';
+      head.appendChild(lockChip);
+    } else {
+      /* 循环：模式下拉 + （次数模式下）内联数字框；标题只说「循环」，避免和模式下拉重复 */
+      var modeSpec = specOf(node, 'mode');
+      var nSpec = specOf(node, 'n');
+      if (modeSpec) head.appendChild(paramEl(node, modeSpec));
+      if (node.p.mode === 'count' && nSpec) {
+        head.appendChild(paramEl(node, nSpec));
+        head.appendChild(el('span', 'blk-t', '次'));
+      }
     }
   } else {
     paramRow(node).forEach(function (x) { head.appendChild(x); });
   }
 
-  if (node.id !== S.lockedUid) {
+  if (!locked) {
     var x = el('button', 'blk-x', '✕');
     x.setAttribute('data-del', node.id);
     x.title = '删除这个积木';
@@ -268,8 +307,11 @@ function condSlot(node) {
   if (!items.length) s.appendChild(el('span', 'cond-empty', '拖条件'));
   items.forEach(function (it, i) {
     if (i > 0) {
-      var opb = el('button', 'opchip', it.op === 'or' ? '或' : '且');
+      /* 需求 1：「且/或」也是参数 → 同样是下拉（不再点一下来回切） */
+      var opb = el('button', 'opdrop', it.op === 'or' ? '或' : '且');
+      opb.setAttribute('type', 'button');
       opb.setAttribute('data-op', String(i));
+      opb.title = '点开选择「且」还是「或」';
       s.appendChild(opb);
     }
     s.appendChild(reporterEl(it.node));
@@ -344,33 +386,106 @@ function focusUid(uid) {
 }
 
 /* ============================================================ 5. 参数交互 */
-function cycleParam(chipEl) {
-  var box = chipEl.closest('[data-uid]');
-  if (!box) return;
+/* 需求 1：参数一律是**真下拉菜单**（点一下展开全部选项，点哪个就是哪个），
+   不再"点一下切到下一个值"。浮层挂在 body 上（position:fixed）：
+     · 不会被 .ai-canvas 的 overflow 裁掉；
+     · 不参与积木的命中测试，也不影响拖动；
+     · #stage 有整倍数缩放（DL.stage()），浮层跟着 scale 才能和积木同字号。 */
+var POP = { el: null, anchor: null };
+
+function closeDrop() {
+  if (POP.el && POP.el.parentNode) POP.el.parentNode.removeChild(POP.el);
+  if (POP.anchor) POP.anchor.classList.remove('open');
+  POP.el = null;
+  POP.anchor = null;
+}
+
+/* 解析一个下拉按钮要展开什么：参数列表（spec.list）或「且/或」 */
+function dropSource(anchor) {
+  if (anchor.classList.contains('opdrop')) {
+    var sl = anchor.closest('[data-condslot]');
+    if (!sl) return null;
+    var onode = findNode(S.root, sl.getAttribute('data-condslot'));
+    var i = Number(anchor.getAttribute('data-op'));
+    if (!onode || !onode.cond || !onode.cond.items[i]) return null;
+    return {
+      node: onode, kind: 'op', key: i, cur: onode.cond.items[i].op,
+      items: [{ v: 'and', s: '且（同时满足）' }, { v: 'or', s: '或（满足一个）' }]
+    };
+  }
+  var box = anchor.closest('[data-uid]');
+  if (!box) return null;
   var node = findNode(S.root, box.getAttribute('data-uid'));
-  if (!node) return;
-  var key = chipEl.getAttribute('data-p');
+  if (!node) return null;
+  var key = anchor.getAttribute('data-p');
   var spec = paramSpec(node.t, key);
-  if (!spec || !spec.list) return;
-  var cur = node.p[key];
-  var idx = 0;
-  for (var i = 0; i < spec.list.length; i += 1) if (spec.list[i].v === cur) { idx = i; break; }
-  node.p[key] = spec.list[(idx + 1) % spec.list.length].v;
+  if (!spec || !spec.list) return null;
+  return { node: node, kind: 'param', key: key, cur: node.p[key], items: spec.list };
+}
+
+function openDrop(anchor) {
+  var reopened = POP.anchor === anchor;
+  closeDrop();
+  if (reopened) return;                 /* 再点同一个按钮 = 收起 */
+
+  var src = dropSource(anchor);
+  if (!src) return;
+
+  var pop = el('div', 'ai-drop');
+  pop.setAttribute('data-for', src.kind + ':' + src.key);
+  src.items.forEach(function (it) {
+    var o = el('button', 'ai-drop-opt' + (it.v === src.cur ? ' on' : ''), it.s);
+    o.setAttribute('type', 'button');
+    o.setAttribute('data-v', String(it.v));
+    if (it.v === src.cur) o.setAttribute('aria-current', 'true');
+    o.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      applyDrop(src, it.v);
+    });
+    pop.appendChild(o);
+  });
+  document.body.appendChild(pop);
+
+  /* 贴着按钮下沿展开；下方放不下就翻到上沿；右边界再夹一次 */
+  var scale = (window.DL && DL.stage) ? (DL.stage() || 1) : 1;
+  var r = anchor.getBoundingClientRect();
+  pop.style.transformOrigin = 'top left';
+  pop.style.transform = 'scale(' + scale + ')';
+  pop.style.left = Math.round(r.left) + 'px';
+  pop.style.top = Math.round(r.bottom + 3) + 'px';
+  var pr = pop.getBoundingClientRect();
+  if (pr.bottom > window.innerHeight - 4) {
+    pop.style.top = Math.max(4, Math.round(r.top - pr.height - 3)) + 'px';
+    pr = pop.getBoundingClientRect();
+  }
+  if (pr.right > window.innerWidth - 4) {
+    pop.style.left = Math.max(4, Math.round(pr.left - (pr.right - window.innerWidth) - 4)) + 'px';
+  }
+
+  POP.el = pop;
+  POP.anchor = anchor;
+  anchor.classList.add('open');
+}
+
+function applyDrop(src, v) {
+  closeDrop();
+  if (!src || !src.node) return;
+  if (src.kind === 'op') {
+    var it = src.node.cond && src.node.cond.items[src.key];
+    if (!it) return;
+    it.op = v === 'or' ? 'or' : 'and';
+  } else {
+    src.node.p[src.key] = v;
+  }
   renderProgram();
   scheduleValidate();
 }
 
-function toggleOp(opEl) {
-  var slotEl = opEl.closest('[data-condslot]');
-  if (!slotEl) return;
-  var node = findNode(S.root, slotEl.getAttribute('data-condslot'));
-  if (!node || !node.cond) return;
-  var i = Number(opEl.getAttribute('data-op'));
-  var it = node.cond.items[i];
-  if (!it) return;
-  it.op = it.op === 'or' ? 'and' : 'or';
-  renderProgram();
-  scheduleValidate();
+/* ESC 收起下拉（与"再点一次按钮"同一个心智） */
+function onKey(e) {
+  if (!S.active || !POP.el) return;
+  if (e.key === 'Escape') { closeDrop(); }
 }
 
 function findNode(list, uid) {
@@ -381,20 +496,53 @@ function findNode(list, uid) {
 
 function removeByUid(uid) {
   if (!uid) return;
-  if (uid === S.lockedUid) { DL.toast('默认的「无限循环」不能删除（它是程序的入口）', 'warn'); return; }
+  if (uid === S.lockedUid) { feedbackLocked(null, '最外层的「无限循环」不能删除：它是 AI 的入口，只能往它里面的槽放节点'); return; }
   M.removeNode(S.root, uid);
   renderProgram();
   scheduleValidate();
+}
+
+/* 需求 2 的**明确反馈**：锁定的根被拖动/删除时 toast + 抖动，绝不静默失败 */
+var lockTimer = 0;
+function feedbackLocked(nodeEl, msg) {
+  DL.toast(msg || '最外层的「无限循环」不能拖动/删除/改类型：只能往它里面的槽放节点', 'warn', 3600);
+  if (!nodeEl) return;
+  nodeEl.classList.remove('blk-nope');
+  void nodeEl.offsetWidth;             /* 重启动画 */
+  nodeEl.classList.add('blk-nope');
+  if (lockTimer) clearTimeout(lockTimer);
+  lockTimer = setTimeout(function () {
+    lockTimer = 0;
+    if (nodeEl) nodeEl.classList.remove('blk-nope');
+  }, 780);
 }
 
 /* ============================================================ 6. 拖动 */
 var drag = null;
 
 function onDown(e) {
-  if (!S.active || e.button !== 0) return;
+  if (!S.active) return;
   var t = e.target;
   if (!t || !t.closest) return;
-  if (t.closest('.pchip, .pnum, .opchip, .blk-x, .ai-name, input, textarea, select')) return;
+
+  /* 下拉层：点选项照常（它自己的 click 处理）；点别处则收起。
+     点同一个按钮不在这里收 —— 交给 click 里的 toggle，否则会"关了又开"。 */
+  if (POP.el) {
+    if (t.closest('.ai-drop')) return;
+    if (!t.closest('.pdrop, .opdrop')) closeDrop();
+  }
+  if (e.button !== 0) return;
+  if (t.closest('.pdrop, .opdrop, .pnum, .blk-x, .ai-name, input, textarea, select')) return;
+
+  /* 需求 2：锁定的最外层循环 —— 拖动尝试要有明确反馈（槽里的子积木不受影响）。
+     注意根槽 data-slot="root" 是它的父容器：只有"根槽之外没有更近的开口槽"时才算点在锁上。 */
+  var lockedEl = t.closest('[data-locked]');
+  if (lockedEl) {
+    var nearSlot = t.closest('[data-slot]');
+    var inNestedSlot = !!nearSlot && nearSlot.getAttribute('data-slot') !== 'root';
+    if (!inNestedSlot) { feedbackLocked(lockedEl); return; }
+  }
+
   var grip = t.closest('[data-grip]');
   if (!grip) return;
 
@@ -410,7 +558,7 @@ function onDown(e) {
     var uid = nodeEl.getAttribute('data-uid');
     var node = findNode(S.root, uid);
     if (!node) return;
-    if (uid === S.lockedUid) { DL.toast('默认的「无限循环」不能拖动/删除', 'warn'); return; }
+    if (uid === S.lockedUid) { feedbackLocked(nodeEl); return; }
     var blocked = {};
     M.walk([node], function (n) { blocked[n.id] = true; });
     drag = { kind: 'node', uid: uid, node: node, label: M.titleOf(node), blocked: blocked };
@@ -456,12 +604,14 @@ function onUp(e) {
   if (!d) return;
 
   if (!hit) {
-    /* 拖到空白处 = 删除（调色板拖出没放下就什么都不做） */
+    /* 拖到空白处 = 删除（调色板拖出没放下 = 什么都不做，只给一句"该放哪儿"的提示） */
     if (d.kind === 'node') {
       M.removeNode(S.root, d.uid);
       DL.toast('已移除积木', 'ok');
       renderProgram();
       scheduleValidate();
+    } else {
+      DL.toast('要把积木放进最外层的「无限循环」里面（它不可删除 / 拖动 / 改类型）', 'warn', 3400);
     }
     return;
   }
@@ -478,8 +628,14 @@ function onUp(e) {
     return;
   }
 
-  /* 语句槽 */
+  /* 语句槽：需求 2 —— 最外层的循环是**唯一入口**，根层不再接受任何节点 */
   if (d.cond) { DL.toast('条件要插在『如果』的椭圆槽里', 'warn'); return; }
+  if (hit.key === 'root') {
+    DL.toast('只能把节点放进最外层的「无限循环」里面（它不可删除 / 拖动 / 改类型）', 'warn', 3600);
+    renderProgram();
+    scheduleValidate();
+    return;
+  }
   var ownerNode = hit.owner ? findNode(S.root, hit.owner) : null;
   var newNodeObj;
   var adjust = 0;
@@ -537,6 +693,8 @@ function hitTest(x, y) {
     else lineY = kids[kids.length - 1].getBoundingClientRect().bottom;
 
     var score = Math.abs(y - lineY) - depthOf(slotEl) * 5;
+    /* 根层只做兜底：永远输给真正的开口槽（循环体/如果分支/技能槽） */
+    if (slotEl.getAttribute('data-slot') === 'root') score += 240;
     if (!best || score < best.score) {
       best = { type: 'slot', owner: owner || null, key: slotEl.getAttribute('data-slot'), index: idx, score: score, el: slotEl };
     }
@@ -552,6 +710,8 @@ function showIndicator(hit) {
     S.hotEl = hit.el;
     return;
   }
+  /* 根层不接受节点（需求 2）→ 也不画插入横线，免得看起来"能放" */
+  if (hit.key === 'root') return;
   var line = el('div', 'drop-line');
   var kids = Array.prototype.filter.call(hit.el.children, function (c) { return c.classList.contains('blk'); });
   if (hit.index < kids.length) hit.el.insertBefore(line, kids[hit.index]);
@@ -677,7 +837,7 @@ function problemRow(uid, msg, tag) {
 /* ============================================================ 8. 存取 */
 function newAi() {
   S.root = M.defaultTree();
-  S.lockedUid = S.root[0] ? S.root[0].id : null;
+  S.lockedUid = M.lockedRootUid ? M.lockedRootUid(S.root) : (S.root[0] ? S.root[0].id : null);
   S.name = '新 AI';
   S.aiId = null;
   S.server = null;
@@ -695,7 +855,8 @@ function loadAi(aiId) {
   if (!item) return;
   var t = M.treeFromProgram(item.program);
   S.root = t.root;
-  S.lockedUid = (S.root[0] && S.root[0].t === 'loop') ? S.root[0].id : null;
+  S.lockedUid = M.lockedRootUid ? M.lockedRootUid(S.root)
+    : ((S.root[0] && S.root[0].t === 'loop') ? S.root[0].id : null);
   S.name = item.name || 'AI';
   S.aiId = item.aiId;
   S.server = null;
@@ -707,26 +868,182 @@ function loadAi(aiId) {
   scheduleValidate(true);
 }
 
+/* ------------------------------------------------- 出战 / 引用角标（需求 4）
+   数据源：GET /api/v1/me/configs → 三份配置各自 loadout.ai.aiId（服务端同时保留扁平的
+   loadout.aiId，两个形状都读一遍）。activeSlotId 指向的那份 = **正在出战**。
+   角标口径与仓库/插件候选的 cfgNums 一致：角标 = 该 AI 被哪几份配置引用（I / II / III）；
+   代码自带一份（slots.js 那边是仓库页专用的，不能跨页复用）。 */
+var CFG_ROMAN = { 1: 'I', 2: 'II', 3: 'III', 4: 'IV', 5: 'V' };
+function romanOf(n) { return CFG_ROMAN[n] || String(n); }
+function cfgTextOf(nums) { return (nums || []).map(romanOf).join('/'); }
+
+function aiIdOfLoadout(lo) {
+  if (!lo) return '';
+  if (lo.ai && typeof lo.ai.aiId === 'string' && lo.ai.aiId) return lo.ai.aiId;
+  if (typeof lo.aiId === 'string' && lo.aiId) return lo.aiId;
+  return '';
+}
+/* { aiId: [配置号…] } */
+function cfgRefOf(data) {
+  var map = {};
+  var slots = (data && data.slots) || [];
+  slots.forEach(function (cfg, i) {
+    if (!cfg) return;
+    var aid = aiIdOfLoadout(cfg.loadout);
+    if (!aid) return;
+    var arr = map[aid] || (map[aid] = []);
+    if (arr.indexOf(i + 1) < 0) arr.push(i + 1);
+  });
+  return map;
+}
+/* 出战配置号（1 起；拿不到就 0） */
+function activeNoOf(data) {
+  var slots = (data && data.slots) || [];
+  var want = data && data.activeSlotId;
+  if (!want) return 0;
+  for (var i = 0; i < slots.length; i += 1) if (slots[i] && slots[i].slotId === want) return i + 1;
+  return 0;
+}
+
+/* 某个 AI 被哪几份配置引用：优先 /me/configs，其次 /me/ai 自带的 usage（兜底） */
+function cfgUses(aiId) {
+  if (!aiId) return [];
+  if (S.cfgRef[aiId] && S.cfgRef[aiId].length) return S.cfgRef[aiId].slice();
+  var u = (S.usage && S.usage[aiId]) || [];
+  return u.map(function (sid) {
+    var m = /^slot(\d+)$/.exec(String(sid));
+    return m ? parseInt(m[1], 10) : 0;
+  }).filter(Boolean).sort(function (a, b) { return a - b; });
+}
+/* 正在出战（= 出战配置引用的那个配置号）；0 = 不在出战 */
+function deployedIn(aiId) {
+  var uses = cfgUses(aiId);
+  if (!uses.length) return 0;
+  if (!S.activeNo) return 0;
+  return uses.indexOf(S.activeNo) >= 0 ? S.activeNo : 0;
+}
+
 function renderList() {
   if (!S.els) return;
   var box = S.els.list;
   box.innerHTML = '';
   if (!S.list.length) { box.appendChild(el('div', 'ai-tip', '还没有保存过的 AI')); return; }
   S.list.forEach(function (it) {
-    var b = el('div', 'ai-item' + (it.aiId === S.aiId ? ' on' : ''));
+    var uses = cfgUses(it.aiId);
+    var dep = deployedIn(it.aiId);
+    var b = el('div', 'ai-item' + (it.aiId === S.aiId ? ' on' : '') + (uses.length ? ' has-cfg' : ''));
     b.setAttribute('data-aiid', it.aiId);
-    b.appendChild(el('span', 'ai-item-n', it.name || it.aiId));
+
+    if (uses.length) {
+      /* 右上角角标：被哪几份配置引用（I / II / III） */
+      var mk = el('span', 'cfgmark', cfgTextOf(uses));
+      mk.setAttribute('data-cfgmark', '1');
+      mk.setAttribute('title', '被配置 ' + uses.map(romanOf).join('、') + ' 引用'
+        + (dep ? '（配置 ' + romanOf(dep) + ' 正在出战）' : ''));
+      b.appendChild(mk);
+    }
+
+    var main = el('div', 'ai-item-main');
+    main.appendChild(el('span', 'ai-item-n', it.name || it.aiId));
+    if (dep) main.appendChild(el('span', 'ai-item-why', '出战于配置 ' + romanOf(dep) + '，不可删除'));
+    b.appendChild(main);
+
     b.appendChild(el('span', 'ai-item-s ' + (it.status === 'draft' ? 'draft' : 'ready'),
       it.status === 'draft' ? '草稿' : '正式'));
+
+    var x = el('button', 'ai-item-x', '✕');
+    x.setAttribute('type', 'button');
+    x.setAttribute('data-delaid', it.aiId);
+    if (dep) {
+      x.disabled = true;
+      x.classList.add('off');
+      x.title = '该 AI 正用于配置 ' + romanOf(dep) + '，无法删除';
+    } else {
+      x.title = '删除这个 AI';
+    }
+    b.appendChild(x);
+
     box.appendChild(b);
   });
 }
 
 function fetchList() {
+  S.listErr = false;
   return DL.get('/api/v1/me/ai', { silent: true }).then(function (r) {
     if (!S.active) return;
-    if (r.ok && r.data) { S.list = r.data.items || []; renderList(); }
-    else if (S.els) { S.els.list.innerHTML = '<div class="ai-tip">读取失败</div>'; }
+    if (r.ok && r.data) {
+      S.list = r.data.items || [];
+      S.usage = r.data.usage || {};
+    } else {
+      S.listErr = true;
+    }
+  });
+}
+
+function fetchCfgRef() {
+  return DL.get('/api/v1/me/configs', { silent: true }).then(function (r) {
+    if (!S.active) return;
+    if (r.ok && r.data) {
+      S.cfgRef = cfgRefOf(r.data);
+      S.activeNo = activeNoOf(r.data);
+      S.cfgOk = true;
+    }
+  });
+}
+
+/* 列表 + 出战标记一起刷（两者都回来后只重画一次，避免角标闪一帧） */
+function refresh() {
+  return Promise.all([fetchList(), fetchCfgRef()]).then(function () {
+    if (!S.active || !S.els) return;
+    if (S.listErr) { S.els.list.innerHTML = '<div class="ai-tip">读取失败</div>'; return; }
+    renderList();
+  });
+}
+
+/* 需求 4：删除 AI（二次确认；出战中 → 按钮已禁用，这里再兜一次） */
+function askDeleteAi(aiId) {
+  if (!aiId) return;
+  var item = null;
+  S.list.forEach(function (x) { if (x.aiId === aiId) item = x; });
+  var name = (item && item.name) || aiId;
+  var dep = deployedIn(aiId);
+  if (dep) {
+    DL.toast('该 AI 正用于配置 ' + romanOf(dep) + '，无法删除', 'warn', 3600);
+    return;
+  }
+  var m = DL.openModal({
+    id: 'ai-del', title: '删除 AI', sub: name, width: 420,
+    build: function (body) {
+      body.innerHTML =
+        '<div class="ai-del-q">确定删除「' + DL.esc(name) + '」？<br>删除后不能恢复，用到它的配置需要重新指定 AI。</div>' +
+        '<div class="ai-del-acts">' +
+          '<button class="btn ghost" data-no>取消</button>' +
+          '<button class="btn danger" data-yes>删除</button>' +
+        '</div>';
+      body.querySelector('[data-no]').addEventListener('click', function () { m.close(); });
+      body.querySelector('[data-yes]').addEventListener('click', function () {
+        m.close();
+        doDeleteAi(aiId, name);
+      });
+    }
+  });
+}
+
+function doDeleteAi(aiId, name) {
+  DL.api('/api/v1/me/ai/' + encodeURIComponent(aiId), { method: 'DELETE', silent: true }).then(function (r) {
+    if (!S.active) return;
+    if (r.ok) {
+      DL.toast('已删除「' + name + '」', 'ok');
+      if (S.aiId === aiId) newAi();
+      refresh();
+      return;
+    }
+    var e = r.error || {};
+    var d0 = (e.details && e.details[0]) ? e.details[0].message : '';
+    var why = e.code === 'ai_in_use'
+      ? ('该 AI 正在出战，无法删除' + (d0 ? '（' + d0 + '）' : ''))
+      : ('删除失败 [' + (e.code || r.status) + '] ' + (e.message || ''));
+    DL.toast(why, 'err', 5200);
   });
 }
 
@@ -754,7 +1071,7 @@ function save(status) {
     if (r.ok) {
       S.aiId = (r.data && r.data.aiId) || S.aiId;
       DL.toast(status === 'draft' ? '已存为草稿' : '已保存（正式 AI）', 'ok');
-      fetchList();
+      refresh();
       updateBadge();
       return;
     }
@@ -776,22 +1093,28 @@ function mount(host) {
   }
   /* 顺序要紧：先建骨架（S.els 才有值），再灌默认程序 → 否则渲染会读到 null */
   S.root = M.defaultTree();
-  S.lockedUid = S.root[0] ? S.root[0].id : null;
+  S.lockedUid = M.lockedRootUid ? M.lockedRootUid(S.root) : (S.root[0] ? S.root[0].id : null);
   S.name = '新 AI';
   S.aiId = null;
   S.server = null;
   S.local = [];
   S.list = [];
+  S.cfgRef = {};
+  S.activeNo = 0;
+  S.cfgOk = false;
+  S.usage = {};
+  S.listErr = false;
   renderShell();
   renderProgram();
   renderList();
   scheduleValidate(true);
-  fetchList();
+  refresh();
 }
 
 function unmount() {
   S.active = false;
   if (S.timer) { clearTimeout(S.timer); S.timer = 0; }
+  if (lockTimer) { clearTimeout(lockTimer); lockTimer = 0; }
   if (drag) {
     document.removeEventListener('mousemove', onMove, true);
     document.removeEventListener('mouseup', onUp, true);
@@ -799,22 +1122,47 @@ function unmount() {
     drag = null;
   }
   document.removeEventListener('mousedown', onDown, true);
+  document.removeEventListener('keydown', onKey, true);
+  window.removeEventListener('resize', closeDrop);
+  document.removeEventListener('scroll', closeDrop, true);
+  closeDrop();
   clearIndicator();
   S.els = null;
   S.root = [];
   S.list = [];
   S.server = null;
+  S.cfgRef = {};
+  S.activeNo = 0;
+  S.usage = {};
   S.host = null;
 }
 
 /* 测试/调试钩子（截图脚本用；不参与业务逻辑） */
 function _state() {
+  var rows = [];
+  if (S.els) {
+    Array.prototype.forEach.call(S.els.list.querySelectorAll('.ai-item'), function (b) {
+      var x = b.querySelector('.ai-item-x');
+      var mk = b.querySelector('[data-cfgmark]');
+      rows.push({
+        aiId: b.getAttribute('data-aiid'),
+        cfg: mk ? mk.textContent : '',
+        delDisabled: !!(x && x.disabled),
+        why: (b.querySelector('.ai-item-why') || {}).textContent || ''
+      });
+    });
+  }
   return {
     name: S.name, aiId: S.aiId, local: S.local, server: S.server,
     problems: totalProblems(),
     tree: JSON.parse(JSON.stringify(S.root)),
     saveBlocked: saveBlockedReason(),
-    badge: S.els ? S.els.badge.textContent : ''
+    badge: S.els ? S.els.badge.textContent : '',
+    lockedUid: S.lockedUid,
+    cfgRef: JSON.parse(JSON.stringify(S.cfgRef)),
+    activeNo: S.activeNo,
+    rows: rows,
+    popOpen: !!POP.el
   };
 }
 

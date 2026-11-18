@@ -126,14 +126,37 @@
   border-radius:0 0 4px 4px;
 }
 
-/* 参数控件 */
-.pchip {
+/* 参数控件 —— 2026-11-18：点击循环切换 → **真下拉菜单**（.pdrop / .opdrop + body 上的 .ai-drop 浮层） */
+.pdrop, .opdrop {
+  display:inline-flex; align-items:center; gap:4px;
   background:transparent; border:1px solid var(--line2);
-  color:var(--amber); font-size:11px;
+  color:var(--amber); font-size:11px; line-height:15px;
   padding:0 5px; cursor:pointer; border-radius:3px;
-  line-height:15px;
+  white-space:nowrap;
 }
-.pchip:hover { border-color:var(--amber); background:rgba(255,176,32,.08); }
+/* ▾ 角标 = "这里点开是一个选项列表" */
+.pdrop::after, .opdrop::after { content:"▾"; font-size:9px; opacity:.75; }
+.pdrop:hover, .opdrop:hover { border-color:var(--amber); background:rgba(255,176,32,.08); }
+.pdrop.open, .opdrop.open { border-color:var(--amber); background:rgba(255,176,32,.14); }
+
+/* 下拉浮层：挂在 body 上（不受 canvas 的 overflow 裁剪），按 DL.stage() 缩放跟着积木 */
+.ai-drop {
+  position:fixed; z-index:1200; min-width:104px;
+  display:flex; flex-direction:column; gap:2px; padding:3px;
+  background:var(--panel);
+  border:1px solid var(--cyan);
+  box-shadow:0 8px 22px rgba(0,0,0,.62);
+}
+.ai-drop-opt {
+  text-align:left; padding:4px 10px;
+  background:transparent; border:1px solid transparent;
+  color:var(--txt); font-size:12px; line-height:16px;
+  letter-spacing:1px; cursor:pointer; white-space:nowrap;
+}
+.ai-drop-opt:hover { background:rgba(62,242,255,.12); border-color:var(--cyan); color:var(--cyanl); }
+.ai-drop-opt.on { color:var(--acid); border-color:var(--acidD); background:rgba(166,255,46,.07); }
+.ai-drop-opt.on::before { content:"✓ "; }
+
 .pnumwrap { display:inline-flex; }
 .pnum {
   width:42px; padding:0 3px;
@@ -180,6 +203,32 @@
   width:fit-content; min-width:90px;
 }
 
+/* ------------------------------------------- 锁定的最外层「循环（无限循环）」 */
+/* 用户 2026-11-18：根循环不可删除 / 拖动 / 改类型，只能往它里面的槽放节点。
+   所以它的标题行不是抓手（cursor:default）、没有 ✕、模式位置是一枚 🔒 静态角标。 */
+.blk.blk-locked { box-shadow:inset 0 0 0 1px rgba(166,255,46,.22); }
+.blk.blk-locked > .blk-h { cursor:default; background:rgba(166,255,46,.05); }
+.blk.blk-locked > .blk-h:active { cursor:default; }
+.blk.blk-locked > .blk-h::before,
+.blk.blk-locked > .blk-h::after { background:var(--acidD); }
+.blk.blk-locked .blk-t { color:var(--acid); }
+.blk-lock {
+  font-size:10px; line-height:14px; letter-spacing:1px;
+  color:var(--acid); border:1px solid var(--acidD);
+  padding:0 4px; margin-left:4px; white-space:nowrap;
+}
+/* 拖动/删除锁定根时的反馈（配合 toast；不静默失败）
+   注意选择器要用 .blk.blk-nope：.blk.blk-locked 的 box-shadow 权重相同，
+   靠"后面写的赢"把红框盖上去，否则抖动只有位移看不到红。 */
+.blk.blk-nope { animation:ainope .72s linear 1; }
+@keyframes ainope {
+  0%, 100% { transform:translateX(0); }
+  13% { transform:translateX(-3px); box-shadow:0 0 0 2px var(--red), 0 0 12px rgba(255,59,84,.55); }
+  40% { transform:translateX(3px);  box-shadow:0 0 0 2px var(--red), 0 0 12px rgba(255,59,84,.55); }
+  67% { transform:translateX(-2px); box-shadow:0 0 0 2px var(--red), 0 0 12px rgba(255,59,84,.55); }
+  90% { transform:translateX(2px);  box-shadow:0 0 0 2px var(--red), 0 0 12px rgba(255,59,84,.55); }
+}
+
 /* ------------------------------------------------------- 条件（椭圆块） */
 .cond-slot {
   display:inline-flex; align-items:center; gap:4px;
@@ -198,18 +247,17 @@
   color:var(--magl); font-size:11px;
   cursor:grab;
 }
-.rp .pchip { color:var(--magl); border-color:var(--magd); }
-.rp .pchip:hover { border-color:var(--magl); background:rgba(255,42,212,.10); }
+.rp .pdrop, .rp .opdrop { color:var(--magl); border-color:var(--magd); }
+.rp .pdrop:hover, .rp .opdrop:hover { border-color:var(--magl); background:rgba(255,42,212,.10); }
 .rp .blk-x { margin-left:2px; }
 .rp-t { color:var(--mag); }
 
-.opchip {
-  padding:0 6px; cursor:pointer;
-  background:var(--ink); color:var(--acid);
-  border:1px solid var(--acidD); border-radius:999px;
-  font-size:11px; line-height:15px;
+/* 「且 / 或」也是参数 → 同样是下拉；保留原来的青绿描边以便一眼认出是逻辑连接词 */
+.opdrop {
+  color:var(--acid); border-color:var(--acidD); border-radius:999px;
+  background:var(--ink); padding:0 6px;
 }
-.opchip:hover { border-color:var(--acid); }
+.opdrop:hover, .opdrop.open { border-color:var(--acid); background:rgba(166,255,46,.10); }
 
 /* ----------------------------------------------------------- 拖动/高亮 */
 .drag-ghost {
@@ -258,17 +306,42 @@
 }
 .ai-tip { color:var(--dim); font-size:11px; padding:4px 2px; }
 .ai-item {
+  position:relative;
   display:flex; align-items:center; gap:6px;
   padding:4px 6px; margin-bottom:4px;
   background:var(--panel); border:1px solid var(--line2);
   cursor:pointer; font-size:12px;
 }
+/* 有角标时右侧留出角落，角标和 ✕ 不打架 */
+.ai-item.has-cfg { padding-right:30px; }
 .ai-item:hover { border-color:var(--cyan); }
 .ai-item.on { border-color:var(--cyan); color:var(--cyanl); }
+.ai-item-main { flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:1px; }
 .ai-item-n { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.ai-item-s { margin-left:auto; font-size:10px; padding:0 4px; border:1px solid var(--line2); }
+/* 出战原因（需求 4）：删除按钮禁用时，行内把"为什么删不掉"写清楚 */
+.ai-item-why {
+  font-size:10px; letter-spacing:1px; color:var(--amber);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.ai-item-s { flex:0 0 auto; font-size:10px; padding:0 4px; border:1px solid var(--line2); }
 .ai-item-s.ready { color:var(--acid); border-color:var(--acidD); }
 .ai-item-s.draft { color:var(--amber); border-color:var(--line2); }
+/* 删除入口：行内 ✕（二次确认在 askDeleteAi 里） */
+.ai-item-x {
+  flex:0 0 auto; padding:0 4px;
+  background:transparent; border:1px solid transparent;
+  color:var(--dim); cursor:pointer; font-size:10px; line-height:14px;
+}
+.ai-item-x:hover:not(:disabled) { color:var(--red); border-color:var(--red); }
+/* 出战中的 AI：按钮禁用 + 明确"不可删除" */
+.ai-item-x.off, .ai-item-x:disabled { color:var(--dim); opacity:.45; cursor:not-allowed; }
+.ai-item-x.off:hover, .ai-item-x:disabled:hover { color:var(--dim); border-color:transparent; }
+/* 角标位置：与仓库网格/插件候选同一套 .cfgmark 底色，挪到列表项右上角 */
+.ai-item .cfgmark { top:-1px; right:-1px; }
+
+/* 删除确认弹窗（二次确认） */
+.ai-del-q { font-size:12px; line-height:1.7; color:var(--txt); padding:2px 0 16px; }
+.ai-del-acts { display:flex; gap:8px; justify-content:flex-end; }
 
 .ai-prob {
   display:flex; gap:5px; align-items:flex-start;
