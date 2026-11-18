@@ -143,7 +143,7 @@ function startRound() {
     }
     S.batch = r.data || { results: [] };
     /* 一轮打完后：单场积分变化只能从战绩拿（results[] 只有 winner/ticks/battleId） */
-    DL.invalidate(['me', 'configs']);
+    DL.invalidate(['me', 'configs', 'warehouse']);
     /* 先开逐场播放再画页面：render() 会按 S.play.on 决定画"播放中"还是"结果面板"，
        顺序反了会在播放第一场时就把结果列表摆出来（播放层一收就露馅）。
        播放层是 body 上的固定层，页面在底下。 */
@@ -371,7 +371,7 @@ function autoPromote() {
       S.settleErr = r.error ? ((r.error.code || '') + ' ' + (r.error.message || '')).trim() : ('HTTP ' + r.status);
     } else {
       S.promote = r.data || {};
-      DL.invalidate(['me', 'configs']);
+      DL.invalidate(['me', 'configs', 'warehouse']);
       loadMe(true);
     }
     if (!S.play.on) render();       /* 播放中就不重画整页（只补数据） */

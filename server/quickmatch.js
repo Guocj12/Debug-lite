@@ -20,6 +20,7 @@ const crypto = require('node:crypto');
 const archiveMod = require('./store/archive.js');
 const ledger = require('./store/ledger.js');
 const ranked = require('./ranked.js');
+const loadoutMod = require('./loadout.js'); // 2026-11-18：快照正文悬空插件引用的自愈剔除（与 ranked 同一实现）
 const itemsMod = require('./core/items.js');
 const { shortDigest } = require('./store/canonical.js');
 
@@ -260,7 +261,7 @@ function createQuickMatch(options) {
     if (!active || !active.snapshot || !active.snapshot.hash) {
       return { error: { status: 409, code: 'no_active_config', message: '出战配置缺失/快照缺失（不变量破损）' } };
     }
-    const snapshot = await ranked.loadSnapshotOf(store, active.snapshot.hash);
+    let snapshot = await ranked.loadSnapshotOf(store, active.snapshot.hash);
     if (!ranked.isUsableSnapshot(snapshot)) {
       return { error: { status: 409, code: 'no_active_config', message: `出战快照正文缺失/不一致 ${active.snapshot.hash}（不变量破损）` } };
     }
@@ -279,6 +280,20 @@ function createQuickMatch(options) {
           }],
         },
       };
+    }
+    // 2026-11-18（脏数据自愈，与 ranked 同一实现/同一告警）：快照里"插件已从角色/技能上拆下"的残留引用
+    //   按仓库真值剔除。快速对战本就在 buildPanel 里 resolveItems（相对宽容），这里显式对齐，
+    //   保证 quick / ranked 两条路径对同一套配置得到**完全一致**的正文与告警。
+    if (w.warehouse) {
+      const healed = loadoutMod.pruneDanglingPluginRefs(snapshot[ranked.RAW_SNAPSHOT_FIELD], w.warehouse);
+      if (healed.removed.length > 0) {
+        log.warn('store', 'store.snapshot.missing',
+          `出战快照含 ${healed.removed.length} 处悬空插件引用（装配状态已变）→ 已按仓库真值剔除（自愈）`, {
+            playerId, reason: 'stale_plugin_ref', snapshotHash: active.snapshot.hash,
+            removed: healed.removed.slice(0, 5), count: healed.removed.length, path: 'quick',
+          });
+        snapshot = Object.assign({}, snapshot, { [ranked.RAW_SNAPSHOT_FIELD]: healed.loadout });
+      }
     }
     // D1-residual：自身侧也要**证明可实例化**（与实例化同源）——镜像存在但不覆盖引用时，
     //   早失败（可解释的 409 loadout_invalid + 逐条明细），而不是匹配成功后才 409 no_opponent。

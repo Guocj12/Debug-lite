@@ -126,8 +126,9 @@ function tick(now) {
   if (S.phase === 'opening' && (S.t - S.t0) > 1.05) settle();
 }
 
-/* 演出结束 → 落到结果面板。用定时器兜一手：标签页被挂起时 rAF 不走，
-   但结果不能因此永远不出来（这是"数据已到、只等动画"的场景）。 */
+/* 演出结束 → 落到结果面板 + **屏幕正中弹出开包结果弹窗**（需求 2026-11-18 第 5 条）。
+   用定时器兜一手：标签页被挂起时 rAF 不走，但结果不能因此永远不出来
+   （这是"数据已到、只等动画"的场景）。 */
 function settle() {
   if (S.phase !== 'opening' || !S.pending) return;
   var items = S.pending;
@@ -135,6 +136,26 @@ function settle() {
   S.items = items;
   S.phase = 'result';
   renderResult();
+  showPackResult(items);
+}
+
+/* 结果弹窗：网格 = 本次获得的每一件物品的图标（IconKit 动态图标，点图标看详情） */
+function showPackResult(items) {
+  if (!window.PackModal || !window.PackModal.open) return;
+  window.PackModal.open(items, {
+    title: '开箱结果',
+    sub: (TIER_CN[S.tier] || '') + ' 段位',
+    actions: [
+      { label: '再开一个', kind: 'primary', on: function () {
+          window.PackModal.closeAll();
+          if (S.phase !== 'opening') doOpen();
+        } },
+      { label: '去仓库', on: function () {
+          window.PackModal.closeAll();
+          DL.Router.go('warehouse');
+        } }
+    ]
+  });
 }
 
 /* --------------------------------------------------------------- 绘制 */
@@ -324,4 +345,225 @@ function unmount() {
 
 window.BoxPage = { mount: mount, unmount: unmount };
 return window.BoxPage;
+})();
+
+/* =====================================================================
+   PackModal —— 开包结果弹窗（需求 2026-11-18 第 5 条）
+   ---------------------------------------------------------------------
+   场景：开箱页 POST /api/v1/me/box、仓库里「打开包」POST /me/warehouse/open-package
+         —— 两条路都在**屏幕正中**弹出同一个结果弹窗。
+   内容：本次获得的**每一件物品的图标**（复用 IconKit.describe + paint 的动态图标）。
+   交互：
+     · 点图标 → 弹出该物品的详情（复用仓库那套渲染：Warehouse.detailView）
+     · 点遮罩 → 关**一层**：详情 → 结果弹窗 → 关；不得穿透到下层按钮
+     · 结果弹窗底部保留「再开一个 / 去仓库」这类动作（由调用方给）
+   为什么用 DL.openModal（core.js 的模态栈）而不再造一套遮罩：
+     穿透不是 z-index 问题 —— 遮罩在自己的 pointerdown 上关掉一层之后，**同一次手势**
+     剩下的 pointerup/click 已经没有任何东西挡着，会落到下层页面的按钮上。
+     core.js 的 modalStack + guardPointer() 捕获闸门 + SWALLOW_MS(350) 静默期已经把这件
+     事做对了，而且它是**全站唯一一份**闸门：自建第二套闸门在"仓库本身就是一个
+     DL 模态"（主界面里的仓库弹窗）时，两套闸门会互相踩 —— 点我自己卡片上的图标，
+     core 的闸门会认为"落在最上层卡片之外"从而把下面那层仓库弹窗关掉。
+     所以这里复用公开 API（core.js 一行未改）：每一层 = 一个 DL.openModal 层，
+     "一次只关一层"直接由模态栈保证。
+   ===================================================================== */
+var PackModal = (function () {
+
+var LAYER_RESULT = 'pack-result';
+var LAYER_DETAIL = 'pack-detail';
+
+var S = { paints: [], raf: 0, last: 0, t: 0, layers: [] };
+
+function el(tag, cls, html) { return DL.h(tag, cls, html); }
+function ik() { return window.IconKit; }
+function qcolOf(q) { var I = ik(); return (I && I.QCOL && I.QCOL[q]) || '#9aa'; }
+function qnameOf(q) { var I = ik(); return (I && I.QNAME && I.QNAME[q]) || q || ''; }
+
+/* 逐帧绘制登记表：records = {cvs, fn}；canvas 一离开文档就自动摘掉（换页/关层不必手工清） */
+function addPaint(cvs, fn) {
+  S.paints.push({ cvs: cvs, fn: fn });
+  if (!S.raf) { S.last = 0; S.raf = requestAnimationFrame(paintLoop); }
+}
+function paintLoop(now) {
+  S.raf = requestAnimationFrame(paintLoop);
+  var dt = S.last ? now - S.last : 16;
+  S.last = now;
+  if (dt > 80) dt = 80;
+  S.t += dt / 1000;
+  var live = 0;
+  for (var i = S.paints.length - 1; i >= 0; i--) {
+    var rec = S.paints[i];
+    if (!rec.cvs || !rec.cvs.isConnected) { S.paints.splice(i, 1); continue; }
+    live++;
+    try { rec.fn(S.t); } catch (e) { /* 单件画崩不影响其它图标 */ }
+  }
+  if (!live) { cancelAnimationFrame(S.raf); S.raf = 0; S.last = 0; }
+}
+
+/* 一层 = 一个 DL 模态层；关掉（遮罩 / ✕ / ESC / 程序调用）都会回调到这里。
+   只登记**我自己开的**层：仓库弹窗之类的别层不属于我，关它们会让下面的页面塌掉。 */
+function layer(kind, o) {
+  var h = DL.openModal({
+    id: kind,
+    title: o.title || '',
+    sub: o.sub || '',
+    width: o.width,
+    height: o.height,
+    onClose: function () {
+      for (var i = S.layers.length - 1; i >= 0; i--) if (S.layers[i] === kind) S.layers.splice(i, 1);
+      if (o.onClose) o.onClose();
+    },
+    build: o.build
+  });
+  S.layers.push(kind);
+  return h;
+}
+
+/* ------------------------------------------------------------------ 一层：结果 */
+function resultBody(items, opts) {
+  var wrap = el('div', 'pack-result');
+  var list = items || [];
+  var top = list.length ? list.reduce(function (a, b) {
+    var ra = (ik().QRANK || {})[a.quality] || 0, rb = (ik().QRANK || {})[b.quality] || 0;
+    return rb > ra ? b : a;
+  }, list[0]) : null;
+
+  var head = el('div', 'pack-head');
+  head.innerHTML =
+    '<span class="cap">本次获得 <b>' + list.length + '</b> 件</span>' +
+    (top ? '<span class="cap" style="color:' + qcolOf(top.quality) + '">最高 ' + DL.esc(qnameOf(top.quality)) + '</span>' : '') +
+    '<span class="cap pack-hint">点图标看详情 · 点遮罩关闭</span>';
+  wrap.appendChild(head);
+
+  if (!list.length) {
+    wrap.appendChild(el('div', 'empty', '<div>这一次没有开出物品</div>'));
+  } else {
+    var grid = el('div', 'pack-grid');
+    list.forEach(function (it, i) { grid.appendChild(tile(it, i)); });
+    wrap.appendChild(grid);
+  }
+
+  var acts = opts.actions || [];
+  if (acts.length) {
+    var bar = el('div', 'pack-acts');
+    acts.forEach(function (a) {
+      var b = el('button', 'btn' + (a.kind === 'primary' ? ' primary' : ' ghost'), DL.esc(a.label));
+      b.addEventListener('click', function () { if (a.on) a.on(); });
+      bar.appendChild(b);
+    });
+    wrap.appendChild(bar);
+  }
+  return wrap;
+}
+
+/* 图标格子：点一下 → 该物品详情（不关结果弹窗，详情是压在它上面的一层）。
+   画布尺寸按物品种类取 —— 与仓库网格同一套比例（角色 78/技能 216×86/插件·包 60）。
+   技能是宽卡，所以那一格在网格里横跨两列（窄格会把技能图标压成一条弧）。 */
+var TILE_SZ = {
+  role: [76, 76], skill: [176, 70],
+  rolePlugin: [64, 64], skillPlugin: [64, 64], package: [64, 64], aiNode: [64, 64]
+};
+
+function tile(it, i) {
+  var q = it.quality || 'common';
+  var col = qcolOf(q);
+  var sz = TILE_SZ[it.kind] || [70, 70];
+  var wide = sz[0] > 120;
+  var b = el('button', 'pack-cell chamfer q-' + q + (wide ? ' wide' : ''));
+  b.style.cssText = '--qc:' + col + ';animation-delay:' + (i * 0.05).toFixed(2) + 's;';
+  b.title = it.name || '';
+  b.setAttribute('data-uid', it.uid || '');
+
+  var k = DL.uiScale ? DL.uiScale() : 1;
+  var cvs = document.createElement('canvas');
+  cvs.width = Math.round(sz[0] * k);
+  cvs.height = Math.round(sz[1] * k);
+  cvs.style.cssText = 'width:' + sz[0] + 'px;height:' + sz[1] + 'px;display:block;';
+  var desc = null;
+  try { desc = ik().describe(it); } catch (e) { desc = null; console.error('[pack] describe 失败', e); }
+  var paint = function (t) {
+    if (!desc) return;
+    try { ik().paint(cvs.getContext('2d'), cvs.width, cvs.height, desc, t); }
+    catch (e) {
+      if (!cvs.__iconWarned) {
+        cvs.__iconWarned = 1;
+        console.error('[pack] 物品图标绘制失败 glyph=' + (desc && desc.glyph) + ' name=' + (it && it.name), e);
+      }
+    }
+  };
+  paint(0);
+  addPaint(cvs, paint);
+  b.appendChild(cvs);
+
+  var nm = el('div', 'nm');
+  nm.textContent = it.name || '物品';
+  if (wide) nm.style.width = '176px';
+  b.appendChild(nm);
+  var qt = el('div', 'q');
+  qt.textContent = qnameOf(q) + (it.kind === 'package' ? ' · 包' : '');
+  qt.style.color = col;
+  b.appendChild(qt);
+
+  b.addEventListener('click', function () { openDetail(it); });
+  return b;
+}
+
+/* ---------------------------------------------------------------- 二层：详情 */
+function openDetail(it) {
+  var W = window.Warehouse;
+  var v = null;
+  if (W && W.detailView) {
+    try { v = W.detailView(it, { actions: false }); } catch (e) { console.error('[pack] 详情渲染失败', e); v = null; }
+  }
+  layer(LAYER_DETAIL, {
+    title: it.name || '物品详情',
+    sub: qnameOf(it.quality || 'common'),
+    width: 440,
+    onClose: function () { /* canvas 离开文档后 paint 循环会自己摘掉，这里无事可做 */ },
+    build: function (body) {
+      if (v && v.el) { body.appendChild(v.el); }
+      else {
+        body.appendChild(el('div', 'empty', '<div>' + DL.esc(it.name || '物品') + '</div>'
+          + '<div class="cap">这件物品没有更多细节</div>'));
+      }
+    }
+  });
+  if (v && v.icon) {
+    var cvs = v.icon;
+    var paint = function (t) { if (W && W.paintIconOn) W.paintIconOn(cvs, t); };
+    paint(0);
+    addPaint(cvs, paint);
+  }
+}
+
+/* -------------------------------------------------------------------- 对外 */
+function open(items, opts) {
+  opts = opts || {};
+  closeAll();
+  layer(LAYER_RESULT, {
+    title: opts.title || '开包结果',
+    sub: opts.sub || '',
+    width: opts.width || 660,
+    build: function (body) { body.appendChild(resultBody(items || [], opts)); }
+  });
+}
+
+/* 程序化关掉**我自己**开的那几层：从最上层往下（一次一层，与点遮罩同一语义）。
+   注意不要碰别人的模态（主界面里的仓库弹窗就在我们下面）。 */
+function closeAll() {
+  while (S.layers.length) {
+    var kind = S.layers[S.layers.length - 1];
+    var before = S.layers.length;
+    DL.closeModal(kind);                 /* 关不掉（DOM 已被换页清掉）也不能死循环 */
+    if (S.layers.length >= before) S.layers.pop();
+  }
+  S.paints.length = 0;
+}
+function isOpen() {
+  return !!document.querySelector('#modal-root [data-id="' + LAYER_RESULT + '"]')
+    || !!document.querySelector('#modal-root [data-id="' + LAYER_DETAIL + '"]');
+}
+
+window.PackModal = { open: open, closeAll: closeAll, isOpen: isOpen };
+return window.PackModal;
 })();

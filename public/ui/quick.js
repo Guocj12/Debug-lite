@@ -166,8 +166,10 @@ function start(seed) {
       return;
     }
     BattleEmbed.store.save(summaryOf(d));
-    /* 战绩/积分已经变了：主界面与配置摘要的缓存立即作废（任务 C 的一致性要求） */
-    DL.invalidate(['me', 'configs']);
+    /* 战绩/积分已经变了：主界面与配置摘要的缓存立即作废（任务 C 的一致性要求）。
+       warehouse 也必须在这里作废：quick/run 的 drops[] 是**服务端真落库**的包，
+       下一站（结算屏 → 主界面 → 仓库）读的必须是新数据，不能是开打前的旧 counts。 */
+    DL.invalidate(['warehouse', 'me', 'configs']);
     DL.Router.go('battle?replay=' + encodeURIComponent(d.replayId || d.battleId) + '&mode=quick', true);
   });
 }

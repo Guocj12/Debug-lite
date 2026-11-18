@@ -936,7 +936,24 @@ async function runArchiveDriven(opts, L, deps) {
       }
     }
   }
-  const v = loadout.validateLoadout(myLoadout, { warehouse: myWarehouse, tier: archive.progress.tier });
+  // 2026-11-18（脏数据自愈）：快照正文里的**悬空/未装配**插件引用（玩家在仓库里把插件从角色/技能上拆了，
+  //   快照是冻结副本不会跟着变）按仓库真值剔除后再生效。修前这里对快照原文做严格校验 ⇒ 同一套配置
+  //   `POST /quick/run` 能打（buildPanel 先 resolveItems 用仓库真值重建物品）、`POST /ranked/run` 却 409
+  //   `loadout_invalid`「出战快照不合法」+ 逐条"插件未装配" ⇒ 玩家卡在"能快速对战、打不了排位"。
+  //   剔除只影响校验/实例化输入（下游 buildPlayer 本身也会 resolveItems 到仓库真值），不改快照正文。
+  let loadoutForBattle = myLoadout;
+  if (myWarehouse) {
+    const healed = loadout.pruneDanglingPluginRefs(myLoadout, myWarehouse);
+    if (healed.removed.length > 0) {
+      log.warn('store', 'store.snapshot.missing',
+        `出战快照含 ${healed.removed.length} 处悬空插件引用（装配状态已变）→ 已按仓库真值剔除（自愈）`, {
+          playerId, reason: 'stale_plugin_ref', snapshotHash: active.snapshot.hash,
+          removed: healed.removed.slice(0, 5), count: healed.removed.length,
+        });
+      loadoutForBattle = healed.loadout;
+    }
+  }
+  const v = loadout.validateLoadout(loadoutForBattle, { warehouse: myWarehouse, tier: archive.progress.tier });
   if (!v.ok) return { status: 409, code: 'loadout_invalid', details: v.errors, message: '出战快照不合法' };
   // DL_DEBUG_BOTS=1：仅显式调试开关（默认关闭）——只补齐**调试 bot 档案**，绝不伪造对局
   const debug = inspectDebugBots(deps.env);
@@ -949,7 +966,8 @@ async function runArchiveDriven(opts, L, deps) {
     archive, playerId, seed,
     snapshotHash: active.snapshot.hash,
     configHash: active.snapshot.configHash,
-    loadout: myLoadout,
+    // 2026-11-18：用**自愈后**的正文开打（悬空插件引用已剔除；buildPlayer 本身也会 resolveItems，故战斗数值不变）
+    loadout: loadoutForBattle,
     warehouse: myWarehouse,
     warehouseDegraded,
     runBattle: deps.runBattle,

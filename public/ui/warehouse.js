@@ -188,12 +188,8 @@ function build(host, opts) {
       });
     });
   }
-  /* 布局尺寸到位后再补一次空槽位（弹窗/页面刚插入时高度要等一帧） */
-  requestAnimationFrame(function () { fillSlots(); });
-  if (window.ResizeObserver && !S.ro) {
-    S.ro = new ResizeObserver(function () { fillSlots(); });
-    S.ro.observe(S.els.scroll);
-  }
+  /* 网格高度只由物品数量决定（不再补空槽位），所以既不需要"等布局再补一次"，
+     也不需要 ResizeObserver 盯着容器尺寸了 —— 这两个钩子随 fillSlots() 一起去掉。 */
 }
 
 function renderTabs() {
@@ -213,16 +209,9 @@ function renderTabs() {
     });
     tabs.appendChild(b);
   });
-  /* 包分类里给一个"去开箱"：包是仓库里已有的东西，开箱是另一件事，
-     入口放在包这一页才不违反"同一功能只给一个入口"（去开箱全站只有这一处 + 空状态）。 */
-  if (S.tab === 'package') {
-    var sp = el('span', '');
-    sp.style.cssText = 'flex:1 1 auto;';
-    tabs.appendChild(sp);
-    var go = el('button', 'btn acid sm', '去开箱 →');
-    go.addEventListener('click', function () { goBox(); });
-    tabs.appendChild(go);
-  }
+  /* 需求（2026-11-18）：**仓库里不再有开箱入口**。
+     开箱只有主界面那一个入口（#/box）；仓库这一屏只说仓库里有什么。
+     这里原来挂着一个「去开箱 →」按钮（包分类右上角），已删除。 */
 }
 
 function renderGrid() {
@@ -232,14 +221,13 @@ function renderGrid() {
   var list = (S.data && S.data.buckets && S.data.buckets[S.tab]) || [];
   var tab = TABS.filter(function (t) { return t.key === S.tab; })[0];
   if (!list.length) {
-    /* 空状态：说清去哪拿，并把入口放在这句话旁边（开箱页是唯一入口，这里只跳转） */
+    /* 空状态：只说清这里现在是空的（需求 2026-11-18：仓库里不再有开箱入口，
+       所以这里也不挂「去开箱」按钮；开箱入口只在主界面）。 */
     var empty = el('div', 'empty');
     empty.style.cssText = 'height:280px;';
     empty.innerHTML = '<div>' + (S.tab === 'package' ? '还没有包' : '这个分类还没有东西') + '</div>';
-    var btn = el('button', 'btn acid', '去开箱');
-    btn.addEventListener('click', function () { goBox(); });
-    empty.appendChild(btn);
     pb.appendChild(empty);
+    S.els.cellsBox = null;
     return;
   }
   var grid = el('div', 'grid');
@@ -278,7 +266,6 @@ function renderGrid() {
     S.cells.push(rec);
   });
   S.els.cellsBox = grid;
-  fillSlots();
   /* 首帧立即画一次（之后交给 rAF） */
   S.cells.forEach(paintCell);
   /* 默认选第一件：进仓库就能读到词条，不必先点一下（也不写引导） */
@@ -297,32 +284,12 @@ function markSelected() {
   });
 }
 
-/* 空槽位：把网格补成整齐的格子墙——空的时候也看得出这是"仓库"，而不是"页面没做完"。
-   尺寸要等布局稳定才准（弹窗刚挂上去时 clientHeight 还是内容高度），所以用 ResizeObserver
-   兜住"晚到的正确高度"，而不是赌某一帧。 */
-function fillSlots() {
-  if (!S.els || !S.els.cellsBox) return;
-  var grid = S.els.cellsBox, pb = S.els.scroll;
-  var tab = null;
-  for (var i = 0; i < TABS.length; i++) if (TABS[i].key === S.tab) tab = TABS[i];
-  if (!tab) return;
-  var list = (S.data && S.data.buckets && S.data.buckets[S.tab]) || [];
-  var wrapW = pb.clientWidth || 640;
-  var wrapH = pb.clientHeight || 420;
-  var cols = Math.max(1, Math.floor((wrapW + 6) / (tab.w + 6)));
-  var rows = Math.max(3, Math.ceil((wrapH + 6) / (tab.h + 6)));
-  var need = Math.min(240, cols * rows) - list.length;
-  var have = grid.querySelectorAll('.slot-empty').length;
-  if (have === Math.max(0, need)) return;      /* 已经补够了，不重建（避免观察器自激） */
-  Array.prototype.slice.call(grid.querySelectorAll('.slot-empty')).forEach(function (n) {
-    if (n.parentNode) n.parentNode.removeChild(n);
-  });
-  for (var k = 0; k < need; k++) {
-    var ph = el('div', 'cell slot-empty');
-    ph.style.cssText = 'width:' + tab.w + 'px;height:' + tab.h + 'px;cursor:default;';
-    grid.appendChild(ph);
-  }
-}
+/* 需求（2026-11-18 第 4 条）：**仓库不再显示空格子**。
+   旧版这里有一个 fillSlots()，按容器尺寸把网格补成一整面格子墙（每个空格子是一块
+   「＋」占位）。用户实拍：整屏一片 ＋，把"仓库里到底有什么"淹掉了。
+   现在网格只渲染 buckets 里的真实物品 → 行数由物品数量自然决定；超出仍由外层
+   .scroll 滚动（见 build() 里的 scroll 容器）。这个函数整体删除，不留空实现：
+   继续留一个"能补格子"的钩子，下一个人还会把它接回去。 */
 
 function findItem(uid) {
   var b = (S.data && S.data.buckets) || {};
@@ -338,24 +305,19 @@ function select(uid) {
   renderDetail();
 }
 
-function renderDetail() {
-  var side = S.els.side;
-  S.els.detailIcon = null;
-  if (!S.sel) {
-    side.innerHTML = '<div class="cap">DETAIL</div>' +
-      '<div class="empty" style="flex:1 1 auto;justify-content:center;">' +
-      '<div style="letter-spacing:1px;">这一格是空的</div></div>';
-    return;
-  }
-  var it = findItem(S.sel);
-  if (!it) { S.sel = null; renderDetail(); return; }
+/* 详情渲染 = **一个可复用的视图**（右侧面板 与 开包结果弹窗的「点图标看详情」共用同一份）。
+   返回 { el, icon, desc }：
+     · el   —— 一整个详情块（图标行 + 词条/五维/插槽…）；
+     · icon —— 那张 84×84 的 canvas（.desc 挂在上面，调用方每帧自己 paint）；
+     · 不带动作区时（o.actions === false）不渲染「拆解 / 打开包」——弹窗里的详情只读。 */
+function detailView(it, o) {
+  o = o || {};
   var q = it.quality || 'common';
   var qcol = 'var(--q-' + q + ')';
-  var used = S.data.usage && S.data.usage[it.uid];
+  var used = S.data && S.data.usage && S.data.usage[it.uid];
 
-  side.innerHTML = '';
-  var head = el('div', 'cap', 'DETAIL');
-  side.appendChild(head);
+  var wrap = el('div', 'dview');
+  wrap.style.cssText = 'display:flex;flex-direction:column;gap:8px;min-height:0;flex:1 1 auto;';
 
   var row = el('div', '');
   row.style.cssText = 'display:flex;gap:10px;align-items:flex-start;margin-top:8px;';
@@ -375,7 +337,8 @@ function renderDetail() {
     icWrap.appendChild(dmk);
   }
   row.appendChild(icWrap);
-  S.els.detailIcon = ic;
+  /* 图标由调用方每帧画（仓库右侧面板走 tick 的 detailIcon；开包弹窗走 PackModal 的
+     绘制循环）—— 这里**不能**碰 S.els：warehouse 没挂载时（在开箱页看详情）S.els 是 null。 */
 
   var meta = el('div', '');
   meta.style.cssText = 'min-width:0;';
@@ -388,11 +351,11 @@ function renderDetail() {
       : (used ? '<div class="kv"><span>使用中</span><b style="color:var(--acid)">' + DL.esc((used.slotIds || []).join(', ')) + '</b></div>'
               : '<div class="kv"><span>状态</span><b>空闲</b></div>'));
   row.appendChild(meta);
-  side.appendChild(row);
+  wrap.appendChild(row);
 
   var bodyScroll = el('div', 'scroll');
   bodyScroll.style.cssText = 'flex:1 1 auto;min-height:0;margin-top:10px;display:flex;flex-direction:column;gap:8px;';
-  side.appendChild(bodyScroll);
+  wrap.appendChild(bodyScroll);
 
   /* 类型专属摘要：角色看五维，技能看出手参数，插件看词条 */
   if (it.stats) {
@@ -467,16 +430,19 @@ function renderDetail() {
       '<div class="t">' + DL.esc(Object.keys(ov).map(function (k) { return k + '=' + JSON.stringify(ov[k]); }).join('  ')) + '</div>'));
   }
 
-  /* 动作区：拆解危险 → 原地二次确认；包 → 直接开 */
+  /* 动作区：拆解危险 → 原地二次确认；包 → 直接开。
+     从开包结果弹窗看详情时（o.actions === false）**不渲染动作区**：那一层只说"这是什么东西"。 */
+  if (o.actions === false) return { el: wrap, icon: ic, desc: ic.desc };
+
   var foot = el('div', '');
   foot.style.cssText = 'display:flex;gap:8px;margin-top:10px;';
-  side.appendChild(foot);
+  wrap.appendChild(foot);
 
   if (it.kind === 'package') {
     var ob = el('button', 'btn primary', '打开包');
     ob.addEventListener('click', function () { openPackage(it); });
     foot.appendChild(ob);
-    return;
+    return { el: wrap, icon: ic, desc: ic.desc };
   }
   var db = el('button', 'btn danger', '拆解');
   var armed = false, timer = 0;
@@ -502,6 +468,39 @@ function renderDetail() {
   note.textContent = it.kind === 'aiNode' ? '节点不可拆解' : '';
   if (it.kind === 'aiNode') db.disabled = true;
   foot.appendChild(note);
+  return { el: wrap, icon: ic, desc: ic.desc };
+}
+
+/* 右侧详情面板 = 「DETAIL」小标题 + detailView() */
+function renderDetail() {
+  var side = S.els.side;
+  S.els.detailIcon = null;
+  if (!S.sel) {
+    side.innerHTML = '<div class="cap">DETAIL</div>' +
+      '<div class="empty" style="flex:1 1 auto;justify-content:center;">' +
+      '<div style="letter-spacing:1px;">这一格是空的</div></div>';
+    return;
+  }
+  var it = findItem(S.sel);
+  if (!it) { S.sel = null; renderDetail(); return; }
+  side.innerHTML = '';
+  side.appendChild(el('div', 'cap', 'DETAIL'));
+  var v = detailView(it);
+  side.appendChild(v.el);
+  S.els.detailIcon = v.icon;    /* tick() 每帧重画这一张（动态图标） */
+}
+
+/* 给别的模块用（开包结果弹窗）：返回 { el, icon, desc }，调用方自己 paint。 */
+function paintIconOn(canvas, t) {
+  if (!canvas || !canvas.desc) return;
+  try {
+    IK.paint(canvas.getContext('2d'), canvas.width, canvas.height, canvas.desc, t);
+  } catch (e) {
+    if (!canvas.__iconWarned) {
+      canvas.__iconWarned = 1;
+      console.error('[warehouse] 详情图标绘制失败 glyph=' + (canvas.desc && canvas.desc.glyph), e);
+    }
+  }
 }
 
 /* --------------------------------------------------------------- 请求 */
@@ -544,6 +543,31 @@ function dismantle(it, btn) {
     reload(true);
   });
 }
+/* 仓库里开包（需求 2026-11-18 第 5 条）：成功后**屏幕正中弹出结果弹窗**，
+   网格里是本次开出的每一件物品的图标（IconKit 动态图标），点图标看详情，
+   点遮罩一层一层关（详情 → 结果 → 关）。
+   弹窗本体在 box.js 的 PackModal（开箱页同一个），这里只负责把物品交给它；
+   万一 PackModal 没加载（脚本顺序变了），退回原来的 toast，功能不静默消失。 */
+function showPackResult(items) {
+  var PM = window.PackModal;
+  if (!PM || !PM.open) {
+    var n0 = items.length;
+    DL.toast(n0 ? ('开出 ' + n0 + ' 件物品') : '包已打开', 'ok');
+    return;
+  }
+  PM.open(items, {
+    title: '开包结果',
+    actions: [
+      { label: '再开一个', kind: 'primary', on: function () {
+          PM.closeAll();
+          var list = (S.data && S.data.buckets && S.data.buckets[S.tab]) || [];
+          if (list.length) openPackage(list[0]);
+          else DL.toast('仓库里没有更多包了', 'warn');
+        } },
+      { label: '关闭', on: function () { PM.closeAll(); } }
+    ]
+  });
+}
 function openPackage(it) {
   if (S.wait) return;
   S.wait = true;
@@ -555,18 +579,13 @@ function openPackage(it) {
       return;
     }
     var got = (r.data && (r.data.items || r.data.granted || r.data.results)) || [];
-    var n = Array.isArray(got) ? got.length : 0;
-    DL.toast(n ? ('开出 ' + n + ' 件物品') : '包已打开', 'ok');
+    var items = Array.isArray(got) ? got : [];
     S.sel = null;
+    /* 开包改的是仓库内容（包少一批、物品多一批）→ warehouse 缓存必须作废 */
     DL.invalidate(['warehouse', 'me', 'configs']);
     if (S.opts && S.opts.onChanged) S.opts.onChanged();
-    reload(true);
+    reload(true).then(function () { showPackResult(items); });
   });
-}
-/* 空状态里的唯一入口：开箱页（#/box）。开箱本身是独立一屏，仓库不重复实现一遍。 */
-function goBox() {
-  DL.closeModal();
-  DL.Router.go('box');
 }
 
 /* --------------------------------------------------------------- 入口 */
@@ -578,16 +597,25 @@ function mount(host, opts) {
   S.tab = S.tab || 'role';
   build(host, S.opts);
   if (S.data) { renderTabs(); renderGrid(); renderDetail(); }
-  reload(false);
+  /* 进来一律强制拉一次（需求 2026-11-18 #2 的第二道网）：
+     缓存失效是主修法（见 settle.js / quick.js / box.js / 本文件里的 invalidate），
+     但"仓库内容的写入口"分散在别处（锦标赛掉落、开包、掉落发放…），
+     只要有一处漏了 invalidate，仓库就会显示旧包数。所以这里每次进入都取真源 ——
+     一次 GET，代价可忽略，换来的是"进了仓库就一定是最新"。 */
+  reload(true);
 }
 function unmount() {
   if (S.raf) { cancelAnimationFrame(S.raf); S.raf = 0; }
-  if (S.ro) { S.ro.disconnect(); S.ro = null; }
   S.els = null;
   S.cells = [];
   S.last = 0;
 }
 
-window.Warehouse = { mount: mount, unmount: unmount, reload: reload };
+/* 对外：mount / unmount / reload + 两件给"开包结果弹窗"复用的东西
+   （detailView = 仓库这套详情渲染；paintIconOn = 那一张 84×84 图标的逐帧绘制）。 */
+window.Warehouse = {
+  mount: mount, unmount: unmount, reload: reload,
+  detailView: detailView, paintIconOn: paintIconOn
+};
 return window.Warehouse;
 })();

@@ -148,6 +148,43 @@ function warehouseResolves(loadout, warehouse) {
 }
 
 
+// 2026-11-18（脏数据自愈）：剔除**悬空/未装配**的插件引用（纯函数；不改入参，返回新 loadout + 逐条清单）。
+//   背景（实测复现）：装配状态是服务端事实（仓库里的 `slots[].pluginUid` + 插件的 `equipped`），而快照正文是
+//   冻结副本。玩家在仓库里把某件角色/技能上的插件**拆下来**之后，出战快照里仍留着 `slots[].pluginUid`：
+//     · `POST /quick/run` 走 `battle.buildPlayer` → `loadout.buildPanel`，先 `resolveItems` 用仓库真值重建物品
+//       （仓库那份的槽位已空）⇒ 同样一套配置**能打**；
+//     · `POST /ranked/run` 对**快照原文**做严格校验 ⇒ `409 loadout_invalid`「出战快照不合法」+ 逐条"插件未装配"。
+//   于是玩家卡在"能快速对战、打不了排位"。口径：这类引用**不可能是合法状态**（服务端自己的实时事实否认它），
+//   故在读快照做校验/实例化前按仓库真值剔除，由调用方记 warn（可诊断、不静默）。
+//   只削引用、不动物品与槽位结构（槽位保留为 pluginUid:null，与"空槽"同形）。
+function pruneDanglingPluginRefs(loadout, warehouse) {
+  const removed = [];
+  if (!loadout || typeof loadout !== 'object' || Array.isArray(loadout) || !warehouse) return { loadout, removed };
+  const prune = (item, where) => {
+    if (!item || typeof item !== 'object' || !Array.isArray(item.slots)) return item;
+    let changed = false;
+    const wantKind = item.kind === 'role' ? 'rolePlugin' : 'skillPlugin';
+    const slots = item.slots.map((s, j) => {
+      const uid = s && typeof s.pluginUid === 'string' ? s.pluginUid : '';
+      if (uid === '') return s;
+      const p = findItem(warehouse, uid);
+      let reason = null;
+      if (!p) reason = 'plugin_missing';
+      else if (p.equipped !== true) reason = 'plugin_not_equipped';
+      else if (p.kind !== wantKind) reason = 'plugin_kind_mismatch';
+      if (reason === null) return s;
+      removed.push({ where: `${where}.slots[${j}]`, uid, reason });
+      changed = true;
+      return Object.assign({}, s, { pluginUid: null });
+    });
+    return changed ? Object.assign({}, item, { slots }) : item;
+  };
+  const out = Object.assign({}, loadout);
+  out.role = prune(loadout.role, 'role');
+  if (Array.isArray(loadout.skills)) out.skills = loadout.skills.map((sk, i) => prune(sk, `skills[${i}]`));
+  return { loadout: out, removed };
+}
+
 // 校验（I-12a/b/d/e + T-PB-9）：{ok, errors:[{where, code, message}]}
 // opts.items：items.js 实例注入缝（缺省 = 模块单例）——段位门控开关由该实例承载
 //   （unlock.json `gating.enabled`，用户决策 2026-09-16 默认关闭；测试可传 items.withGating(true) 复核旧行为）。
@@ -321,6 +358,8 @@ module.exports = {
   resolveItems, referencedUidsOf,
   // D-165 修复新增：仓库覆盖判据（与 resolveItems 同谓词；回放/对局加载镜像时用）
   warehouseResolves,
+  // 2026-11-18：快照/配置里的悬空插件引用（装配状态已变）→ 剔除后返回（ranked/quick 读快照时自愈）
+  pruneDanglingPluginRefs,
   // 缺省门控取值（= unlock.json gating.enabled，经 items 单例透传；门禁/文档可读）
   gatingEnabled: items.gatingEnabled,
   withGating,

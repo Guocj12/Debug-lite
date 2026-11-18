@@ -335,6 +335,89 @@ function createAccount(options) {
     return (validationErrors || []).filter((d) => !tolerated.has(`${d.path}|${d.message}`));
   }
 
+  /* ---------- 2026-11-18：卸下角色/技能 → 其插槽上的插件一并解除装配 ---------- */
+
+  // 一份 loadout 里"能挂插件"的物品 uid（角色 + 3 技能）。用于比对"这次保存把哪些宿主卸下了"。
+  function hostUidsOf(loadout) {
+    const out = [];
+    const ld = loadout && typeof loadout === 'object' ? loadout : null;
+    if (!ld) return out;
+    const add = (uid) => {
+      if (typeof uid === 'string' && uid !== '' && !out.includes(uid)) out.push(uid);
+    };
+    add(ld.role && ld.role.uid);
+    for (const sk of Array.isArray(ld.skills) ? ld.skills : []) add(sk && sk.uid);
+    return out;
+  }
+
+  // 用户 2026-11-18：「卸下技能或角色时，其上的插件也应一同取消装配状态」。
+  //   修前：`PUT /me/configs/:slotId`（换/清 loadout）与 `DELETE /me/configs/:slotId` 只改配置正文 ——
+  //     仓库里那件角色/技能物品的 `slots[].pluginUid` 与插件物品的 `equipped=true` **原样保留**。
+  //     后果是插件在仓库里永久"使用中"：既装不到别处（`core/items.assemble` → 409 `plugin_equipped`），
+  //     也不再被任何 loadout 引用（`warehouseUsage` 里查不到它属于哪份配置）⇒ 玩家无从拆、无从装。
+  //   修后：宿主离开配置时，把它槽上的插件按**既有** `warehouse.disassemble` 增量记录逐个拆下
+  //     （journal 可重演，不新增记录类型；日志/事件沿用 store.write + store.error）。
+  //   两道护栏：① 宿主仍被别的配置引用（历史数据可能跨配置共享）→ 不拆；
+  //            ② 插件仍被别的 loadout 引用 → 不拆（避免把别处的装配状态一起清掉）。
+  async function releasePluginsOfRemovedHosts(playerId, hostUids, op) {
+    const out = { released: [], skipped: [] };
+    const hosts = Array.isArray(hostUids) ? hostUids.filter((u) => typeof u === 'string' && u !== '') : [];
+    if (hosts.length === 0) return out;
+    try {
+      const archive = await requireArchive(playerId);
+      const usage = archiveMod.warehouseUsage(archive);
+      const slotIdsOf = (uid) => (usage[uid] && Array.isArray(usage[uid].slotIds) ? usage[uid].slotIds : []);
+      const view = await store.getWarehouse(playerId);
+      for (const hostUid of hosts) {
+        const stillUsed = slotIdsOf(hostUid);
+        if (stillUsed.length > 0) {
+          out.skipped.push({ targetUid: hostUid, reason: 'host_still_referenced', slotIds: stillUsed });
+          continue;
+        }
+        const found = archiveMod.findWarehouseItem(view.warehouse, hostUid);
+        const slots = found && found.item && Array.isArray(found.item.slots) ? found.item.slots : [];
+        for (let i = 0; i < slots.length; i += 1) {
+          const slot = slots[i];
+          const pluginUid = slot && typeof slot.pluginUid === 'string' && slot.pluginUid !== '' ? slot.pluginUid : null;
+          if (pluginUid === null) continue;
+          const pluginUsed = slotIdsOf(pluginUid);
+          if (pluginUsed.length > 0) {
+            out.skipped.push({ targetUid: hostUid, slotIndex: i, pluginUid, reason: 'plugin_still_referenced', slotIds: pluginUsed });
+            continue;
+          }
+          try {
+            await store.applyWarehouseChange({ playerId, op: 'disassemble', targetUid: hostUid, slotIndex: i });
+            out.released.push({ targetUid: hostUid, slotIndex: i, pluginUid });
+          } catch (err) {
+            // 单槽失败不阻断保存（配置已落盘）：留 warn，插件保持原状（不会产生新的坏状态）
+            log.warn('store', 'store.error',
+              `级联解除插件失败（${op}）：${hostUid}[${i}] ← ${pluginUid}：${err && err.message ? err.message : err}`, {
+                op: 'releasePlugins', playerId, targetUid: hostUid, slotIndex: i, pluginUid,
+                code: (err && err.code) || null,
+              });
+          }
+        }
+      }
+      if (out.released.length > 0) {
+        log.debug('store', 'store.write',
+          `account.releasePlugins：卸下角色/技能 ${hosts.length} 件 → 级联解除装配 ${out.released.length} 个插件`, {
+            op: 'releasePlugins', playerId, cause: op, released: out.released, skipped: out.skipped,
+          });
+      }
+    } catch (err) {
+      log.warn('store', 'store.error', `级联解除插件整体失败（${op}）：${err && err.message ? err.message : err}`, {
+        op: 'releasePlugins', playerId, reason: 'release_failed', code: (err && err.code) || null,
+      });
+    }
+    return out;
+  }
+
+  // 这次保存把哪些宿主（角色/技能）从配置里卸下了（按 uid 差集；只比"能挂插件的物品"）
+  function removedHostsOf(oldLoadout, newLoadout) {
+    const after = new Set(hostUidsOf(newLoadout));
+    return hostUidsOf(oldLoadout).filter((uid) => !after.has(uid));
+  }
+
   /* ---------- 注册事务（§5.3：注册即默认配置 + 必有出战） ---------- */
 
   // 冻结默认快照 → journal `account.created`（含 starter 仓库 + 三个槽）→ apply 档案。auth.register 调用本方法。
@@ -558,9 +641,12 @@ function createAccount(options) {
         warehouseVerified,
         warehouse: o.warehouse, // 缺口 1：随快照冻结本配置引用到的插件项（重启/淘汰后不再依赖进程内镜像）
       });
+      // 2026-11-18：这次保存卸下的角色/技能 → 它们槽上的插件一并解除装配（配置落盘成功后才动仓库）
+      const cascade = await releasePluginsOfRemovedHosts(o.playerId, removedHostsOf(slot.loadout, resolvedLoadout), 'saveConfig');
       logWrite('saveConfig', {
         playerId: o.playerId, slotId: slot.slotId,
         snapshotHash: res.snapshot ? res.snapshot.hash : null, incomplete: missing.length > 0,
+        releasedPlugins: cascade.released.length,
       });
       return ok({
         slotId: res.slot.slotId,
@@ -573,6 +659,8 @@ function createAccount(options) {
         complete: missing.length === 0,
         missing,
         unverifiedLoadout: !!res.archive.flags.unverifiedLoadout,
+        // 级联解除装配的插件（仓库侧已恢复空闲；前端可据此提示"随角色一并拆下 N 个插件"）
+        releasedPlugins: cascade.released,
       });
     } catch (err) {
       return toFailure(err, log, 'saveConfig');
@@ -610,14 +698,19 @@ function createAccount(options) {
     const o = input || {};
     try {
       // 先校验 playerId 与档案存在；默认槽/出战槽/不存在由 store 的写队列内判定
-      await requireArchive(o.playerId);
+      const archive = await requireArchive(o.playerId);
+      const removedSlot = archiveMod.findSlot(archive, o.slotId);
+      const hostUids = removedSlot ? hostUidsOf(removedSlot.loadout) : [];
       const res = await store.deleteConfigSlot({ playerId: o.playerId, slotId: o.slotId });
-      logWrite('deleteSlot', { playerId: o.playerId, slotId: o.slotId });
+      // 2026-11-18：删槽 = 整份配置卸下 → 槽里角色/技能上的插件同样一并解除装配
+      const cascade = await releasePluginsOfRemovedHosts(o.playerId, hostUids, 'deleteSlot');
+      logWrite('deleteSlot', { playerId: o.playerId, slotId: o.slotId, releasedPlugins: cascade.released.length });
       return ok({
         deleted: o.slotId,
         slots: res.archive.configs.slots.map(slotBrief),
         activeSlotId: res.archive.configs.activeSlotId,
         activeSnapshotHash: res.archive.configs.activeSnapshotHash,
+        releasedPlugins: cascade.released,
       });
     } catch (err) {
       return toFailure(err, log, 'deleteSlot');

@@ -115,7 +115,8 @@ function mount(host) {
       '</div></div>';
     host.appendChild(page0);
     page0.querySelector('[data-hub]').addEventListener('click', function () {
-      DL.invalidate(['me', 'configs']);
+      /* 本场（如果有）可能发过掉落到仓库 → warehouse 缓存一起作废 */
+      DL.invalidate(['warehouse', 'me', 'configs']);
       DL.Router.go('hub');
     });
     return;
@@ -221,8 +222,11 @@ function mount(host) {
   var backRound = page.querySelector('[data-back-round]');
   if (backRound) backRound.addEventListener('click', function () { DL.Router.go('tournament'); });
   page.querySelector('[data-hub]').addEventListener('click', function () {
-    /* 任务 C：回主界面一律刷新主界面数据（段位/积分/战绩都已变） */
-    DL.invalidate(['me', 'configs']);
+    /* 任务 C：回主界面一律刷新主界面数据（段位/积分/战绩都已变）。
+       ⚠ 本场掉落是**服务端真写进仓库**的（quick/run 的 drops[]），所以 warehouse
+       必须一起作废 —— 旧版只 invalidate(['me','configs'])，导致"拿了包但进仓库看不到"
+       （仓库面板读的是 memo 里的旧 counts）。 */
+    DL.invalidate(['warehouse', 'me', 'configs']);
     DL.Router.go('hub');
   });
 
