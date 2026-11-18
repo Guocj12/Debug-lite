@@ -16,7 +16,9 @@ const TIERS = Object.freeze(['common', 'rare', 'epic', 'legendary', 'mythic']);
 const DEFAULT_MAX_SLOTS = 3;
 const DEFAULT_RECENT_LIMIT = 100;
 const PLAYER_ID_RE = /^pl_[0-9a-f]{16}$/;
-const PUBLIC_ID_RE = /^u_[0-9a-f]{8}$/;
+/* 对外展示 id：`player` + 6 位数字（用户 2026-11-18 口径：新账号默认 id 一律 player+随机数字）。
+   旧格式 u_xxxxxxxx 仍判为合法，历史档案/导入数据不至于在加载时被判非法。 */
+const PUBLIC_ID_RE = /^(?:player\d{6}|u_[0-9a-f]{8})$/;
 const USERNAME_RE = /^[A-Za-z0-9_-]{3,24}$/;
 
 // ---------- D-159：服务端权威仓库（五桶，D-176 增 `package`）与 D-161：AI 库 ----------
@@ -254,7 +256,8 @@ function newPlayerId() {
 }
 
 function newPublicId() {
-  return `u_${randomHex(4)}`; // 8 hex，对外展示（§4.5）
+  // 用户 2026-11-18：新账号默认 id = `player` + 6 位随机数字（对外展示）
+  return `player${String(Math.floor(Math.random() * 1e6)).padStart(6, '0')}`;
 }
 
 // 分片目录：playerId 的**前 2 个 hex 字符**（§5.1）。
