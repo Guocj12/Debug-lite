@@ -21,3 +21,10 @@ assets-inbox/*
 tools/layout/exports/
 
 public/_archive/
+
+# AI 试验环境（2026-11-19）：本地模型 key 与账号清单绝不入库
+.env
+.env.*
+!.env.example
+tools/ai-player/.env
+runtime/ailab/

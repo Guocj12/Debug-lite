@@ -221,6 +221,25 @@
    注意选择器要用 .blk.blk-nope：.blk.blk-locked 的 box-shadow 权重相同，
    靠"后面写的赢"把红框盖上去，否则抖动只有位移看不到红。 */
 .blk.blk-nope { animation:ainope .72s linear 1; }
+
+/* ------------------------------------------- 错误块（2026-11-19） */
+/* 用户实测：AI 编造了不存在的节点「强制释放」，编辑器把它当正常积木块渲染、还标"校验通过"。
+   现在这类块显式画成红色，块上直接写原因（未知动作/未知节点/缺少固定入口…），且参与校验。 */
+.blk.blk-err {
+  box-shadow:inset 0 0 0 1px rgba(255,72,72,.65);
+  background:rgba(255,72,72,.07);
+}
+.blk.blk-err > .blk-h { cursor:default; background:rgba(255,72,72,.10); }
+.blk.blk-err > .blk-h:active { cursor:default; }
+.blk.blk-err > .blk-h::before,
+.blk.blk-err > .blk-h::after { background:rgba(255,72,72,.5); }
+.blk.blk-err .blk-t { color:#ff6b6b; }
+.blk-err-msg {
+  display:block; margin:2px 0 4px 0; padding:2px 6px;
+  color:#ff9b9b; background:rgba(255,72,72,.10);
+  border-left:2px solid #ff4848; font-size:11px; line-height:16px;
+}
+.blk-err-code { color:var(--dim); font-size:10px; margin-left:6px; }
 @keyframes ainope {
   0%, 100% { transform:translateX(0); }
   13% { transform:translateX(-3px); box-shadow:0 0 0 2px var(--red), 0 0 12px rgba(255,59,84,.55); }

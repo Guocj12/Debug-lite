@@ -215,6 +215,30 @@ function blockEl(node) {
   if (!d) return el('div', 'blk', '?');
   if (isCond(node)) return reporterEl(node);
 
+  /* 错误块（2026-11-19）：程序里有编造的节点/动作或缺根循环时，画成红色并写明原因。
+     它不是可编辑积木：没有参数、没有 ✕（未知动作/未知节点这类块允许删——删掉就是修好它）；
+     「缺少固定入口」那块不允许删（删了仍然通不过服务端校验，只会让人以为修好了）。 */
+  if (node.t === 'err') {
+    var code = (node.p && node.p.code) || 'unknown';
+    var lockedErr = code === 'missing_root_loop';
+    var ew = el('div', 'blk blk-err' + (lockedErr ? ' blk-locked' : ''));
+    ew.setAttribute('data-uid', node.id);
+    if (lockedErr) ew.setAttribute('data-locked', '1');
+    var eh = el('div', 'blk-h');
+    if (!lockedErr) eh.setAttribute('data-grip', '1');
+    eh.appendChild(el('span', 'blk-t', '⚠ 错误'));
+    eh.appendChild(el('span', 'blk-err-code', code));
+    if (!lockedErr) {
+      var ex = el('button', 'blk-x', '✕');
+      ex.title = '删除这个错误块（= 删掉程序里那段非法内容）';
+      ex.setAttribute('data-del', node.id);
+      eh.appendChild(ex);
+    }
+    ew.appendChild(eh);
+    ew.appendChild(el('div', 'blk-err-msg', (node.p && node.p.text) || '未知节点'));
+    return ew;
+  }
+
   /* 需求 2：最外层「循环（无限循环）」= 锁定根 —— 不能删、不能拖、不能改类型 */
   var locked = !!S.lockedUid && node.id === S.lockedUid;
 

@@ -473,6 +473,16 @@ async function createRuntime(logger, options) {
       store: rt.store, logger, now: opts.now, env, config: opts.ratingConfig, runBattle: opts.runBattle,
       loadWarehouse: (playerId) => rt.loadWarehouse(playerId),
     });
+    // 2026-11-19：AI 试验环境（用户口径"LLM 当玩家跑平衡数据"）。**数据隔离**：
+    //   只写 runtime/ailab/state.json；不写战绩/积分/掉落；战斗走同一个 core/engine.js。
+    //   装配在 store 之后（Bearer 鉴权复用正式账号体系），失败只记 warn，不影响服务启动。
+    try {
+      rt.aiLab = require('./ailab/index.js').createAiLab({ logger, now: opts.now, dir: opts.aiLabDir });
+    } catch (err) {
+      logger.warn('api', 'api.reject', `ai-lab 装配失败（其它端点不受影响）：${err && err.message ? err.message : err}`, {
+        op: 'aiLab.create', code: (err && err.code) || null,
+      });
+    }
     rt.admin = adminMod.createAdmin({
       store: rt.store, logger, now: opts.now, env,
       adminUsers: rt.adminUsers,
@@ -1800,6 +1810,74 @@ function createHandler(logger, extraRoutes, runtime) {
           },
         }, ctx);
       }
+    }
+
+    // ===== AI 试验环境（ailab，2026-11-19）=====
+    // 全部 Bearer 鉴权；数据隔离（只写 runtime/ailab/state.json，不写战绩/积分/掉落）；
+    // 战斗走同一个 core/engine.js（不 fork），帧不落盘（seed+loadout+程序 重放）。
+    if (urlPath === '/api/v1/ai-lab' || urlPath.startsWith('/api/v1/ai-lab/')) {
+      const lab = rt.aiLab;
+      if (!lab) return failStatus(503, 'ailab_unavailable', 'AI 试验环境未装配（需要启用档案存储）');
+      const rest = urlPath.slice('/api/v1/ai-lab'.length).replace(/^\/+/, '');
+      const seg = rest.split('/').filter((x) => x !== '');
+      const gate = (fn) => runEntry({ auth: true, handler: async (c) => respond(await fn(c)) }, ctx);
+      if (req.method === 'GET' && seg.length === 1) {
+        const op = seg[0];
+        if (op === 'manifest') return gate(async () => lab.manifest());
+        if (op === 'catalog') return gate(async () => lab.catalog());
+        if (op === 'me') return gate(async (c) => lab.me(c.player));
+        if (op === 'pool') return gate(async (c) => lab.pool(c.player));
+        if (op === 'plugins') return gate(async (c) => lab.listPlugins(c.player));
+      }
+      if (req.method === 'PUT' && seg.length === 1) {
+        if (seg[0] === 'loadout') {
+          return gate(async (c) => {
+            const body = bodyOf(c);
+            if (body === null) return failStatus(400, 'bad_json', '请求体不是合法 JSON');
+            // 意图模式开关：?auto=1 或 body.autoPlace=true（严格模式不带时行为不变）
+            return lab.putLoadout(c.player, body, c.query);
+          });
+        }
+        // B：只写 AI 程序（与 loadout 完全解耦；等价于 /ai）
+        if (seg[0] === 'program' || seg[0] === 'ai') {
+          return gate(async (c) => {
+            const body = bodyOf(c);
+            if (body === null) return failStatus(400, 'bad_json', '请求体不是合法 JSON');
+            return seg[0] === 'program' ? lab.putProgram(c.player, body) : lab.putAi(c.player, body);
+          });
+        }
+      }
+      if (req.method === 'POST' && seg.length === 1) {
+        const op = seg[0];
+        if (op === 'validate' || op === 'round' || op === 'counterfactual' || op === 'seed' || op === 'spar') {
+          return gate(async (c) => {
+            const body = bodyOf(c);
+            if (body === null) return failStatus(400, 'bad_json', '请求体不是合法 JSON');
+            if (op === 'validate') return lab.validate(c.player, body);
+            if (op === 'round') return lab.round(c.player, body);
+            if (op === 'spar') return lab.spar(c.player, body);
+            if (op === 'counterfactual') return lab.counterfactual(c.player, body);
+            return lab.seed(c.player, body);
+          });
+        }
+      }
+      // C：配装预演（只校验不落库；永远 200 + data.ok）
+      if (req.method === 'POST' && seg.length === 2 && seg[0] === 'loadout' && seg[1] === 'preview') {
+        return gate(async (c) => {
+          const body = bodyOf(c);
+          if (body === null) return failStatus(400, 'bad_json', '请求体不是合法 JSON');
+          return lab.previewLoadout(c.player, body, c.query);
+        });
+      }
+      if (req.method === 'GET' && seg.length === 2 && seg[0] === 'round') {
+        return gate(async () => lab.getRound(decodeURIComponent(seg[1])));
+      }
+      if (req.method === 'GET' && seg.length === 3 && seg[0] === 'match') {
+        const matchId = decodeURIComponent(seg[1]);
+        if (seg[2] === 'events') return gate(async () => lab.matchEvents(matchId));
+        if (seg[2] === 'frames') return gate(async () => lab.matchFrames(matchId));
+      }
+      return failStatus(404, 'unknown_endpoint', `未知端点 ${req.method} ${urlPath}`);
     }
 
     // 静态路由（P7-4 优先于遗留：同名端点以 P7-4 语义为准）

@@ -97,6 +97,53 @@ const ACTION_SPEC = AI_LANG.actions || { fixed: [], parametric: [] };
 const ACTION_FIXED = new Set(ACTION_SPEC.fixed || []);
 const ACTION_PREFIXES = ACTION_SPEC.parametric || ACTION_SPEC.params || []; // 兼容并行任务对 actions 键的命名
 
+/* 2026-11-19（用户实测缺陷：模型编造「强制释放」动作/节点，居然"校验通过"并被导入正式档案）
+ *
+ * 口径调整（**分层**，不给正式端点添新拒绝）：
+ *   · 默认 `validate(program, tier)` 行为**逐字节不变** —— unknown_action 仍是 warning（D-80 / 手册 §14）；
+ *   · 试验环境与导入路径用 `validate(program, tier, { strict: true })`：unknown_action 升级为 **error**，
+ *     并附带**完整合法动作表**；另外拦三类"编造物"：未知节点 type（本来是 error）、未知字段名、
+ *     非法字面量（value 只能是 number/boolean/string/null）。
+ *   为什么分层而不是直接改默认：正式端点（/ai/validate、/battle、ranked 回放）的既存程序里可能留有
+ *   历史动作名，直接收紧会让老存档突然打不了；而 lab/import 是"新写进来的东西"，必须当场合规。
+ */
+const SKILL_SLOT_KEYS = ['skill1', 'skill2', 'skill3'];
+// 完整合法动作表（错误消息/编辑器/提示词共用同一份；来源 server/data/ai-nodes.json）
+const ACTION_LEGAL = Object.freeze(
+  (ACTION_SPEC.fixed || []).concat(SKILL_SLOT_KEYS.map((s) => `skill:${s}`)),
+);
+// 动作名合法性：固定名，或前缀式（当前只有 skill:）+ skill1..3（与 server/ailab/index.js 的 ACTION_RE 同口径）
+const ACTION_PARAM_RE = /^skill:(skill[1-3])$/;
+function isLegalActionName(name) {
+  if (typeof name !== 'string' || name === '') return false;
+  if (ACTION_FIXED.has(name)) return true;
+  if (ACTION_PREFIXES.length > 0) {
+    for (const p of ACTION_PREFIXES) {
+      if (typeof p === 'string' && p !== '' && name.startsWith(p) && ACTION_PARAM_RE.test(name)) return true;
+    }
+  }
+  return false;
+}
+// 每种节点允许出现的字段（strict 模式的"未知字段"拦截；与 FIELD_CHECKS / childList / exprChildren 同源）
+const NODE_ALLOWED_KEYS = {
+  seq: ['statements'],
+  literal: ['value'],
+  get: ['path'],
+  var: ['name', 'value'],
+  set: ['name', 'value'],
+  getVar: ['name'],
+  arith: ['op', 'left', 'right'],
+  cmp: ['op', 'left', 'right'],
+  logic: ['op', 'left', 'right'],
+  random: ['prob', 'then', 'else'],
+  if: ['cond', 'then', 'else'],
+  loop: ['kind', 'body', 'times', 'cond'],
+  break: [],
+  function: ['name', 'body'],
+  call: ['name'],
+  action: ['name'],
+};
+
 // 快照读路径白名单（B26，D-107 投影；字段清单权威来源 = server/runner.js projectSnapshot 的投影注释）：
 //   tick
 //   self|enemy.<f>                  f ∈ {hp,maxHp,mp,maxMp,sp,maxSp,atk,def,x,facing,baseHp}
@@ -300,6 +347,76 @@ function makeAst(logger, unlockApi) {
       warnings.push({ path, code: 'unknown_action', name: n.name, message: `动作名 ${n.name} 不在引擎词汇表（运行期归一化为 wait，见 D-80）` });
     });
     return warnings;
+  }
+
+  /* ---- strict：根循环固定（2026-11-19 用户实测：ailab2 的程序把最外层「无限循环」整段删掉，
+   *   照样通过校验并被导入）。编辑器一直靠 lockedRootUid 保证这件事，服务端此前**不强制** ——
+   *   模型直接写 AST（body 是普通 seq）就能绕过。strict 口径补上：
+   *   · body 必须是 seq；
+   *   · 首条语句必须是「无限循环」loop{kind:'while', cond:{type:'literal', value:true}}；
+   *   · 该循环的 body 必须是非空 seq。
+   */
+  function checkRootLoop(program) {
+    const errors = [];
+    const body = program && program.body;
+    if (!body || body.type !== 'seq') {
+      errors.push({
+        path: 'body', code: 'missing_root_loop',
+        message: '程序根必须是无限循环（loop while true），不能被删除：body 必须是 seq，且首条语句必须是该循环。',
+      });
+      return errors;
+    }
+    const stmts = Array.isArray(body.statements) ? body.statements : [];
+    const first = stmts[0];
+    const isForever = !!first && first.type === 'loop' && first.kind === 'while'
+      && first.cond && first.cond.type === 'literal' && first.cond.value === true;
+    if (!isForever) {
+      errors.push({
+        path: 'body.s[0]', code: 'missing_root_loop',
+        message: `程序根必须是无限循环（loop while true），不能被删除、不能被替换：body.s[0] 必须是 `
+          + `{type:"loop", kind:"while", cond:{type:"literal", value:true}, body:{type:"seq", …}}（当前 ${first ? JSON.stringify(first.type) : '缺失'}）。`,
+      });
+      return errors;
+    }
+    const lb = first.body;
+    if (!lb || lb.type !== 'seq' || !Array.isArray(lb.statements) || lb.statements.length === 0) {
+      errors.push({
+        path: 'body.s[0].body', code: 'empty_root_loop',
+        message: '根循环的循环体必须是非空 seq（while(true){} 会空转到步数上限）。',
+      });
+    }
+    return errors;
+  }
+
+  /* ---- strict 附加扫描（只在 {strict:true} 时跑；默认路径零行为变化） ----
+   * 拦的是"编造物"：未知字段名、非法字面量。未知节点 type 已由 visit() 报 unknown_node（error）。
+   * 只对**结构合法**的程序跑（结构坏的程序已有更权威的错误，不必刷屏）。
+   */
+  function strictScan(program) {
+    const errors = [];
+    if (!program || !program.body) return errors;
+    walkNodes(program.body, (n, path) => {
+      const type = n.type;
+      const allowed = NODE_ALLOWED_KEYS[type] || [];
+      for (const k of Object.keys(n)) {
+        if (k === 'type') continue;
+        if (allowed.includes(k)) continue;
+        if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue; // visit 已报 forbidden_key
+        errors.push({
+          path: `${path}.${k}`, code: 'unknown_field',
+          message: `节点 ${type} 不允许字段 ${k}（${path}）：合法字段 = type${allowed.length ? ` / ${allowed.join(' / ')}` : '（无其它字段）'}。不允许发明字段。`,
+        });
+      }
+      if (type === 'literal') {
+        const v = n.value;
+        if (!(v === null || typeof v === 'number' || typeof v === 'boolean' || typeof v === 'string')) {
+          errors.push({ path: `${path}.value`, code: 'bad_literal', message: `literal.value 只能是 number/boolean/string/null（当前 ${Array.isArray(v) ? 'array' : typeof v}）` });
+        } else if (typeof v === 'number' && !Number.isFinite(v)) {
+          errors.push({ path: `${path}.value`, code: 'bad_literal', message: `literal.value 必须是有限数（当前 ${String(v)}）` });
+        }
+      }
+    });
+    return errors;
   }
 
   // 递归遍历（path 记录；返回节点总数用于计数）
@@ -607,7 +724,10 @@ function makeAst(logger, unlockApi) {
 
   // 全量校验（B13）：结构 + 合法性 + 段位门控 → {ok, errors, warnings}；拒绝记 ai.validate.reject(warn)
   //   warnings（B26，D-80）：非阻断提示通道（如动作名不在引擎词汇表）；调用方只读 ok/errors 仍向后兼容。
-  function validate(program, tier) {
+  //   options.strict（2026-11-19，lab/import 专用）：unknown_action / unknown_field / bad_literal 升级为 error，
+  //     unknown_action 的错误消息附带**完整合法动作表**。默认 false → 既有端点行为不变。
+  function validate(program, tier, options) {
+    const strict = !!(options && options.strict);
     const errors = [];
     // 版本迁移先行：后续结构/合法性/门控全用迁移后程序（A-10d/e）
     const mig = migrateProgram(program);
@@ -641,6 +761,21 @@ function makeAst(logger, unlockApi) {
       })(program && program.body, 'body');
     }
     errors.push(...gateErrors);
+    // strict 通道（2026-11-19）：编造的动作/字段/字面量一律拒绝，并在消息里给出完整合法表
+    const strictErrors = [];
+    if (strict && struct.ok) {
+      for (const w of (struct.warnings || [])) {
+        if (w.code !== 'unknown_action') continue;
+        strictErrors.push({
+          path: w.path, code: 'unknown_action', name: w.name,
+          message: `未知动作 ${JSON.stringify(w.name)}（${w.path}）：不在引擎动作词汇表里，运行期只会归一化成 wait。`
+            + `合法动作表 = ${ACTION_LEGAL.join(' / ')}（不允许发明节点或动作；不在表内的一律拒绝）。`,
+        });
+      }
+      strictErrors.push(...strictScan(program));
+      strictErrors.push(...checkRootLoop(program));
+    }
+    errors.push(...strictErrors);
     const ok = errors.length === 0;
     if (!ok) {
       for (const e of errors) {
@@ -699,6 +834,9 @@ function makeAst(logger, unlockApi) {
 
   // withLogger / withGating 为实例级工厂：链式调用不丢注入口（withGating(true).withLogger(log) 可用）
   return { validateProgram, collectUsedNodeTypes, checkLegality, validate, nodePathOf, NODE_TYPES, limits: LIMITS, canonicalize, programHash, statsOf, getNodeAtPath, migrateProgram,
+    // 2026-11-19：严格口径（lab / import 专用；默认行为不变）
+    validateStrict: (p, t) => validate(p, t, { strict: true }),
+    ACTION_LEGAL, isLegalActionName,
     withLogger: (lg) => makeAst(lg, U), withGating: (g) => makeAst(L, unlock.withGating(g)) };
 }
 
@@ -790,4 +928,8 @@ module.exports = Object.assign(makeAst(), {
   limits: LIMITS,
   CURRENT_VERSION,
   MIGRATIONS,
+  // 2026-11-19：完整合法动作表 + 动作名判定（错误消息/编辑器/提示词共用同一份词汇表）
+  ACTION_LEGAL,
+  isLegalActionName,
+  NODE_ALLOWED_KEYS,
 });

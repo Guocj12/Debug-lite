@@ -120,6 +120,16 @@ var TYPES = {
   jump: {
     name: '跳转到标记', kind: 'stmt',
     params: [{ k: 'label', label: '标记', list: LABELS.map(function (n) { return { v: n, s: ROMAN[n] }; }), def: 1 }]
+  },
+
+  /* ---------------- 四 错误块（2026-11-19 用户实测缺陷） ----------------
+     「AI 编造了不存在的节点『强制释放』，居然通过校验并被导入」的 UI 侧修复：
+     程序里有服务端/编辑器不认识的东西（未知动作 / 未知节点类型 / 缺根循环）时，**显式画成红色错误块**，
+     而不是像以前那样悄悄落成「等待」——那会让玩家以为"我写的假节点还能用"。
+     这一块参与校验（compile 直接报错），所以不可能"显示校验通过"。 */
+  err: {
+    name: '错误块', kind: 'stmt', invalid: true,
+    params: [{ k: 'text', label: '说明', def: '未知节点' }, { k: 'code', label: '代码', def: 'unknown' }]
   }
 };
 
@@ -199,6 +209,85 @@ function normalizeNode(raw) {
     });
   }
   return n;
+}
+
+/* ============================================================ 2.5 错误块 */
+/* 已知动作表（与 server/data/ai-nodes.json 同源；服务端 strict 校验用的就是这一份）
+   —— 编辑器/提示词/服务端必须说同一套词汇，否则会出现"UI 能选、服务端拒"或反过来的偏差。 */
+var LEGAL_ACTIONS = ['move_left', 'move_right', 'dodge_left', 'dodge_right', 'wait', 'defend', 'turn',
+  'skill:skill1', 'skill:skill2', 'skill:skill3'];
+var AST_NODE_TYPES = ['seq', 'literal', 'get', 'var', 'set', 'getVar', 'arith', 'cmp', 'action', 'if', 'loop',
+  'break', 'random', 'logic', 'function', 'call'];
+var AST_ALLOWED_KEYS = {
+  seq: ['statements'], literal: ['value'], get: ['path'], var: ['name', 'value'], set: ['name', 'value'],
+  getVar: ['name'], arith: ['op', 'left', 'right'], cmp: ['op', 'left', 'right'], logic: ['op', 'left', 'right'],
+  random: ['prob', 'then', 'else'], if: ['cond', 'then', 'else'], loop: ['kind', 'body', 'times', 'cond'],
+  break: [], function: ['name', 'body'], call: ['name'], action: ['name']
+};
+var EXPR_KEYS = ['value', 'left', 'right', 'cond', 'prob', 'times'];
+
+/* 造一个红色错误块（t='err'）；code 用于回映射服务端错误与本地提示 */
+function errorNode(text, code) {
+  var n = newNode('err');
+  n.p.text = String(text === undefined || text === null ? '未知节点' : text);
+  n.p.code = String(code || 'unknown');
+  return n;
+}
+
+/* AST 结构体检：返回 [{path, code, text}]（未知动作 / 未知节点类型 / 未知字段 / 缺根循环） */
+function programProblems(program) {
+  var problems = [];
+  if (!program || typeof program !== 'object' || !program.body) {
+    problems.push({ path: 'body', code: 'bad_program', text: '程序形状不认识（没有 body）' });
+    return problems;
+  }
+  var seen = typeof Set === 'function' ? new Set() : null;
+  (function walk(n, path) {
+    if (!n || typeof n !== 'object' || seen && seen.has(n)) return;
+    if (seen) seen.add(n);
+    var type = n.type;
+    if (typeof type !== 'string') { problems.push({ path: path, code: 'bad_field', text: '节点缺 type' }); return; }
+    if (AST_NODE_TYPES.indexOf(type) < 0) {
+      problems.push({ path: path, code: 'unknown_node', text: '未知节点：' + type });
+      return;
+    }
+    var allowed = AST_ALLOWED_KEYS[type] || [];
+    Object.keys(n).forEach(function (k) {
+      if (k === 'type' || allowed.indexOf(k) >= 0) return;
+      problems.push({ path: path + '.' + k, code: 'unknown_field', text: '未知字段：' + type + '.' + k });
+    });
+    if (type === 'action') {
+      var nm = n.name;
+      if (LEGAL_ACTIONS.indexOf(nm) < 0) {
+        problems.push({ path: path, code: 'unknown_action', text: '未知动作：' + String(nm) });
+      }
+    }
+    var kids = [];
+    if (type === 'seq' && Array.isArray(n.statements)) kids = n.statements;
+    else if (type === 'if' || type === 'random') kids = [n.then, n.else];
+    else if (type === 'loop' || type === 'function') kids = [n.body];
+    kids.forEach(function (c, i) {
+      if (!c || typeof c !== 'object') return;
+      var seg = type === 'seq' ? '.s[' + i + ']'
+        : (type === 'loop' || type === 'function') ? '.body'
+          : (i === 0 ? '.then' : '.else');
+      walk(c, path + seg);
+    });
+    EXPR_KEYS.forEach(function (k) {
+      var v = n[k];
+      if (v && typeof v === 'object' && !Array.isArray(v)) walk(v, path + '.' + k);
+    });
+  })(program.body, 'body');
+  // 根循环（服务端 strict 口径）：body 必须是 seq，首条语句必须是 loop(while, cond=literal true)
+  var body = program.body;
+  var stmts = body.type === 'seq' && Array.isArray(body.statements) ? body.statements : [];
+  var first = stmts[0];
+  var isForever = !!first && first.type === 'loop' && first.kind === 'while'
+    && first.cond && first.cond.type === 'literal' && first.cond.value === true;
+  if (!isForever) {
+    problems.unshift({ path: 'body', code: 'missing_root_loop', text: '缺少固定入口：无限循环' });
+  }
+  return problems;
 }
 
 /* 深度优先：cb(node, 所在语句列表, 下标, 父节点, 槽名) */
@@ -293,6 +382,11 @@ function validateLocal(rootList) {
   function scanNode(n, inLoop) {
     var d = TYPES[n.t];
     if (!d) { push(n.id, 'unknown', '未知积木 ' + n.t); return; }
+    /* 错误块（未知动作 / 未知节点 / 缺根循环）——**必须参与校验**，不能显示"校验通过" */
+    if (n.t === 'err') {
+      push(n.id, (n.p && n.p.code) || 'unknown', (n.p && n.p.text) || '未知节点');
+      return;
+    }
     if (d.kind === 'cond' || d.kind === 'special') {
       push(n.id, 'cond_in_stmt', '条件只能放在『如果』/『如果…则循环』的椭圆槽里');
       return;
@@ -351,6 +445,18 @@ function validateLocal(rootList) {
 
   if (countNodes(rootList) > 128) {
     push(null, 'too_many', '积木超过 128 个（当前 ' + countNodes(rootList) + ' 个）');
+  }
+
+  /* 根入口（2026-11-19）：程序结构固定为 `无限循环 { … }`，根循环不可删除/不可替换。
+     这条规则以前只存在于编辑器 UI（lockedRootUid），服务端不强制 ⇒ 模型直接写 AST 就能绕过
+     （实测 ailab2 的程序被整段删掉根循环后照样通过校验并导入）。现在编辑器这一侧也显式报错。
+     （若树里已经有"缺少固定入口"错误块，则不再重复报一条） */
+  var firstBlk = (rootList || [])[0];
+  var hasRootErrBlock = false;
+  walk(rootList || [], function (n) { if (n && n.t === 'err' && n.p && n.p.code === 'missing_root_loop') hasRootErrBlock = true; });
+  if (!hasRootErrBlock && !(firstBlk && firstBlk.t === 'loop' && firstBlk.p && firstBlk.p.mode === 'forever')) {
+    push(firstBlk ? firstBlk.id : null, 'missing_root_loop',
+      '缺少固定入口：程序根必须是「无限循环 { … }」（根循环不可删除、不可替换）');
   }
   return errors;
 }
@@ -632,6 +738,11 @@ function compile(rootList) {
         return [setPc(tgt.pc, seg === undefined ? 0 : seg), actN('wait')];
       }
       case 'fire': return actN('skill:skill' + n.p.slot);
+      case 'err': {
+        /* 错误块：编译直接失败（"编造的节点/动作"不可能被编译成能跑的程序） */
+        err(n.id, (n.p && n.p.text) ? n.p.text : '未知节点');
+        return null;
+      }
       case 'skill': {
         var idx = Math.max(0, Number(n.p.slot) - 1);
         var fire = actN('skill:skill' + n.p.slot);
@@ -813,8 +924,10 @@ function fromProgram(program) {
     if (name === 'dodge_right') { var d = newNode('dodge'); d.p.dir = 'right'; return d; }
     var m = /^skill:skill(\d)$/.exec(String(name));
     if (m) { var s = newNode('fire'); s.p.slot = Number(m[1]); return s; }
-    warnings.push('动作 ' + name + ' 没有对应积木，已落成『等待』');
-    return newNode('wait');
+    /* 2026-11-19：未知动作**不再悄悄落成「等待」**（那会让玩家以为编造的节点还能用），
+       改成红色错误块：编辑器一眼看见"未知动作：强制释放"，且这块参与校验。 */
+    warnings.push('动作 ' + name + ' 不在引擎词汇表，已标成错误块（不会被悄悄改成等待）');
+    return errorNode('未知动作：' + String(name), 'unknown_action');
   }
 
   function numOf(e) { return e && e.type === 'literal' && typeof e.value === 'number' ? e.value : null; }
@@ -932,8 +1045,10 @@ function fromProgram(program) {
     }
     if (st.type === 'seq') return decList(st.statements);
     if (st.type === 'var' || st.type === 'set') return null; /* 状态机机械码，不还原成积木 */
-    warnings.push('有一段结构认不出（' + st.type + '），已跳过');
-    return null;
+    /* 2026-11-19：认不出的节点类型不再"跳过"（跳过 = 程序里有个假节点但界面上看不出来），
+       改成红色错误块，位置就是它原来的位置。 */
+    warnings.push('有一段结构认不出（' + st.type + '），已标成错误块');
+    return errorNode('未知节点：' + String(st.type), 'unknown_node');
   }
 
   var body = program.body.type === 'seq' ? program.body.statements : [program.body];
@@ -947,13 +1062,31 @@ function fromProgram(program) {
   return { root: root, warnings: warnings };
 }
 
-/* 载入：优先用随程序保存的 UI 树；没有就反编译 */
+/* 载入：优先用随程序保存的 UI 树；没有就反编译
+   · 但**先做一次结构体检**（2026-11-19）：程序里有编造的节点/动作、或缺根循环时，不能拿 ui 树
+     "看起来正常"地渲染过去 —— 那样界面显示正常、服务端/导入却抓瞎。此时改用 fromProgram（它会把
+     问题处画成红色错误块），并在错误块里说明原因。 */
 function treeFromProgram(program) {
-  if (program && program.ui && program.ui.version === 1 && Array.isArray(program.ui.root)) {
-    var root = program.ui.root.map(normalizeNode).filter(Boolean);
-    if (root.length) return { root: root, warnings: [] };
+  var problems = programProblems(program);
+  if (problems.length > 0) {
+    var dec = fromProgram(program);
+    var root = dec.root || [];
+    var known = {};
+    walk(root, function (n) { if (n && n.t === 'err') known[n.p && n.p.code] = true; });
+    problems.forEach(function (p) {
+      if (known[p.code]) { known[p.code] = false; return; } /* 位置已被 fromProgram 标出 */
+      root.unshift(errorNode(p.text, p.code));
+    });
+    return { root: root, warnings: dec.warnings || [], problems: problems, ok: false };
   }
-  return fromProgram(program);
+  if (program && program.ui && program.ui.version === 1 && Array.isArray(program.ui.root)) {
+    var uiRoot = program.ui.root.map(normalizeNode).filter(Boolean);
+    if (uiRoot.length) return { root: uiRoot, warnings: [], problems: [], ok: true };
+  }
+  var out = fromProgram(program);
+  out.problems = [];
+  out.ok = true;
+  return out;
 }
 
 /* ============================================================ 8. 远端校验 */
@@ -1009,6 +1142,9 @@ return {
   containsNode: containsNode, countNodes: countNodes,
   validateLocal: validateLocal, validateRemote: validateRemote,
   compile: compile, buildProgram: buildProgram, mapServerErrors: mapServerErrors,
+  /* 2026-11-19：错误块 + 结构体检（未知动作/未知节点/未知字段/缺根循环） */
+  errorNode: errorNode, programProblems: programProblems, LEGAL_ACTIONS: LEGAL_ACTIONS,
+  AST_NODE_TYPES: AST_NODE_TYPES,
   defaultTree: defaultTree, lockedRootUid: lockedRootUid,
   fromProgram: fromProgram, treeFromProgram: treeFromProgram,
   emptyList: function () { return []; }

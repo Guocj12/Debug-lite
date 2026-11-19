@@ -1,0 +1,5436 @@
+{
+  "bundleVersion": 1,
+  "kind": "debug-lite/ailab-account-bundle",
+  "meta": {
+    "createdAt": "2026-11-19T14:59:05.888Z",
+    "generator": {
+      "name": "server/ailab/export.js",
+      "bundleVersion": 1
+    },
+    "account": {
+      "username": "ailab1",
+      "publicId": "player309072",
+      "playerId": "pl_90769d010fbf4535",
+      "nickname": "ailab1",
+      "tier": null,
+      "points": null
+    },
+    "source": {
+      "kind": "ailab-state",
+      "file": "state.json",
+      "stateVersion": 1,
+      "stateUpdatedAt": "2026-11-19T14:13:07.193Z",
+      "stateHash": "972035749fb93179b1806e535c856c453ffcfc5df162db902207f6be6ecc16a5",
+      "accountKey": "player309072",
+      "resolveVia": "accounts.local.json",
+      "program": {
+        "source": "ai.program",
+        "declaredHash": "fd9874ba78de79b49f3c325d7024ad3ad41f26a960b00e63ad716b8e121c9264",
+        "loadoutAiHash": "fd9874ba78de79b49f3c325d7024ad3ad41f26a960b00e63ad716b8e121c9264",
+        "chosenHash": "fd9874ba78de79b49f3c325d7024ad3ad41f26a960b00e63ad716b8e121c9264",
+        "loadoutAiPresent": true,
+        "diverged": false,
+        "declaredMatchesChosen": true
+      },
+      "programCheck": {
+        "strictOk": true,
+        "repaired": [],
+        "firstPassErrors": []
+      },
+      "hashes": {
+        "programStored": "1696b27a406b38e081910e05274a2e95a036df21dc7fef41a91a5176bdf9e8e5",
+        "programPureAst": "fd9874ba78de79b49f3c325d7024ad3ad41f26a960b00e63ad716b8e121c9264",
+        "loadout": "sha256:3c5b813dee9ee2309996a2df7bc938ff159dc1e44438bb92af13792700e850b5"
+      }
+    },
+    "counts": {
+      "items": 78,
+      "placements": 16,
+      "dropped": 0,
+      "unplaced": 47,
+      "bySource": {
+        "ailab": 15,
+        "autoplace": 1
+      }
+    },
+    "options": {
+      "autoplace": true,
+      "minimal": false,
+      "tier": "mythic",
+      "repairRootLoop": true
+    }
+  },
+  "account": {
+    "username": "ailab1",
+    "publicId": "player309072",
+    "playerId": "pl_90769d010fbf4535",
+    "nickname": "ailab1"
+  },
+  "items": [
+    {
+      "bucket": "role",
+      "item": {
+        "uid": "lab_role_role_bal",
+        "kind": "role",
+        "templateId": "role_bal",
+        "name": "均衡",
+        "quality": "mythic",
+        "slotCount": 6,
+        "slots": [
+          {
+            "type": "def",
+            "pluginUid": null
+          },
+          {
+            "type": "sp",
+            "pluginUid": null
+          },
+          {
+            "type": "sp",
+            "pluginUid": null
+          },
+          {
+            "type": "special",
+            "pluginUid": null
+          },
+          {
+            "type": "mp",
+            "pluginUid": null
+          },
+          {
+            "type": "any",
+            "pluginUid": null
+          }
+        ],
+        "stats": {
+          "hp": 152,
+          "atk": 24,
+          "def": 13,
+          "sp": 117,
+          "mp": 99
+        },
+        "regen": {
+          "mp": 2,
+          "sp": 2
+        },
+        "unlockTier": "common",
+        "pluginPoints": 15
+      }
+    },
+    {
+      "bucket": "role",
+      "item": {
+        "uid": "lab_role_role_spc_hp",
+        "kind": "role",
+        "templateId": "role_spc_hp",
+        "name": "特化·HP",
+        "quality": "mythic",
+        "slotCount": 6,
+        "slots": [
+          {
+            "type": "mp",
+            "pluginUid": null
+          },
+          {
+            "type": "special",
+            "pluginUid": null
+          },
+          {
+            "type": "atk",
+            "pluginUid": null
+          },
+          {
+            "type": "hp",
+            "pluginUid": null
+          },
+          {
+            "type": "atk",
+            "pluginUid": null
+          },
+          {
+            "type": "def",
+            "pluginUid": null
+          }
+        ],
+        "stats": {
+          "hp": 198,
+          "atk": 24,
+          "def": 10,
+          "sp": 117,
+          "mp": 99
+        },
+        "regen": {
+          "mp": 2,
+          "sp": 2
+        },
+        "unlockTier": "rare",
+        "pluginPoints": 15
+      }
+    },
+    {
+      "bucket": "role",
+      "item": {
+        "uid": "lab_role_role_spc_atk",
+        "kind": "role",
+        "templateId": "role_spc_atk",
+        "name": "特化·攻击",
+        "quality": "mythic",
+        "slotCount": 6,
+        "slots": [
+          {
+            "type": "def",
+            "pluginUid": null
+          },
+          {
+            "type": "mp",
+            "pluginUid": null
+          },
+          {
+            "type": "sp",
+            "pluginUid": null
+          },
+          {
+            "type": "mp",
+            "pluginUid": null
+          },
+          {
+            "type": "hp",
+            "pluginUid": null
+          },
+          {
+            "type": "atk",
+            "pluginUid": null
+          }
+        ],
+        "stats": {
+          "hp": 152,
+          "atk": 31,
+          "def": 10,
+          "sp": 117,
+          "mp": 99
+        },
+        "regen": {
+          "mp": 2,
+          "sp": 2
+        },
+        "unlockTier": "rare",
+        "pluginPoints": 15
+      }
+    },
+    {
+      "bucket": "role",
+      "item": {
+        "uid": "lab_role_role_spc_def",
+        "kind": "role",
+        "templateId": "role_spc_def",
+        "name": "特化·防御",
+        "quality": "mythic",
+        "slotCount": 6,
+        "slots": [
+          {
+            "type": "atk",
+            "pluginUid": null
+          },
+          {
+            "type": "sp",
+            "pluginUid": null
+          },
+          {
+            "type": "def",
+            "pluginUid": null
+          },
+          {
+            "type": "mp",
+            "pluginUid": null
+          },
+          {
+            "type": "sp",
+            "pluginUid": null
+          },
+          {
+            "type": "any",
+            "pluginUid": null
+          }
+        ],
+        "stats": {
+          "hp": 152,
+          "atk": 24,
+          "def": 17,
+          "sp": 117,
+          "mp": 76
+        },
+        "regen": {
+          "mp": 2,
+          "sp": 2
+        },
+        "unlockTier": "rare",
+        "pluginPoints": 15
+      }
+    },
+    {
+      "bucket": "role",
+      "item": {
+        "uid": "lab_role_role_spc_sp",
+        "kind": "role",
+        "templateId": "role_spc_sp",
+        "name": "特化·SP",
+        "quality": "mythic",
+        "slotCount": 6,
+        "slots": [
+          {
+            "type": "hp",
+            "pluginUid": null
+          },
+          {
+            "type": "any",
+            "pluginUid": null
+          },
+          {
+            "type": "def",
+            "pluginUid": null
+          },
+          {
+            "type": "sp",
+            "pluginUid": null
+          },
+          {
+            "type": "hp",
+            "pluginUid": null
+          },
+          {
+            "type": "special",
+            "pluginUid": null
+          }
+        ],
+        "stats": {
+          "hp": 152,
+          "atk": 18,
+          "def": 13,
+          "sp": 152,
+          "mp": 99
+        },
+        "regen": {
+          "mp": 2,
+          "sp": 2
+        },
+        "unlockTier": "rare",
+        "pluginPoints": 15
+      }
+    },
+    {
+      "bucket": "role",
+      "item": {
+        "uid": "lab_role_role_spc_mp",
+        "kind": "role",
+        "templateId": "role_spc_mp",
+        "name": "特化·MP",
+        "quality": "mythic",
+        "slotCount": 6,
+        "slots": [
+          {
+            "type": "sp",
+            "pluginUid": null
+          },
+          {
+            "type": "special",
+            "pluginUid": null
+          },
+          {
+            "type": "atk",
+            "pluginUid": null
+          },
+          {
+            "type": "mp",
+            "pluginUid": null
+          },
+          {
+            "type": "hp",
+            "pluginUid": null
+          },
+          {
+            "type": "any",
+            "pluginUid": null
+          }
+        ],
+        "stats": {
+          "hp": 152,
+          "atk": 18,
+          "def": 13,
+          "sp": 117,
+          "mp": 129
+        },
+        "regen": {
+          "mp": 2,
+          "sp": 2
+        },
+        "unlockTier": "rare",
+        "pluginPoints": 15
+      }
+    },
+    {
+      "bucket": "role",
+      "item": {
+        "uid": "lab_role_role_exp_hp",
+        "kind": "role",
+        "templateId": "role_exp_hp",
+        "name": "专家·HP",
+        "quality": "mythic",
+        "slotCount": 6,
+        "slots": [
+          {
+            "type": "sp",
+            "pluginUid": null
+          },
+          {
+            "type": "any",
+            "pluginUid": null
+          },
+          {
+            "type": "hp",
+            "pluginUid": null
+          },
+          {
+            "type": "special",
+            "pluginUid": null
+          },
+          {
+            "type": "atk",
+            "pluginUid": null
+          },
+          {
+            "type": "def",
+            "pluginUid": null
+          }
+        ],
+        "stats": {
+          "hp": 228,
+          "atk": 16,
+          "def": 15,
+          "sp": 97,
+          "mp": 99
+        },
+        "regen": {
+          "mp": 2,
+          "sp": 2
+        },
+        "unlockTier": "legendary",
+        "pluginPoints": 15
+      }
+    },
+    {
+      "bucket": "role",
+      "item": {
+        "uid": "lab_role_role_exp_atk",
+        "kind": "role",
+        "templateId": "role_exp_atk",
+        "name": "专家·攻击",
+        "quality": "mythic",
+        "slotCount": 6,
+        "slots": [
+          {
+            "type": "special",
+            "pluginUid": null
+          },
+          {
+            "type": "def",
+            "pluginUid": null
+          },
+          {
+            "type": "hp",
+            "pluginUid": null
+          },
+          {
+            "type": "mp",
+            "pluginUid": null
+          },
+          {
+            "type": "any",
+            "pluginUid": null
+          },
+          {
+            "type": "hp",
+            "pluginUid": null
+          }
+        ],
+        "stats": {
+          "hp": 127,
+          "atk": 36,
+          "def": 13,
+          "sp": 140,
+          "mp": 66
+        },
+        "regen": {
+          "mp": 2,
+          "sp": 2
+        },
+        "unlockTier": "legendary",
+        "pluginPoints": 15
+      }
+    },
+    {
+      "bucket": "role",
+      "item": {
+        "uid": "lab_role_role_exp_def",
+        "kind": "role",
+        "templateId": "role_exp_def",
+        "name": "专家·防御",
+        "quality": "mythic",
+        "slotCount": 6,
+        "slots": [
+          {
+            "type": "atk",
+            "pluginUid": null
+          },
+          {
+            "type": "special",
+            "pluginUid": null
+          },
+          {
+            "type": "hp",
+            "pluginUid": null
+          },
+          {
+            "type": "any",
+            "pluginUid": null
+          },
+          {
+            "type": "def",
+            "pluginUid": null
+          },
+          {
+            "type": "mp",
+            "pluginUid": null
+          }
+        ],
+        "stats": {
+          "hp": 182,
+          "atk": 24,
+          "def": 19,
+          "sp": 97,
+          "mp": 66
+        },
+        "regen": {
+          "mp": 2,
+          "sp": 2
+        },
+        "unlockTier": "legendary",
+        "pluginPoints": 15
+      }
+    },
+    {
+      "bucket": "role",
+      "item": {
+        "uid": "lab_role_role_exp_sp",
+        "kind": "role",
+        "templateId": "role_exp_sp",
+        "name": "专家·SP",
+        "quality": "mythic",
+        "slotCount": 6,
+        "slots": [
+          {
+            "type": "def",
+            "pluginUid": null
+          },
+          {
+            "type": "def",
+            "pluginUid": null
+          },
+          {
+            "type": "hp",
+            "pluginUid": null
+          },
+          {
+            "type": "mp",
+            "pluginUid": null
+          },
+          {
+            "type": "sp",
+            "pluginUid": null
+          },
+          {
+            "type": "special",
+            "pluginUid": null
+          }
+        ],
+        "stats": {
+          "hp": 101,
+          "atk": 29,
+          "def": 11,
+          "sp": 175,
+          "mp": 99
+        },
+        "regen": {
+          "mp": 2,
+          "sp": 2
+        },
+        "unlockTier": "legendary",
+        "pluginPoints": 15
+      }
+    },
+    {
+      "bucket": "role",
+      "item": {
+        "uid": "lab_role_role_exp_mp",
+        "kind": "role",
+        "templateId": "role_exp_mp",
+        "name": "专家·MP",
+        "quality": "mythic",
+        "slotCount": 6,
+        "slots": [
+          {
+            "type": "atk",
+            "pluginUid": null
+          },
+          {
+            "type": "mp",
+            "pluginUid": null
+          },
+          {
+            "type": "hp",
+            "pluginUid": null
+          },
+          {
+            "type": "hp",
+            "pluginUid": null
+          },
+          {
+            "type": "special",
+            "pluginUid": null
+          },
+          {
+            "type": "sp",
+            "pluginUid": null
+          }
+        ],
+        "stats": {
+          "hp": 127,
+          "atk": 16,
+          "def": 13,
+          "sp": 140,
+          "mp": 149
+        },
+        "regen": {
+          "mp": 2,
+          "sp": 2
+        },
+        "unlockTier": "legendary",
+        "pluginPoints": 15
+      }
+    },
+    {
+      "bucket": "skill",
+      "item": {
+        "uid": "lab_skill_skill_melee",
+        "kind": "skill",
+        "templateId": "skill_melee",
+        "name": "近战",
+        "quality": "mythic",
+        "slotCount": 5,
+        "slots": [
+          {
+            "type": "exclusive",
+            "pluginUid": null
+          },
+          {
+            "type": "general",
+            "pluginUid": null
+          },
+          {
+            "type": "general",
+            "pluginUid": null
+          },
+          {
+            "type": "general",
+            "pluginUid": null
+          },
+          {
+            "type": "general",
+            "pluginUid": null
+          }
+        ],
+        "params": {
+          "multiplier": 1.6,
+          "cost": {
+            "hp": 0,
+            "mp": 0,
+            "sp": 11
+          },
+          "cooldown": 5,
+          "bulletLevel": 2,
+          "range": [
+            0,
+            2
+          ],
+          "falloff": 0
+        },
+        "unlockTier": "common",
+        "animKey": "skill_melee",
+        "sfxKey": "cast_melee"
+      }
+    },
+    {
+      "bucket": "skill",
+      "item": {
+        "uid": "lab_skill_skill_straight",
+        "kind": "skill",
+        "templateId": "skill_straight",
+        "name": "平射",
+        "quality": "mythic",
+        "slotCount": 5,
+        "slots": [
+          {
+            "type": "exclusive",
+            "pluginUid": null
+          },
+          {
+            "type": "general",
+            "pluginUid": null
+          },
+          {
+            "type": "general",
+            "pluginUid": null
+          },
+          {
+            "type": "general",
+            "pluginUid": null
+          },
+          {
+            "type": "general",
+            "pluginUid": null
+          }
+        ],
+        "params": {
+          "multiplier": 1.92,
+          "cost": {
+            "hp": 0,
+            "mp": 3,
+            "sp": 2
+          },
+          "cooldown": 2,
+          "bulletLevel": 3,
+          "range": 5,
+          "bulletCount": 1,
+          "falloff": 0
+        },
+        "unlockTier": "common",
+        "animKey": "skill_straight",
+        "sfxKey": "cast_straight"
+      }
+    },
+    {
+      "bucket": "skill",
+      "item": {
+        "uid": "lab_skill_skill_vertical",
+        "kind": "skill",
+        "templateId": "skill_vertical",
+        "name": "定点",
+        "quality": "mythic",
+        "slotCount": 5,
+        "slots": [
+          {
+            "type": "exclusive",
+            "pluginUid": null
+          },
+          {
+            "type": "general",
+            "pluginUid": null
+          },
+          {
+            "type": "general",
+            "pluginUid": null
+          },
+          {
+            "type": "general",
+            "pluginUid": null
+          },
+          {
+            "type": "general",
+            "pluginUid": null
+          }
+        ],
+        "params": {
+          "multiplier": 1.6,
+          "cost": {
+            "hp": 0,
+            "mp": 1,
+            "sp": 0
+          },
+          "cooldown": 2,
+          "bulletLevel": 4,
+          "range": 5,
+          "area": [
+            0,
+            0
+          ],
+          "falloff": 0.2
+        },
+        "unlockTier": "common",
+        "animKey": "skill_vertical",
+        "sfxKey": "cast_vertical"
+      }
+    },
+    {
+      "bucket": "skill",
+      "item": {
+        "uid": "lab_skill_skill_displace",
+        "kind": "skill",
+        "templateId": "skill_displace",
+        "name": "位移",
+        "quality": "mythic",
+        "slotCount": 5,
+        "slots": [
+          {
+            "type": "exclusive",
+            "pluginUid": null
+          },
+          {
+            "type": "general",
+            "pluginUid": null
+          },
+          {
+            "type": "general",
+            "pluginUid": null
+          },
+          {
+            "type": "general",
+            "pluginUid": null
+          },
+          {
+            "type": "general",
+            "pluginUid": null
+          }
+        ],
+        "params": {
+          "multiplier": 0,
+          "cost": {
+            "hp": 0,
+            "mp": 0,
+            "sp": 7
+          },
+          "cooldown": 3,
+          "bulletLevel": 1,
+          "distance": 3,
+          "passThroughEnemy": false,
+          "dealDamage": false,
+          "fullDodgeDuring": false,
+          "falloff": 0
+        },
+        "unlockTier": "common",
+        "animKey": "skill_displace",
+        "sfxKey": "cast_displace"
+      }
+    },
+    {
+      "bucket": "rolePlugin",
+      "item": {
+        "uid": "lab_plugin_rp_atk_pct_c1",
+        "kind": "rolePlugin",
+        "id": "rp_atk_pct_c1",
+        "name": "攻击提升·百分比（1 点）",
+        "desc": "攻击 +8.5%（标准值，随品质浮动）",
+        "slot": "atk",
+        "category": "攻击提升",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [
+          {
+            "id": "atk_pct",
+            "desc": "攻击 +8.5%",
+            "params": {
+              "v": 0.136
+            }
+          }
+        ],
+        "pointCost": 1,
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "rolePlugin",
+      "item": {
+        "uid": "lab_plugin_rp_atk_pct",
+        "kind": "rolePlugin",
+        "id": "rp_atk_pct",
+        "name": "攻击提升·百分比",
+        "desc": "攻击 +17%（标准值，随品质浮动）",
+        "slot": "atk",
+        "category": "攻击提升",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [
+          {
+            "id": "atk_pct",
+            "desc": "攻击 +17%",
+            "params": {
+              "v": 0.272
+            }
+          }
+        ],
+        "pointCost": 2,
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "rolePlugin",
+      "item": {
+        "uid": "lab_plugin_rp_atk_pct_c3",
+        "kind": "rolePlugin",
+        "id": "rp_atk_pct_c3",
+        "name": "攻击提升·百分比（3 点）",
+        "desc": "攻击 +25.5%（标准值，随品质浮动）",
+        "slot": "atk",
+        "category": "攻击提升",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [
+          {
+            "id": "atk_pct",
+            "desc": "攻击 +25.5%",
+            "params": {
+              "v": 0.408
+            }
+          }
+        ],
+        "pointCost": 3,
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "rolePlugin",
+      "item": {
+        "uid": "lab_plugin_rp_atk_flat_c1",
+        "kind": "rolePlugin",
+        "id": "rp_atk_flat_c1",
+        "name": "攻击提升·数值（1 点）",
+        "desc": "攻击 +1.275（标准值，随品质浮动）",
+        "slot": "atk",
+        "category": "攻击提升",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [
+          {
+            "id": "atk_flat",
+            "desc": "攻击 +1.275",
+            "params": {
+              "v": 2.04
+            }
+          }
+        ],
+        "pointCost": 1,
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "rolePlugin",
+      "item": {
+        "uid": "lab_plugin_rp_atk_flat",
+        "kind": "rolePlugin",
+        "id": "rp_atk_flat",
+        "name": "攻击提升·数值",
+        "desc": "攻击 +2.55（标准值，随品质浮动）",
+        "slot": "atk",
+        "category": "攻击提升",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [
+          {
+            "id": "atk_flat",
+            "desc": "攻击 +2.55",
+            "params": {
+              "v": 4.08
+            }
+          }
+        ],
+        "pointCost": 2,
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "rolePlugin",
+      "item": {
+        "uid": "lab_plugin_rp_atk_flat_c3",
+        "kind": "rolePlugin",
+        "id": "rp_atk_flat_c3",
+        "name": "攻击提升·数值（3 点）",
+        "desc": "攻击 +3.825（标准值，随品质浮动）",
+        "slot": "atk",
+        "category": "攻击提升",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [
+          {
+            "id": "atk_flat",
+            "desc": "攻击 +3.825",
+            "params": {
+              "v": 6.12
+            }
+          }
+        ],
+        "pointCost": 3,
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "rolePlugin",
+      "item": {
+        "uid": "lab_plugin_rp_hp_pct_c1",
+        "kind": "rolePlugin",
+        "id": "rp_hp_pct_c1",
+        "name": "生命强化·百分比（1 点）",
+        "desc": "生命 +8.5%（标准值，随品质浮动）",
+        "slot": "hp",
+        "category": "生命强化",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [
+          {
+            "id": "hp_pct",
+            "desc": "生命 +8.5%",
+            "params": {
+              "v": 0.136
+            }
+          }
+        ],
+        "pointCost": 1,
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "rolePlugin",
+      "item": {
+        "uid": "lab_plugin_rp_hp_pct",
+        "kind": "rolePlugin",
+        "id": "rp_hp_pct",
+        "name": "生命强化·百分比",
+        "desc": "生命 +17%（标准值，随品质浮动）",
+        "slot": "hp",
+        "category": "生命强化",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [
+          {
+            "id": "hp_pct",
+            "desc": "生命 +17%",
+            "params": {
+              "v": 0.272
+            }
+          }
+        ],
+        "pointCost": 2,
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "rolePlugin",
+      "item": {
+        "uid": "lab_plugin_rp_hp_pct_c3",
+        "kind": "rolePlugin",
+        "id": "rp_hp_pct_c3",
+        "name": "生命强化·百分比（3 点）",
+        "desc": "生命 +25.5%（标准值，随品质浮动）",
+        "slot": "hp",
+        "category": "生命强化",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [
+          {
+            "id": "hp_pct",
+            "desc": "生命 +25.5%",
+            "params": {
+              "v": 0.408
+            }
+          }
+        ],
+        "pointCost": 3,
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "rolePlugin",
+      "item": {
+        "uid": "lab_plugin_rp_hp_flat_c1",
+        "kind": "rolePlugin",
+        "id": "rp_hp_flat_c1",
+        "name": "生命强化·数值（1 点）",
+        "desc": "生命 +8.075（标准值，随品质浮动）",
+        "slot": "hp",
+        "category": "生命强化",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [
+          {
+            "id": "hp_flat",
+            "desc": "生命 +8.075",
+            "params": {
+              "v": 12.92
+            }
+          }
+        ],
+        "pointCost": 1,
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "rolePlugin",
+      "item": {
+        "uid": "lab_plugin_rp_hp_flat",
+        "kind": "rolePlugin",
+        "id": "rp_hp_flat",
+        "name": "生命强化·数值",
+        "desc": "生命 +16.15（标准值，随品质浮动）",
+        "slot": "hp",
+        "category": "生命强化",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [
+          {
+            "id": "hp_flat",
+            "desc": "生命 +16.15",
+            "params": {
+              "v": 25.84
+            }
+          }
+        ],
+        "pointCost": 2,
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "rolePlugin",
+      "item": {
+        "uid": "lab_plugin_rp_hp_flat_c3",
+        "kind": "rolePlugin",
+        "id": "rp_hp_flat_c3",
+        "name": "生命强化·数值（3 点）",
+        "desc": "生命 +24.225（标准值，随品质浮动）",
+        "slot": "hp",
+        "category": "生命强化",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [
+          {
+            "id": "hp_flat",
+            "desc": "生命 +24.225",
+            "params": {
+              "v": 38.76
+            }
+          }
+        ],
+        "pointCost": 3,
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "rolePlugin",
+      "item": {
+        "uid": "lab_plugin_rp_def_flat_c1",
+        "kind": "rolePlugin",
+        "id": "rp_def_flat_c1",
+        "name": "防御强化·数值（1 点）",
+        "desc": "防御 +4.08（标准值，按 (def+defK) 基准；随品质浮动）",
+        "slot": "def",
+        "category": "防御强化",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [
+          {
+            "id": "def_flat",
+            "desc": "防御 +4.08",
+            "params": {
+              "v": 6.528
+            }
+          }
+        ],
+        "pointCost": 1,
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "rolePlugin",
+      "item": {
+        "uid": "lab_plugin_rp_def_flat",
+        "kind": "rolePlugin",
+        "id": "rp_def_flat",
+        "name": "防御强化·数值",
+        "desc": "防御 +8.16（标准值，按 (def+defK) 基准；随品质浮动）",
+        "slot": "def",
+        "category": "防御强化",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [
+          {
+            "id": "def_flat",
+            "desc": "防御 +8.16",
+            "params": {
+              "v": 13.056
+            }
+          }
+        ],
+        "pointCost": 2,
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "rolePlugin",
+      "item": {
+        "uid": "lab_plugin_rp_def_flat_c3",
+        "kind": "rolePlugin",
+        "id": "rp_def_flat_c3",
+        "name": "防御强化·数值（3 点）",
+        "desc": "防御 +12.24（标准值，按 (def+defK) 基准；随品质浮动）",
+        "slot": "def",
+        "category": "防御强化",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [
+          {
+            "id": "def_flat",
+            "desc": "防御 +12.24",
+            "params": {
+              "v": 19.584
+            }
+          }
+        ],
+        "pointCost": 3,
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "rolePlugin",
+      "item": {
+        "uid": "lab_plugin_rp_sp_opt_c1",
+        "kind": "rolePlugin",
+        "id": "rp_sp_opt_c1",
+        "name": "SP 优化·上限（1 点）",
+        "desc": "SP 上限 +8.5%（标准值，随品质浮动）",
+        "slot": "sp",
+        "category": "SP 优化",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [
+          {
+            "id": "sp_cap",
+            "desc": "SP 上限 +8.5%",
+            "params": {
+              "v": 0.136
+            }
+          }
+        ],
+        "pointCost": 1,
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "rolePlugin",
+      "item": {
+        "uid": "lab_plugin_rp_sp_opt",
+        "kind": "rolePlugin",
+        "id": "rp_sp_opt",
+        "name": "SP 优化·上限",
+        "desc": "SP 上限 +17%（标准值，随品质浮动）",
+        "slot": "sp",
+        "category": "SP 优化",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [
+          {
+            "id": "sp_cap",
+            "desc": "SP 上限 +17%",
+            "params": {
+              "v": 0.272
+            }
+          }
+        ],
+        "unlockTier": "legendary",
+        "pointCost": 2,
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "rolePlugin",
+      "item": {
+        "uid": "lab_plugin_rp_sp_opt_c3",
+        "kind": "rolePlugin",
+        "id": "rp_sp_opt_c3",
+        "name": "SP 优化·上限（3 点）",
+        "desc": "SP 上限 +25.5%（标准值，随品质浮动）",
+        "slot": "sp",
+        "category": "SP 优化",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [
+          {
+            "id": "sp_cap",
+            "desc": "SP 上限 +25.5%",
+            "params": {
+              "v": 0.408
+            }
+          }
+        ],
+        "pointCost": 3,
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "rolePlugin",
+      "item": {
+        "uid": "lab_plugin_rp_sp_flat_c1",
+        "kind": "rolePlugin",
+        "id": "rp_sp_flat_c1",
+        "name": "SP 强化·数值（1 点）",
+        "desc": "SP +6.205（标准值，随品质浮动）",
+        "slot": "sp",
+        "category": "SP 强化",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [
+          {
+            "id": "sp_flat",
+            "desc": "SP +6.205",
+            "params": {
+              "v": 9.928
+            }
+          }
+        ],
+        "pointCost": 1,
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "rolePlugin",
+      "item": {
+        "uid": "lab_plugin_rp_sp_flat",
+        "kind": "rolePlugin",
+        "id": "rp_sp_flat",
+        "name": "SP 强化·数值",
+        "desc": "SP +12.41（标准值，随品质浮动）",
+        "slot": "sp",
+        "category": "SP 强化",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [
+          {
+            "id": "sp_flat",
+            "desc": "SP +12.41",
+            "params": {
+              "v": 19.856
+            }
+          }
+        ],
+        "pointCost": 2,
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "rolePlugin",
+      "item": {
+        "uid": "lab_plugin_rp_sp_flat_c3",
+        "kind": "rolePlugin",
+        "id": "rp_sp_flat_c3",
+        "name": "SP 强化·数值（3 点）",
+        "desc": "SP +18.615（标准值，随品质浮动）",
+        "slot": "sp",
+        "category": "SP 强化",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [
+          {
+            "id": "sp_flat",
+            "desc": "SP +18.615",
+            "params": {
+              "v": 29.784
+            }
+          }
+        ],
+        "pointCost": 3,
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "rolePlugin",
+      "item": {
+        "uid": "lab_plugin_rp_mp_opt_c1",
+        "kind": "rolePlugin",
+        "id": "rp_mp_opt_c1",
+        "name": "MP 优化·上限（1 点）",
+        "desc": "MP 上限 +8.5%（标准值，随品质浮动）",
+        "slot": "mp",
+        "category": "MP 优化",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [
+          {
+            "id": "mp_cap",
+            "desc": "MP 上限 +8.5%",
+            "params": {
+              "v": 0.136
+            }
+          }
+        ],
+        "pointCost": 1,
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "rolePlugin",
+      "item": {
+        "uid": "lab_plugin_rp_mp_opt",
+        "kind": "rolePlugin",
+        "id": "rp_mp_opt",
+        "name": "MP 优化·上限",
+        "desc": "MP 上限 +17%（标准值，随品质浮动）",
+        "slot": "mp",
+        "category": "MP 优化",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [
+          {
+            "id": "mp_cap",
+            "desc": "MP 上限 +17%",
+            "params": {
+              "v": 0.272
+            }
+          }
+        ],
+        "pointCost": 2,
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "rolePlugin",
+      "item": {
+        "uid": "lab_plugin_rp_mp_opt_c3",
+        "kind": "rolePlugin",
+        "id": "rp_mp_opt_c3",
+        "name": "MP 优化·上限（3 点）",
+        "desc": "MP 上限 +25.5%（标准值，随品质浮动）",
+        "slot": "mp",
+        "category": "MP 优化",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [
+          {
+            "id": "mp_cap",
+            "desc": "MP 上限 +25.5%",
+            "params": {
+              "v": 0.408
+            }
+          }
+        ],
+        "pointCost": 3,
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "rolePlugin",
+      "item": {
+        "uid": "lab_plugin_rp_mp_flat_c1",
+        "kind": "rolePlugin",
+        "id": "rp_mp_flat_c1",
+        "name": "MP 强化·数值（1 点）",
+        "desc": "MP +5.27（标准值，随品质浮动）",
+        "slot": "mp",
+        "category": "MP 强化",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [
+          {
+            "id": "mp_flat",
+            "desc": "MP +5.27",
+            "params": {
+              "v": 8.432
+            }
+          }
+        ],
+        "pointCost": 1,
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "rolePlugin",
+      "item": {
+        "uid": "lab_plugin_rp_mp_flat",
+        "kind": "rolePlugin",
+        "id": "rp_mp_flat",
+        "name": "MP 强化·数值",
+        "desc": "MP +10.54（标准值，随品质浮动）",
+        "slot": "mp",
+        "category": "MP 强化",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [
+          {
+            "id": "mp_flat",
+            "desc": "MP +10.54",
+            "params": {
+              "v": 16.864
+            }
+          }
+        ],
+        "pointCost": 2,
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "rolePlugin",
+      "item": {
+        "uid": "lab_plugin_rp_mp_flat_c3",
+        "kind": "rolePlugin",
+        "id": "rp_mp_flat_c3",
+        "name": "MP 强化·数值（3 点）",
+        "desc": "MP +15.81（标准值，随品质浮动）",
+        "slot": "mp",
+        "category": "MP 强化",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [
+          {
+            "id": "mp_flat",
+            "desc": "MP +15.81",
+            "params": {
+              "v": 25.296
+            }
+          }
+        ],
+        "pointCost": 3,
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "rolePlugin",
+      "item": {
+        "uid": "lab_plugin_rp_regen",
+        "kind": "rolePlugin",
+        "id": "rp_regen",
+        "name": "再生",
+        "desc": "每 tick 生命 +1（基准场次 T=20 时 EP ≈ 21%；随品质浮动）",
+        "slot": "special",
+        "category": "回复",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [
+          {
+            "id": "hp_regen",
+            "desc": "每 tick 生命 +1",
+            "params": {
+              "v": 2
+            }
+          }
+        ],
+        "pointCost": 3,
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "rolePlugin",
+      "item": {
+        "uid": "lab_plugin_rp_sp_regen",
+        "kind": "rolePlugin",
+        "id": "rp_sp_regen",
+        "name": "体力循环",
+        "desc": "每 tick SP +1（价值 ∝ 战斗时长与资源模型）",
+        "slot": "sp",
+        "category": "SP 优化",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [
+          {
+            "id": "sp_regen",
+            "desc": "每 tick SP +1",
+            "params": {
+              "v": 2
+            }
+          }
+        ],
+        "pointCost": 3,
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "rolePlugin",
+      "item": {
+        "uid": "lab_plugin_rp_mp_regen",
+        "kind": "rolePlugin",
+        "id": "rp_mp_regen",
+        "name": "法力循环",
+        "desc": "每 tick MP +1（价值 ∝ 战斗时长与资源模型）",
+        "slot": "mp",
+        "category": "MP 优化",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [
+          {
+            "id": "mp_regen",
+            "desc": "每 tick MP +1",
+            "params": {
+              "v": 2
+            }
+          }
+        ],
+        "pointCost": 3,
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "rolePlugin",
+      "item": {
+        "uid": "lab_plugin_rp_dodge",
+        "kind": "rolePlugin",
+        "id": "rp_dodge",
+        "name": "闪避",
+        "desc": "闪避率 +14.53%（标准值，随品质浮动；累加封顶 100%）",
+        "slot": "special",
+        "category": "闪避",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [
+          {
+            "id": "dodge_chance",
+            "desc": "闪避率 +14.53%",
+            "params": {
+              "v": 0.232
+            }
+          }
+        ],
+        "pointCost": 2,
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "rolePlugin",
+      "item": {
+        "uid": "lab_plugin_rp_dodge_c3",
+        "kind": "rolePlugin",
+        "id": "rp_dodge_c3",
+        "name": "闪避（3 点）",
+        "desc": "闪避率 +20.32%（标准值，随品质浮动）",
+        "slot": "special",
+        "category": "闪避",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [
+          {
+            "id": "dodge_chance",
+            "desc": "闪避率 +20.32%",
+            "params": {
+              "v": 0.325
+            }
+          }
+        ],
+        "pointCost": 3,
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "rolePlugin",
+      "item": {
+        "uid": "lab_plugin_rp_crit",
+        "kind": "rolePlugin",
+        "id": "rp_crit",
+        "name": "暴击",
+        "desc": "暴击率 +17%（标准值，随品质浮动；暴击倍率 2.0）",
+        "slot": "special",
+        "category": "暴击",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [
+          {
+            "id": "crit_chance",
+            "desc": "暴击率 +17%",
+            "params": {
+              "v": 0.272
+            }
+          }
+        ],
+        "pointCost": 2,
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "rolePlugin",
+      "item": {
+        "uid": "lab_plugin_rp_crit_c3",
+        "kind": "rolePlugin",
+        "id": "rp_crit_c3",
+        "name": "暴击（3 点）",
+        "desc": "暴击率 +25.5%（标准值，随品质浮动）",
+        "slot": "special",
+        "category": "暴击",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [
+          {
+            "id": "crit_chance",
+            "desc": "暴击率 +25.5%",
+            "params": {
+              "v": 0.408
+            }
+          }
+        ],
+        "pointCost": 3,
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "rolePlugin",
+      "item": {
+        "uid": "lab_plugin_rp_lifesteal",
+        "kind": "rolePlugin",
+        "id": "rp_lifesteal",
+        "name": "吸血",
+        "desc": "吸血 +17%（标准值，随品质浮动）",
+        "slot": "special",
+        "category": "吸血",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [
+          {
+            "id": "lifesteal",
+            "desc": "吸血 +17%",
+            "params": {
+              "v": 0.272
+            }
+          }
+        ],
+        "pointCost": 2,
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "rolePlugin",
+      "item": {
+        "uid": "lab_plugin_rp_lifesteal_c3",
+        "kind": "rolePlugin",
+        "id": "rp_lifesteal_c3",
+        "name": "吸血（3 点）",
+        "desc": "吸血 +25.5%（标准值，随品质浮动）",
+        "slot": "special",
+        "category": "吸血",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [
+          {
+            "id": "lifesteal",
+            "desc": "吸血 +25.5%",
+            "params": {
+              "v": 0.408
+            }
+          }
+        ],
+        "pointCost": 3,
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "rolePlugin",
+      "item": {
+        "uid": "lab_plugin_rp_thorns",
+        "kind": "rolePlugin",
+        "id": "rp_thorns",
+        "name": "荆棘",
+        "desc": "受击反弹 攻击者攻击力 × 11.33%（标准值，随品质浮动）",
+        "slot": "special",
+        "category": "荆棘",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [
+          {
+            "id": "thorns",
+            "desc": "受击反弹 攻击者攻击力 × 11.33%",
+            "params": {
+              "v": 0.181
+            }
+          }
+        ],
+        "pointCost": 2,
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "rolePlugin",
+      "item": {
+        "uid": "lab_plugin_rp_thorns_c3",
+        "kind": "rolePlugin",
+        "id": "rp_thorns_c3",
+        "name": "荆棘（3 点）",
+        "desc": "受击反弹 攻击者攻击力 × 17%（标准值，随品质浮动）",
+        "slot": "special",
+        "category": "荆棘",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [
+          {
+            "id": "thorns",
+            "desc": "受击反弹 攻击者攻击力 × 17%",
+            "params": {
+              "v": 0.272
+            }
+          }
+        ],
+        "pointCost": 3,
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "rolePlugin",
+      "item": {
+        "uid": "lab_plugin_rp_critdmg",
+        "kind": "rolePlugin",
+        "id": "rp_critdmg",
+        "name": "致命",
+        "desc": "暴击倍率 +0.34（标准值，随品质浮动；需配合暴击率使用）",
+        "slot": "special",
+        "category": "致命",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [
+          {
+            "id": "critMul",
+            "desc": "暴击倍率 +0.34",
+            "params": {
+              "v": 0.544
+            }
+          }
+        ],
+        "pointCost": 2,
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "rolePlugin",
+      "item": {
+        "uid": "lab_plugin_rp_lowhp",
+        "kind": "rolePlugin",
+        "id": "rp_lowhp",
+        "name": "背水",
+        "desc": "生命低于 50% 时 攻击 +51%（标准值，随品质浮动）",
+        "slot": "special",
+        "category": "背水",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [
+          {
+            "id": "lowHpAtk",
+            "desc": "生命低于 50% 时 攻击 +51%",
+            "params": {
+              "v": 0.816
+            }
+          }
+        ],
+        "pointCost": 2,
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "skillPlugin",
+      "item": {
+        "uid": "lab_plugin_sk_mult",
+        "kind": "skillPlugin",
+        "id": "sk_mult",
+        "name": "增伤",
+        "desc": "倍率 +8.5%（标准值，随品质浮动）",
+        "slot": "general",
+        "category": "增伤",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [
+          {
+            "id": "mult_up",
+            "desc": "倍率 +8.5%",
+            "params": {
+              "v": 0.136
+            }
+          }
+        ],
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "skillPlugin",
+      "item": {
+        "uid": "lab_plugin_sk_crit",
+        "kind": "skillPlugin",
+        "id": "sk_crit",
+        "name": "暴击率",
+        "desc": "暴击率 +8.5%（标准值，随品质浮动）",
+        "slot": "general",
+        "category": "暴击",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [
+          {
+            "id": "crit_chance",
+            "desc": "暴击率 +8.5%",
+            "params": {
+              "v": 0.136
+            }
+          }
+        ],
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "skillPlugin",
+      "item": {
+        "uid": "lab_plugin_sk_critdmg",
+        "kind": "skillPlugin",
+        "id": "sk_critdmg",
+        "name": "暴击伤害",
+        "desc": "暴击倍率 +0.17（标准值，按 50% 暴击率折算 = +8.5% 伤害）",
+        "slot": "general",
+        "category": "致命",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [
+          {
+            "id": "critMul",
+            "desc": "暴击倍率 +0.17",
+            "params": {
+              "v": 0.272
+            }
+          }
+        ],
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "skillPlugin",
+      "item": {
+        "uid": "lab_plugin_sk_cd_down",
+        "kind": "skillPlugin",
+        "id": "sk_cd_down",
+        "name": "冷却缩减",
+        "desc": "冷却 −25%（向下取整，下限 1）",
+        "slot": "general",
+        "category": "冷却",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [
+          {
+            "id": "cooldown_down",
+            "desc": "冷却 −25%",
+            "params": {
+              "v": 0.4
+            }
+          }
+        ],
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "skillPlugin",
+      "item": {
+        "uid": "lab_plugin_sk_sp_down",
+        "kind": "skillPlugin",
+        "id": "sk_sp_down",
+        "name": "体力消耗",
+        "desc": "SP 消耗 −20%",
+        "slot": "general",
+        "category": "减耗",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [
+          {
+            "id": "cost_down_sp",
+            "desc": "SP 消耗 −20%",
+            "params": {
+              "v": 0.32
+            }
+          }
+        ],
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "skillPlugin",
+      "item": {
+        "uid": "lab_plugin_sk_mp_down",
+        "kind": "skillPlugin",
+        "id": "sk_mp_down",
+        "name": "法力消耗",
+        "desc": "MP 消耗 −20%",
+        "slot": "general",
+        "category": "减耗",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [
+          {
+            "id": "cost_down_mp",
+            "desc": "MP 消耗 −20%",
+            "params": {
+              "v": 0.32
+            }
+          }
+        ],
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "skillPlugin",
+      "item": {
+        "uid": "lab_plugin_sk_true",
+        "kind": "skillPlugin",
+        "id": "sk_true",
+        "name": "真实伤害",
+        "desc": "倍率 −10%，整次命中改为真实伤害（无视防御）",
+        "slot": "general",
+        "category": "真伤",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [
+          {
+            "id": "mult_up",
+            "desc": "倍率 −10%",
+            "params": {
+              "v": -0.16
+            }
+          },
+          {
+            "id": "true_convert",
+            "desc": "改为真实伤害",
+            "params": {
+              "v": 2
+            }
+          }
+        ],
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "skillPlugin",
+      "item": {
+        "uid": "lab_plugin_ex_longsword",
+        "kind": "skillPlugin",
+        "id": "ex_longsword",
+        "name": "双刀",
+        "desc": "范围改为 [0,3]",
+        "slot": "exclusive",
+        "category": "近战·双刀",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [],
+        "exclusive": {
+          "forTypes": [
+            "melee"
+          ],
+          "overrides": {
+            "range": [
+              0,
+              3
+            ],
+            "cost": {
+              "hp": 0,
+              "mp": 0,
+              "sp": 24
+            },
+            "cooldown": 4
+          }
+        },
+        "forTypes": [
+          "melee"
+        ],
+        "animKey": "ex_longsword",
+        "sfxKey": "cast_longsword",
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "skillPlugin",
+      "item": {
+        "uid": "lab_plugin_ex_dagger",
+        "kind": "skillPlugin",
+        "id": "ex_dagger",
+        "name": "匕首",
+        "desc": "范围改为 [0,1]；暴击率 +25%、暴击倍率 +0.50",
+        "slot": "exclusive",
+        "category": "近战·匕首",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [],
+        "exclusive": {
+          "forTypes": [
+            "melee"
+          ],
+          "overrides": {
+            "range": [
+              0,
+              1
+            ],
+            "multiplier": 0.9,
+            "cost": {
+              "hp": 0,
+              "mp": 0,
+              "sp": 8
+            },
+            "cooldown": 1
+          },
+          "specials": {
+            "critChance": 0.25,
+            "critMul": 0.5
+          }
+        },
+        "forTypes": [
+          "melee"
+        ],
+        "animKey": "ex_dagger",
+        "sfxKey": "cast_dagger",
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "skillPlugin",
+      "item": {
+        "uid": "lab_plugin_ex_whirl",
+        "kind": "skillPlugin",
+        "id": "ex_whirl",
+        "name": "旋风斩",
+        "desc": "范围改为 [-1,1]",
+        "slot": "exclusive",
+        "category": "近战·旋风斩",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [],
+        "exclusive": {
+          "forTypes": [
+            "melee"
+          ],
+          "overrides": {
+            "range": [
+              -1,
+              1
+            ],
+            "cost": {
+              "hp": 0,
+              "mp": 0,
+              "sp": 12
+            },
+            "cooldown": 2
+          }
+        },
+        "forTypes": [
+          "melee"
+        ],
+        "animKey": "ex_whirl",
+        "sfxKey": "cast_whirl",
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "skillPlugin",
+      "item": {
+        "uid": "lab_plugin_ex_hammer",
+        "kind": "skillPlugin",
+        "id": "ex_hammer",
+        "name": "重锤",
+        "desc": "命中后施加 1 tick 眩晕",
+        "slot": "exclusive",
+        "category": "近战·重锤",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [],
+        "exclusive": {
+          "forTypes": [
+            "melee"
+          ],
+          "overrides": {
+            "range": [
+              0,
+              2
+            ],
+            "cost": {
+              "hp": 0,
+              "mp": 0,
+              "sp": 32
+            },
+            "cooldown": 4
+          },
+          "hitEffects": [
+            {
+              "kind": "control",
+              "displacement": 0,
+              "remaining": 1
+            }
+          ]
+        },
+        "forTypes": [
+          "melee"
+        ],
+        "animKey": "ex_hammer",
+        "sfxKey": "cast_hammer",
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "skillPlugin",
+      "item": {
+        "uid": "lab_plugin_ex_pierce",
+        "kind": "skillPlugin",
+        "id": "ex_pierce",
+        "name": "穿甲",
+        "desc": "弹幕等级 +2；倍率 1.40",
+        "slot": "exclusive",
+        "category": "平射·穿甲",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [],
+        "exclusive": {
+          "forTypes": [
+            "straight"
+          ],
+          "overrides": {
+            "bulletLevel": 1,
+            "multiplier": 1.4,
+            "cost": {
+              "hp": 0,
+              "mp": 3,
+              "sp": 2
+            },
+            "cooldown": 2
+          }
+        },
+        "forTypes": [
+          "straight"
+        ],
+        "animKey": "ex_pierce",
+        "sfxKey": "cast_pierce",
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "skillPlugin",
+      "item": {
+        "uid": "lab_plugin_ex_rapid",
+        "kind": "skillPlugin",
+        "id": "ex_rapid",
+        "name": "连射",
+        "desc": "弹幕数随品质；单发伤害降低；弹幕等级 −1",
+        "slot": "exclusive",
+        "category": "平射·连射",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [],
+        "exclusive": {
+          "forTypes": [
+            "straight"
+          ],
+          "overrides": {
+            "bulletLevel": 4,
+            "bulletCount": 3,
+            "multiplier": 0.45,
+            "cost": {
+              "hp": 0,
+              "mp": 6,
+              "sp": 2
+            },
+            "cooldown": 1
+          },
+          "qualityOverrides": {
+            "common": {
+              "bulletCount": 3
+            },
+            "rare": {
+              "bulletCount": 3
+            },
+            "epic": {
+              "bulletCount": 4
+            },
+            "legendary": {
+              "bulletCount": 4
+            },
+            "mythic": {
+              "bulletCount": 5
+            }
+          }
+        },
+        "forTypes": [
+          "straight"
+        ],
+        "animKey": "ex_rapid",
+        "sfxKey": "cast_rapid",
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "skillPlugin",
+      "item": {
+        "uid": "lab_plugin_ex_scatter",
+        "kind": "skillPlugin",
+        "id": "ex_scatter",
+        "name": "霰弹",
+        "desc": "射程 −3、弹幕 +4、单发伤害降低、命中击退、弹幕等级 −1",
+        "slot": "exclusive",
+        "category": "平射·霰弹",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [],
+        "exclusive": {
+          "forTypes": [
+            "straight"
+          ],
+          "overrides": {
+            "range": 2,
+            "bulletCount": 5,
+            "bulletLevel": 4,
+            "multiplier": 0.5,
+            "cost": {
+              "hp": 0,
+              "mp": 13,
+              "sp": 6
+            },
+            "cooldown": 4
+          },
+          "hitEffects": [
+            {
+              "kind": "control",
+              "displacementFrom": "v",
+              "sign": 1,
+              "remaining": 1,
+              "params": {
+                "v": 1
+              }
+            }
+          ]
+        },
+        "forTypes": [
+          "straight"
+        ],
+        "animKey": "ex_scatter",
+        "sfxKey": "cast_scatter",
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "skillPlugin",
+      "item": {
+        "uid": "lab_plugin_ex_snipe",
+        "kind": "skillPlugin",
+        "id": "ex_snipe",
+        "name": "狙击",
+        "desc": "弹幕等级 +1、射程 +3；暴击率 +30%、暴击倍率 +0.50",
+        "slot": "exclusive",
+        "category": "平射·狙击",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [],
+        "exclusive": {
+          "forTypes": [
+            "straight"
+          ],
+          "overrides": {
+            "bulletLevel": 2,
+            "range": 8,
+            "multiplier": 1,
+            "cost": {
+              "hp": 0,
+              "mp": 9,
+              "sp": 4
+            },
+            "cooldown": 2
+          },
+          "specials": {
+            "critChance": 0.3,
+            "critMul": 0.5
+          }
+        },
+        "forTypes": [
+          "straight"
+        ],
+        "animKey": "ex_snipe",
+        "sfxKey": "cast_snipe",
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "skillPlugin",
+      "item": {
+        "uid": "lab_plugin_ex_fireball",
+        "kind": "skillPlugin",
+        "id": "ex_fireball",
+        "name": "火球",
+        "desc": "范围改为 [-1,1]；命中后每 tick 造成 20% 攻击力伤害，持续 3 tick",
+        "slot": "exclusive",
+        "category": "定点·火球",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [],
+        "exclusive": {
+          "forTypes": [
+            "vertical"
+          ],
+          "overrides": {
+            "range": 5,
+            "area": [
+              -1,
+              1
+            ],
+            "falloff": 0.2,
+            "multiplier": 1,
+            "cost": {
+              "hp": 0,
+              "mp": 32,
+              "sp": 0
+            },
+            "cooldown": 5
+          },
+          "hitEffects": [
+            {
+              "kind": "continuous",
+              "stat": "hp",
+              "multFrom": "v",
+              "params": {
+                "v": 0.2
+              },
+              "remaining": 3
+            }
+          ]
+        },
+        "forTypes": [
+          "vertical"
+        ],
+        "animKey": "ex_fireball",
+        "sfxKey": "cast_fireball",
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "skillPlugin",
+      "item": {
+        "uid": "lab_plugin_ex_rain",
+        "kind": "skillPlugin",
+        "id": "ex_rain",
+        "name": "箭雨",
+        "desc": "射程 +2、范围改为 [-2,2]、伤害降低、不再衰减",
+        "slot": "exclusive",
+        "category": "定点·箭雨",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [],
+        "exclusive": {
+          "forTypes": [
+            "vertical"
+          ],
+          "overrides": {
+            "range": 7,
+            "area": [
+              -2,
+              2
+            ],
+            "falloff": 0,
+            "multiplier": 0.5,
+            "cost": {
+              "hp": 0,
+              "mp": 24,
+              "sp": 0
+            },
+            "cooldown": 4
+          }
+        },
+        "forTypes": [
+          "vertical"
+        ],
+        "animKey": "ex_rain",
+        "sfxKey": "cast_rain",
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "skillPlugin",
+      "item": {
+        "uid": "lab_plugin_ex_vine",
+        "kind": "skillPlugin",
+        "id": "ex_vine",
+        "name": "藤蔓",
+        "desc": "射程 −2；命中 2 tick 眩晕",
+        "slot": "exclusive",
+        "category": "定点·藤蔓",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [],
+        "exclusive": {
+          "forTypes": [
+            "vertical"
+          ],
+          "overrides": {
+            "range": 3,
+            "area": [
+              0,
+              0
+            ],
+            "falloff": 0.2,
+            "multiplier": 1,
+            "cost": {
+              "hp": 0,
+              "mp": 30,
+              "sp": 0
+            },
+            "cooldown": 5
+          },
+          "hitEffects": [
+            {
+              "kind": "control",
+              "displacement": 0,
+              "remaining": 2
+            }
+          ]
+        },
+        "forTypes": [
+          "vertical"
+        ],
+        "animKey": "ex_vine",
+        "sfxKey": "cast_vine",
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "skillPlugin",
+      "item": {
+        "uid": "lab_plugin_ex_curse",
+        "kind": "skillPlugin",
+        "id": "ex_curse",
+        "name": "诅咒",
+        "desc": "范围改为 [-1,1]；命中 −4 防御 × 3 tick",
+        "slot": "exclusive",
+        "category": "定点·诅咒",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [],
+        "exclusive": {
+          "forTypes": [
+            "vertical"
+          ],
+          "overrides": {
+            "range": 5,
+            "area": [
+              -1,
+              1
+            ],
+            "falloff": 0.2,
+            "multiplier": 1,
+            "cost": {
+              "hp": 0,
+              "mp": 27,
+              "sp": 0
+            },
+            "cooldown": 4
+          },
+          "hitEffects": [
+            {
+              "kind": "continuous",
+              "stat": "def",
+              "delta": -4,
+              "remaining": 3
+            }
+          ]
+        },
+        "forTypes": [
+          "vertical"
+        ],
+        "animKey": "ex_curse",
+        "sfxKey": "cast_curse",
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "skillPlugin",
+      "item": {
+        "uid": "lab_plugin_ex_bash",
+        "kind": "skillPlugin",
+        "id": "ex_bash",
+        "name": "盾突",
+        "desc": "造成伤害；释放时自身 防御 +4 × 2 tick",
+        "slot": "exclusive",
+        "category": "位移·盾突",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [],
+        "exclusive": {
+          "forTypes": [
+            "displacement"
+          ],
+          "overrides": {
+            "distance": 3,
+            "dealDamage": true,
+            "multiplier": 0.8,
+            "cost": {
+              "hp": 0,
+              "mp": 0,
+              "sp": 33
+            },
+            "cooldown": 4
+          },
+          "castEffects": [
+            {
+              "kind": "continuous",
+              "stat": "def",
+              "delta": 4,
+              "remaining": 2
+            }
+          ],
+          "hitEffects": [
+            {
+              "kind": "control",
+              "displacementFrom": "v",
+              "sign": 1,
+              "remaining": 1,
+              "params": {
+                "v": 1
+              }
+            }
+          ]
+        },
+        "forTypes": [
+          "displacement"
+        ],
+        "animKey": "ex_bash",
+        "sfxKey": "cast_bash",
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "skillPlugin",
+      "item": {
+        "uid": "lab_plugin_ex_blink",
+        "kind": "skillPlugin",
+        "id": "ex_blink",
+        "name": "瞬移",
+        "desc": "穿过敌人、全程闪避、距离改为 5",
+        "slot": "exclusive",
+        "category": "位移·瞬移",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [],
+        "exclusive": {
+          "forTypes": [
+            "displacement"
+          ],
+          "overrides": {
+            "distance": 5,
+            "passThroughEnemy": true,
+            "fullDodgeDuring": true,
+            "cost": {
+              "hp": 0,
+              "mp": 0,
+              "sp": 35
+            },
+            "cooldown": 7
+          }
+        },
+        "forTypes": [
+          "displacement"
+        ],
+        "animKey": "ex_blink",
+        "sfxKey": "cast_blink",
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "skillPlugin",
+      "item": {
+        "uid": "lab_plugin_ex_thrust",
+        "kind": "skillPlugin",
+        "id": "ex_thrust",
+        "name": "突刺",
+        "desc": "造成伤害；暴击率 +25%、暴击倍率 +0.50；距离 −1",
+        "slot": "exclusive",
+        "category": "位移·突刺",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [],
+        "exclusive": {
+          "forTypes": [
+            "displacement"
+          ],
+          "overrides": {
+            "distance": 2,
+            "dealDamage": true,
+            "multiplier": 0.8,
+            "passThroughEnemy": true,
+            "cost": {
+              "hp": 0,
+              "mp": 0,
+              "sp": 19
+            },
+            "cooldown": 4
+          },
+          "specials": {
+            "critChance": 0.25,
+            "critMul": 0.5
+          }
+        },
+        "forTypes": [
+          "displacement"
+        ],
+        "animKey": "ex_thrust",
+        "sfxKey": "cast_thrust",
+        "equipped": false
+      }
+    },
+    {
+      "bucket": "skillPlugin",
+      "item": {
+        "uid": "lab_plugin_ex_retreat",
+        "kind": "skillPlugin",
+        "id": "ex_retreat",
+        "name": "后撤",
+        "desc": "向背向位移 2 格；释放时自身 攻击 +4.5 × 2 tick",
+        "slot": "exclusive",
+        "category": "位移·后撤",
+        "quality": "mythic",
+        "tier": 1,
+        "affixes": [],
+        "exclusive": {
+          "forTypes": [
+            "displacement"
+          ],
+          "overrides": {
+            "distance": 2,
+            "moveDir": "backward",
+            "cost": {
+              "hp": 0,
+              "mp": 0,
+              "sp": 11
+            },
+            "cooldown": 3
+          },
+          "castEffects": [
+            {
+              "kind": "continuous",
+              "stat": "atk",
+              "delta": 4.5,
+              "remaining": 2
+            }
+          ]
+        },
+        "forTypes": [
+          "displacement"
+        ],
+        "animKey": "ex_retreat",
+        "sfxKey": "cast_retreat",
+        "equipped": false
+      }
+    }
+  ],
+  "placements": [
+    {
+      "targetUid": "lab_role_role_bal",
+      "where": "role.slots[0]",
+      "slotIndex": 0,
+      "slotType": "def",
+      "pluginUid": "lab_plugin_rp_def_flat_c3",
+      "pluginId": "rp_def_flat_c3",
+      "pluginSlot": "def",
+      "pointCost": 3,
+      "source": "ailab",
+      "note": null
+    },
+    {
+      "targetUid": "lab_role_role_bal",
+      "where": "role.slots[1]",
+      "slotIndex": 1,
+      "slotType": "sp",
+      "pluginUid": "lab_plugin_rp_sp_flat_c3",
+      "pluginId": "rp_sp_flat_c3",
+      "pluginSlot": "sp",
+      "pointCost": 3,
+      "source": "ailab",
+      "note": null
+    },
+    {
+      "targetUid": "lab_role_role_bal",
+      "where": "role.slots[3]",
+      "slotIndex": 3,
+      "slotType": "special",
+      "pluginUid": "lab_plugin_rp_lowhp",
+      "pluginId": "rp_lowhp",
+      "pluginSlot": "special",
+      "pointCost": 2,
+      "source": "ailab",
+      "note": null
+    },
+    {
+      "targetUid": "lab_role_role_bal",
+      "where": "role.slots[4]",
+      "slotIndex": 4,
+      "slotType": "mp",
+      "pluginUid": "lab_plugin_rp_mp_flat_c3",
+      "pluginId": "rp_mp_flat_c3",
+      "pluginSlot": "mp",
+      "pointCost": 3,
+      "source": "ailab",
+      "note": null
+    },
+    {
+      "targetUid": "lab_role_role_bal",
+      "where": "role.slots[5]",
+      "slotIndex": 5,
+      "slotType": "any",
+      "pluginUid": "lab_plugin_rp_atk_pct_c3",
+      "pluginId": "rp_atk_pct_c3",
+      "pluginSlot": "atk",
+      "pointCost": 3,
+      "source": "ailab",
+      "note": null
+    },
+    {
+      "targetUid": "lab_skill_skill_melee",
+      "where": "skills[0].slots[0]",
+      "slotIndex": 0,
+      "slotType": "exclusive",
+      "pluginUid": "lab_plugin_ex_longsword",
+      "pluginId": "ex_longsword",
+      "pluginSlot": "exclusive",
+      "pointCost": 0,
+      "source": "ailab",
+      "note": null
+    },
+    {
+      "targetUid": "lab_skill_skill_melee",
+      "where": "skills[0].slots[1]",
+      "slotIndex": 1,
+      "slotType": "general",
+      "pluginUid": "lab_plugin_sk_mult",
+      "pluginId": "sk_mult",
+      "pluginSlot": "general",
+      "pointCost": 0,
+      "source": "ailab",
+      "note": null
+    },
+    {
+      "targetUid": "lab_skill_skill_melee",
+      "where": "skills[0].slots[2]",
+      "slotIndex": 2,
+      "slotType": "general",
+      "pluginUid": "lab_plugin_sk_crit",
+      "pluginId": "sk_crit",
+      "pluginSlot": "general",
+      "pointCost": 0,
+      "source": "ailab",
+      "note": null
+    },
+    {
+      "targetUid": "lab_skill_skill_melee",
+      "where": "skills[0].slots[3]",
+      "slotIndex": 3,
+      "slotType": "general",
+      "pluginUid": "lab_plugin_sk_critdmg",
+      "pluginId": "sk_critdmg",
+      "pluginSlot": "general",
+      "pointCost": 0,
+      "source": "ailab",
+      "note": null
+    },
+    {
+      "targetUid": "lab_skill_skill_melee",
+      "where": "skills[0].slots[4]",
+      "slotIndex": 4,
+      "slotType": "general",
+      "pluginUid": "lab_plugin_sk_cd_down",
+      "pluginId": "sk_cd_down",
+      "pluginSlot": "general",
+      "pointCost": 0,
+      "source": "ailab",
+      "note": null
+    },
+    {
+      "targetUid": "lab_skill_skill_straight",
+      "where": "skills[1].slots[0]",
+      "slotIndex": 0,
+      "slotType": "exclusive",
+      "pluginUid": "lab_plugin_ex_pierce",
+      "pluginId": "ex_pierce",
+      "pluginSlot": "exclusive",
+      "pointCost": 0,
+      "source": "ailab",
+      "note": null
+    },
+    {
+      "targetUid": "lab_skill_skill_straight",
+      "where": "skills[1].slots[1]",
+      "slotIndex": 1,
+      "slotType": "general",
+      "pluginUid": "lab_plugin_sk_sp_down",
+      "pluginId": "sk_sp_down",
+      "pluginSlot": "general",
+      "pointCost": 0,
+      "source": "ailab",
+      "note": null
+    },
+    {
+      "targetUid": "lab_skill_skill_straight",
+      "where": "skills[1].slots[2]",
+      "slotIndex": 2,
+      "slotType": "general",
+      "pluginUid": "lab_plugin_sk_mp_down",
+      "pluginId": "sk_mp_down",
+      "pluginSlot": "general",
+      "pointCost": 0,
+      "source": "ailab",
+      "note": null
+    },
+    {
+      "targetUid": "lab_skill_skill_straight",
+      "where": "skills[1].slots[3]",
+      "slotIndex": 3,
+      "slotType": "general",
+      "pluginUid": "lab_plugin_sk_true",
+      "pluginId": "sk_true",
+      "pluginSlot": "general",
+      "pointCost": 0,
+      "source": "ailab",
+      "note": null
+    },
+    {
+      "targetUid": "lab_skill_skill_vertical",
+      "where": "skills[2].slots[0]",
+      "slotIndex": 0,
+      "slotType": "exclusive",
+      "pluginUid": "lab_plugin_ex_fireball",
+      "pluginId": "ex_fireball",
+      "pluginSlot": "exclusive",
+      "pointCost": 0,
+      "source": "ailab",
+      "note": null
+    },
+    {
+      "targetUid": "lab_role_role_bal",
+      "where": "role.slots[2]",
+      "slotIndex": 2,
+      "slotType": "sp",
+      "pluginUid": "lab_plugin_rp_sp_flat_c1",
+      "pluginId": "rp_sp_flat_c1",
+      "pluginSlot": "sp",
+      "pointCost": 1,
+      "source": "autoplace",
+      "note": null
+    }
+  ],
+  "dropped": [],
+  "unplaced": [
+    {
+      "pluginUid": "lab_plugin_rp_atk_pct_c1",
+      "pluginId": "rp_atk_pct_c1",
+      "pluginSlot": "atk",
+      "pointCost": 1,
+      "code": "no_free_slot",
+      "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用",
+      "byTarget": [
+        {
+          "targetUid": "lab_role_role_bal",
+          "label": "角色 role_bal",
+          "code": "no_free_slot",
+          "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用"
+        }
+      ]
+    },
+    {
+      "pluginUid": "lab_plugin_rp_atk_pct",
+      "pluginId": "rp_atk_pct",
+      "pluginSlot": "atk",
+      "pointCost": 2,
+      "code": "no_free_slot",
+      "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用",
+      "byTarget": [
+        {
+          "targetUid": "lab_role_role_bal",
+          "label": "角色 role_bal",
+          "code": "no_free_slot",
+          "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用"
+        }
+      ]
+    },
+    {
+      "pluginUid": "lab_plugin_rp_atk_flat_c1",
+      "pluginId": "rp_atk_flat_c1",
+      "pluginSlot": "atk",
+      "pointCost": 1,
+      "code": "no_free_slot",
+      "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用",
+      "byTarget": [
+        {
+          "targetUid": "lab_role_role_bal",
+          "label": "角色 role_bal",
+          "code": "no_free_slot",
+          "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用"
+        }
+      ]
+    },
+    {
+      "pluginUid": "lab_plugin_rp_atk_flat",
+      "pluginId": "rp_atk_flat",
+      "pluginSlot": "atk",
+      "pointCost": 2,
+      "code": "no_free_slot",
+      "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用",
+      "byTarget": [
+        {
+          "targetUid": "lab_role_role_bal",
+          "label": "角色 role_bal",
+          "code": "no_free_slot",
+          "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用"
+        }
+      ]
+    },
+    {
+      "pluginUid": "lab_plugin_rp_atk_flat_c3",
+      "pluginId": "rp_atk_flat_c3",
+      "pluginSlot": "atk",
+      "pointCost": 3,
+      "code": "no_free_slot",
+      "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用",
+      "byTarget": [
+        {
+          "targetUid": "lab_role_role_bal",
+          "label": "角色 role_bal",
+          "code": "no_free_slot",
+          "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用"
+        }
+      ]
+    },
+    {
+      "pluginUid": "lab_plugin_rp_hp_pct_c1",
+      "pluginId": "rp_hp_pct_c1",
+      "pluginSlot": "hp",
+      "pointCost": 1,
+      "code": "no_free_slot",
+      "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用",
+      "byTarget": [
+        {
+          "targetUid": "lab_role_role_bal",
+          "label": "角色 role_bal",
+          "code": "no_free_slot",
+          "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用"
+        }
+      ]
+    },
+    {
+      "pluginUid": "lab_plugin_rp_hp_pct",
+      "pluginId": "rp_hp_pct",
+      "pluginSlot": "hp",
+      "pointCost": 2,
+      "code": "no_free_slot",
+      "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用",
+      "byTarget": [
+        {
+          "targetUid": "lab_role_role_bal",
+          "label": "角色 role_bal",
+          "code": "no_free_slot",
+          "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用"
+        }
+      ]
+    },
+    {
+      "pluginUid": "lab_plugin_rp_hp_pct_c3",
+      "pluginId": "rp_hp_pct_c3",
+      "pluginSlot": "hp",
+      "pointCost": 3,
+      "code": "no_free_slot",
+      "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用",
+      "byTarget": [
+        {
+          "targetUid": "lab_role_role_bal",
+          "label": "角色 role_bal",
+          "code": "no_free_slot",
+          "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用"
+        }
+      ]
+    },
+    {
+      "pluginUid": "lab_plugin_rp_hp_flat_c1",
+      "pluginId": "rp_hp_flat_c1",
+      "pluginSlot": "hp",
+      "pointCost": 1,
+      "code": "no_free_slot",
+      "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用",
+      "byTarget": [
+        {
+          "targetUid": "lab_role_role_bal",
+          "label": "角色 role_bal",
+          "code": "no_free_slot",
+          "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用"
+        }
+      ]
+    },
+    {
+      "pluginUid": "lab_plugin_rp_hp_flat",
+      "pluginId": "rp_hp_flat",
+      "pluginSlot": "hp",
+      "pointCost": 2,
+      "code": "no_free_slot",
+      "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用",
+      "byTarget": [
+        {
+          "targetUid": "lab_role_role_bal",
+          "label": "角色 role_bal",
+          "code": "no_free_slot",
+          "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用"
+        }
+      ]
+    },
+    {
+      "pluginUid": "lab_plugin_rp_hp_flat_c3",
+      "pluginId": "rp_hp_flat_c3",
+      "pluginSlot": "hp",
+      "pointCost": 3,
+      "code": "no_free_slot",
+      "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用",
+      "byTarget": [
+        {
+          "targetUid": "lab_role_role_bal",
+          "label": "角色 role_bal",
+          "code": "no_free_slot",
+          "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用"
+        }
+      ]
+    },
+    {
+      "pluginUid": "lab_plugin_rp_def_flat_c1",
+      "pluginId": "rp_def_flat_c1",
+      "pluginSlot": "def",
+      "pointCost": 1,
+      "code": "no_free_slot",
+      "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用",
+      "byTarget": [
+        {
+          "targetUid": "lab_role_role_bal",
+          "label": "角色 role_bal",
+          "code": "no_free_slot",
+          "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用"
+        }
+      ]
+    },
+    {
+      "pluginUid": "lab_plugin_rp_def_flat",
+      "pluginId": "rp_def_flat",
+      "pluginSlot": "def",
+      "pointCost": 2,
+      "code": "no_free_slot",
+      "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用",
+      "byTarget": [
+        {
+          "targetUid": "lab_role_role_bal",
+          "label": "角色 role_bal",
+          "code": "no_free_slot",
+          "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用"
+        }
+      ]
+    },
+    {
+      "pluginUid": "lab_plugin_rp_sp_opt_c1",
+      "pluginId": "rp_sp_opt_c1",
+      "pluginSlot": "sp",
+      "pointCost": 1,
+      "code": "no_free_slot",
+      "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用",
+      "byTarget": [
+        {
+          "targetUid": "lab_role_role_bal",
+          "label": "角色 role_bal",
+          "code": "no_free_slot",
+          "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用"
+        }
+      ]
+    },
+    {
+      "pluginUid": "lab_plugin_rp_sp_opt",
+      "pluginId": "rp_sp_opt",
+      "pluginSlot": "sp",
+      "pointCost": 2,
+      "code": "no_free_slot",
+      "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用",
+      "byTarget": [
+        {
+          "targetUid": "lab_role_role_bal",
+          "label": "角色 role_bal",
+          "code": "no_free_slot",
+          "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用"
+        }
+      ]
+    },
+    {
+      "pluginUid": "lab_plugin_rp_sp_opt_c3",
+      "pluginId": "rp_sp_opt_c3",
+      "pluginSlot": "sp",
+      "pointCost": 3,
+      "code": "no_free_slot",
+      "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用",
+      "byTarget": [
+        {
+          "targetUid": "lab_role_role_bal",
+          "label": "角色 role_bal",
+          "code": "no_free_slot",
+          "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用"
+        }
+      ]
+    },
+    {
+      "pluginUid": "lab_plugin_rp_sp_flat",
+      "pluginId": "rp_sp_flat",
+      "pluginSlot": "sp",
+      "pointCost": 2,
+      "code": "no_free_slot",
+      "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用",
+      "byTarget": [
+        {
+          "targetUid": "lab_role_role_bal",
+          "label": "角色 role_bal",
+          "code": "no_free_slot",
+          "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用"
+        }
+      ]
+    },
+    {
+      "pluginUid": "lab_plugin_rp_mp_opt_c1",
+      "pluginId": "rp_mp_opt_c1",
+      "pluginSlot": "mp",
+      "pointCost": 1,
+      "code": "no_free_slot",
+      "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用",
+      "byTarget": [
+        {
+          "targetUid": "lab_role_role_bal",
+          "label": "角色 role_bal",
+          "code": "no_free_slot",
+          "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用"
+        }
+      ]
+    },
+    {
+      "pluginUid": "lab_plugin_rp_mp_opt",
+      "pluginId": "rp_mp_opt",
+      "pluginSlot": "mp",
+      "pointCost": 2,
+      "code": "no_free_slot",
+      "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用",
+      "byTarget": [
+        {
+          "targetUid": "lab_role_role_bal",
+          "label": "角色 role_bal",
+          "code": "no_free_slot",
+          "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用"
+        }
+      ]
+    },
+    {
+      "pluginUid": "lab_plugin_rp_mp_opt_c3",
+      "pluginId": "rp_mp_opt_c3",
+      "pluginSlot": "mp",
+      "pointCost": 3,
+      "code": "no_free_slot",
+      "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用",
+      "byTarget": [
+        {
+          "targetUid": "lab_role_role_bal",
+          "label": "角色 role_bal",
+          "code": "no_free_slot",
+          "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用"
+        }
+      ]
+    },
+    {
+      "pluginUid": "lab_plugin_rp_mp_flat_c1",
+      "pluginId": "rp_mp_flat_c1",
+      "pluginSlot": "mp",
+      "pointCost": 1,
+      "code": "no_free_slot",
+      "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用",
+      "byTarget": [
+        {
+          "targetUid": "lab_role_role_bal",
+          "label": "角色 role_bal",
+          "code": "no_free_slot",
+          "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用"
+        }
+      ]
+    },
+    {
+      "pluginUid": "lab_plugin_rp_mp_flat",
+      "pluginId": "rp_mp_flat",
+      "pluginSlot": "mp",
+      "pointCost": 2,
+      "code": "no_free_slot",
+      "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用",
+      "byTarget": [
+        {
+          "targetUid": "lab_role_role_bal",
+          "label": "角色 role_bal",
+          "code": "no_free_slot",
+          "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用"
+        }
+      ]
+    },
+    {
+      "pluginUid": "lab_plugin_rp_regen",
+      "pluginId": "rp_regen",
+      "pluginSlot": "special",
+      "pointCost": 3,
+      "code": "no_free_slot",
+      "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用",
+      "byTarget": [
+        {
+          "targetUid": "lab_role_role_bal",
+          "label": "角色 role_bal",
+          "code": "no_free_slot",
+          "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用"
+        }
+      ]
+    },
+    {
+      "pluginUid": "lab_plugin_rp_sp_regen",
+      "pluginId": "rp_sp_regen",
+      "pluginSlot": "sp",
+      "pointCost": 3,
+      "code": "no_free_slot",
+      "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用",
+      "byTarget": [
+        {
+          "targetUid": "lab_role_role_bal",
+          "label": "角色 role_bal",
+          "code": "no_free_slot",
+          "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用"
+        }
+      ]
+    },
+    {
+      "pluginUid": "lab_plugin_rp_mp_regen",
+      "pluginId": "rp_mp_regen",
+      "pluginSlot": "mp",
+      "pointCost": 3,
+      "code": "no_free_slot",
+      "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用",
+      "byTarget": [
+        {
+          "targetUid": "lab_role_role_bal",
+          "label": "角色 role_bal",
+          "code": "no_free_slot",
+          "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用"
+        }
+      ]
+    },
+    {
+      "pluginUid": "lab_plugin_rp_dodge",
+      "pluginId": "rp_dodge",
+      "pluginSlot": "special",
+      "pointCost": 2,
+      "code": "no_free_slot",
+      "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用",
+      "byTarget": [
+        {
+          "targetUid": "lab_role_role_bal",
+          "label": "角色 role_bal",
+          "code": "no_free_slot",
+          "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用"
+        }
+      ]
+    },
+    {
+      "pluginUid": "lab_plugin_rp_dodge_c3",
+      "pluginId": "rp_dodge_c3",
+      "pluginSlot": "special",
+      "pointCost": 3,
+      "code": "no_free_slot",
+      "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用",
+      "byTarget": [
+        {
+          "targetUid": "lab_role_role_bal",
+          "label": "角色 role_bal",
+          "code": "no_free_slot",
+          "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用"
+        }
+      ]
+    },
+    {
+      "pluginUid": "lab_plugin_rp_crit",
+      "pluginId": "rp_crit",
+      "pluginSlot": "special",
+      "pointCost": 2,
+      "code": "no_free_slot",
+      "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用",
+      "byTarget": [
+        {
+          "targetUid": "lab_role_role_bal",
+          "label": "角色 role_bal",
+          "code": "no_free_slot",
+          "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用"
+        }
+      ]
+    },
+    {
+      "pluginUid": "lab_plugin_rp_crit_c3",
+      "pluginId": "rp_crit_c3",
+      "pluginSlot": "special",
+      "pointCost": 3,
+      "code": "no_free_slot",
+      "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用",
+      "byTarget": [
+        {
+          "targetUid": "lab_role_role_bal",
+          "label": "角色 role_bal",
+          "code": "no_free_slot",
+          "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用"
+        }
+      ]
+    },
+    {
+      "pluginUid": "lab_plugin_rp_lifesteal",
+      "pluginId": "rp_lifesteal",
+      "pluginSlot": "special",
+      "pointCost": 2,
+      "code": "no_free_slot",
+      "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用",
+      "byTarget": [
+        {
+          "targetUid": "lab_role_role_bal",
+          "label": "角色 role_bal",
+          "code": "no_free_slot",
+          "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用"
+        }
+      ]
+    },
+    {
+      "pluginUid": "lab_plugin_rp_lifesteal_c3",
+      "pluginId": "rp_lifesteal_c3",
+      "pluginSlot": "special",
+      "pointCost": 3,
+      "code": "no_free_slot",
+      "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用",
+      "byTarget": [
+        {
+          "targetUid": "lab_role_role_bal",
+          "label": "角色 role_bal",
+          "code": "no_free_slot",
+          "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用"
+        }
+      ]
+    },
+    {
+      "pluginUid": "lab_plugin_rp_thorns",
+      "pluginId": "rp_thorns",
+      "pluginSlot": "special",
+      "pointCost": 2,
+      "code": "no_free_slot",
+      "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用",
+      "byTarget": [
+        {
+          "targetUid": "lab_role_role_bal",
+          "label": "角色 role_bal",
+          "code": "no_free_slot",
+          "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用"
+        }
+      ]
+    },
+    {
+      "pluginUid": "lab_plugin_rp_thorns_c3",
+      "pluginId": "rp_thorns_c3",
+      "pluginSlot": "special",
+      "pointCost": 3,
+      "code": "no_free_slot",
+      "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用",
+      "byTarget": [
+        {
+          "targetUid": "lab_role_role_bal",
+          "label": "角色 role_bal",
+          "code": "no_free_slot",
+          "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用"
+        }
+      ]
+    },
+    {
+      "pluginUid": "lab_plugin_rp_critdmg",
+      "pluginId": "rp_critdmg",
+      "pluginSlot": "special",
+      "pointCost": 2,
+      "code": "no_free_slot",
+      "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用",
+      "byTarget": [
+        {
+          "targetUid": "lab_role_role_bal",
+          "label": "角色 role_bal",
+          "code": "no_free_slot",
+          "message": "无空槽：角色 role_bal 类型匹配的槽已全部占用"
+        }
+      ]
+    },
+    {
+      "pluginUid": "lab_plugin_ex_dagger",
+      "pluginId": "ex_dagger",
+      "pluginSlot": "exclusive",
+      "pointCost": 0,
+      "code": "no_free_slot",
+      "message": "无空槽：技能 skill_melee 类型匹配的槽已全部占用",
+      "byTarget": [
+        {
+          "targetUid": "lab_skill_skill_melee",
+          "label": "技能 skill_melee",
+          "code": "no_free_slot",
+          "message": "无空槽：技能 skill_melee 类型匹配的槽已全部占用"
+        },
+        {
+          "targetUid": "lab_skill_skill_straight",
+          "label": "技能 skill_straight",
+          "code": "no_slot_type",
+          "message": "槽类型不符：插件 slot=exclusive（forTypes=[\"melee\"]） 与 技能 skill_straight 的槽 [exclusive/general/general/general/general] 全不匹配"
+        },
+        {
+          "targetUid": "lab_skill_skill_vertical",
+          "label": "技能 skill_vertical",
+          "code": "no_slot_type",
+          "message": "槽类型不符：插件 slot=exclusive（forTypes=[\"melee\"]） 与 技能 skill_vertical 的槽 [exclusive/general/general/general/general] 全不匹配"
+        }
+      ]
+    },
+    {
+      "pluginUid": "lab_plugin_ex_whirl",
+      "pluginId": "ex_whirl",
+      "pluginSlot": "exclusive",
+      "pointCost": 0,
+      "code": "no_free_slot",
+      "message": "无空槽：技能 skill_melee 类型匹配的槽已全部占用",
+      "byTarget": [
+        {
+          "targetUid": "lab_skill_skill_melee",
+          "label": "技能 skill_melee",
+          "code": "no_free_slot",
+          "message": "无空槽：技能 skill_melee 类型匹配的槽已全部占用"
+        },
+        {
+          "targetUid": "lab_skill_skill_straight",
+          "label": "技能 skill_straight",
+          "code": "no_slot_type",
+          "message": "槽类型不符：插件 slot=exclusive（forTypes=[\"melee\"]） 与 技能 skill_straight 的槽 [exclusive/general/general/general/general] 全不匹配"
+        },
+        {
+          "targetUid": "lab_skill_skill_vertical",
+          "label": "技能 skill_vertical",
+          "code": "no_slot_type",
+          "message": "槽类型不符：插件 slot=exclusive（forTypes=[\"melee\"]） 与 技能 skill_vertical 的槽 [exclusive/general/general/general/general] 全不匹配"
+        }
+      ]
+    },
+    {
+      "pluginUid": "lab_plugin_ex_hammer",
+      "pluginId": "ex_hammer",
+      "pluginSlot": "exclusive",
+      "pointCost": 0,
+      "code": "no_free_slot",
+      "message": "无空槽：技能 skill_melee 类型匹配的槽已全部占用",
+      "byTarget": [
+        {
+          "targetUid": "lab_skill_skill_melee",
+          "label": "技能 skill_melee",
+          "code": "no_free_slot",
+          "message": "无空槽：技能 skill_melee 类型匹配的槽已全部占用"
+        },
+        {
+          "targetUid": "lab_skill_skill_straight",
+          "label": "技能 skill_straight",
+          "code": "no_slot_type",
+          "message": "槽类型不符：插件 slot=exclusive（forTypes=[\"melee\"]） 与 技能 skill_straight 的槽 [exclusive/general/general/general/general] 全不匹配"
+        },
+        {
+          "targetUid": "lab_skill_skill_vertical",
+          "label": "技能 skill_vertical",
+          "code": "no_slot_type",
+          "message": "槽类型不符：插件 slot=exclusive（forTypes=[\"melee\"]） 与 技能 skill_vertical 的槽 [exclusive/general/general/general/general] 全不匹配"
+        }
+      ]
+    },
+    {
+      "pluginUid": "lab_plugin_ex_rapid",
+      "pluginId": "ex_rapid",
+      "pluginSlot": "exclusive",
+      "pointCost": 0,
+      "code": "no_free_slot",
+      "message": "无空槽：技能 skill_straight 类型匹配的槽已全部占用",
+      "byTarget": [
+        {
+          "targetUid": "lab_skill_skill_straight",
+          "label": "技能 skill_straight",
+          "code": "no_free_slot",
+          "message": "无空槽：技能 skill_straight 类型匹配的槽已全部占用"
+        },
+        {
+          "targetUid": "lab_skill_skill_melee",
+          "label": "技能 skill_melee",
+          "code": "no_slot_type",
+          "message": "槽类型不符：插件 slot=exclusive（forTypes=[\"straight\"]） 与 技能 skill_melee 的槽 [exclusive/general/general/general/general] 全不匹配"
+        },
+        {
+          "targetUid": "lab_skill_skill_vertical",
+          "label": "技能 skill_vertical",
+          "code": "no_slot_type",
+          "message": "槽类型不符：插件 slot=exclusive（forTypes=[\"straight\"]） 与 技能 skill_vertical 的槽 [exclusive/general/general/general/general] 全不匹配"
+        }
+      ]
+    },
+    {
+      "pluginUid": "lab_plugin_ex_scatter",
+      "pluginId": "ex_scatter",
+      "pluginSlot": "exclusive",
+      "pointCost": 0,
+      "code": "no_free_slot",
+      "message": "无空槽：技能 skill_straight 类型匹配的槽已全部占用",
+      "byTarget": [
+        {
+          "targetUid": "lab_skill_skill_straight",
+          "label": "技能 skill_straight",
+          "code": "no_free_slot",
+          "message": "无空槽：技能 skill_straight 类型匹配的槽已全部占用"
+        },
+        {
+          "targetUid": "lab_skill_skill_melee",
+          "label": "技能 skill_melee",
+          "code": "no_slot_type",
+          "message": "槽类型不符：插件 slot=exclusive（forTypes=[\"straight\"]） 与 技能 skill_melee 的槽 [exclusive/general/general/general/general] 全不匹配"
+        },
+        {
+          "targetUid": "lab_skill_skill_vertical",
+          "label": "技能 skill_vertical",
+          "code": "no_slot_type",
+          "message": "槽类型不符：插件 slot=exclusive（forTypes=[\"straight\"]） 与 技能 skill_vertical 的槽 [exclusive/general/general/general/general] 全不匹配"
+        }
+      ]
+    },
+    {
+      "pluginUid": "lab_plugin_ex_snipe",
+      "pluginId": "ex_snipe",
+      "pluginSlot": "exclusive",
+      "pointCost": 0,
+      "code": "no_free_slot",
+      "message": "无空槽：技能 skill_straight 类型匹配的槽已全部占用",
+      "byTarget": [
+        {
+          "targetUid": "lab_skill_skill_straight",
+          "label": "技能 skill_straight",
+          "code": "no_free_slot",
+          "message": "无空槽：技能 skill_straight 类型匹配的槽已全部占用"
+        },
+        {
+          "targetUid": "lab_skill_skill_melee",
+          "label": "技能 skill_melee",
+          "code": "no_slot_type",
+          "message": "槽类型不符：插件 slot=exclusive（forTypes=[\"straight\"]） 与 技能 skill_melee 的槽 [exclusive/general/general/general/general] 全不匹配"
+        },
+        {
+          "targetUid": "lab_skill_skill_vertical",
+          "label": "技能 skill_vertical",
+          "code": "no_slot_type",
+          "message": "槽类型不符：插件 slot=exclusive（forTypes=[\"straight\"]） 与 技能 skill_vertical 的槽 [exclusive/general/general/general/general] 全不匹配"
+        }
+      ]
+    },
+    {
+      "pluginUid": "lab_plugin_ex_rain",
+      "pluginId": "ex_rain",
+      "pluginSlot": "exclusive",
+      "pointCost": 0,
+      "code": "no_free_slot",
+      "message": "无空槽：技能 skill_vertical 类型匹配的槽已全部占用",
+      "byTarget": [
+        {
+          "targetUid": "lab_skill_skill_vertical",
+          "label": "技能 skill_vertical",
+          "code": "no_free_slot",
+          "message": "无空槽：技能 skill_vertical 类型匹配的槽已全部占用"
+        },
+        {
+          "targetUid": "lab_skill_skill_melee",
+          "label": "技能 skill_melee",
+          "code": "no_slot_type",
+          "message": "槽类型不符：插件 slot=exclusive（forTypes=[\"vertical\"]） 与 技能 skill_melee 的槽 [exclusive/general/general/general/general] 全不匹配"
+        },
+        {
+          "targetUid": "lab_skill_skill_straight",
+          "label": "技能 skill_straight",
+          "code": "no_slot_type",
+          "message": "槽类型不符：插件 slot=exclusive（forTypes=[\"vertical\"]） 与 技能 skill_straight 的槽 [exclusive/general/general/general/general] 全不匹配"
+        }
+      ]
+    },
+    {
+      "pluginUid": "lab_plugin_ex_vine",
+      "pluginId": "ex_vine",
+      "pluginSlot": "exclusive",
+      "pointCost": 0,
+      "code": "no_free_slot",
+      "message": "无空槽：技能 skill_vertical 类型匹配的槽已全部占用",
+      "byTarget": [
+        {
+          "targetUid": "lab_skill_skill_vertical",
+          "label": "技能 skill_vertical",
+          "code": "no_free_slot",
+          "message": "无空槽：技能 skill_vertical 类型匹配的槽已全部占用"
+        },
+        {
+          "targetUid": "lab_skill_skill_melee",
+          "label": "技能 skill_melee",
+          "code": "no_slot_type",
+          "message": "槽类型不符：插件 slot=exclusive（forTypes=[\"vertical\"]） 与 技能 skill_melee 的槽 [exclusive/general/general/general/general] 全不匹配"
+        },
+        {
+          "targetUid": "lab_skill_skill_straight",
+          "label": "技能 skill_straight",
+          "code": "no_slot_type",
+          "message": "槽类型不符：插件 slot=exclusive（forTypes=[\"vertical\"]） 与 技能 skill_straight 的槽 [exclusive/general/general/general/general] 全不匹配"
+        }
+      ]
+    },
+    {
+      "pluginUid": "lab_plugin_ex_curse",
+      "pluginId": "ex_curse",
+      "pluginSlot": "exclusive",
+      "pointCost": 0,
+      "code": "no_free_slot",
+      "message": "无空槽：技能 skill_vertical 类型匹配的槽已全部占用",
+      "byTarget": [
+        {
+          "targetUid": "lab_skill_skill_vertical",
+          "label": "技能 skill_vertical",
+          "code": "no_free_slot",
+          "message": "无空槽：技能 skill_vertical 类型匹配的槽已全部占用"
+        },
+        {
+          "targetUid": "lab_skill_skill_melee",
+          "label": "技能 skill_melee",
+          "code": "no_slot_type",
+          "message": "槽类型不符：插件 slot=exclusive（forTypes=[\"vertical\"]） 与 技能 skill_melee 的槽 [exclusive/general/general/general/general] 全不匹配"
+        },
+        {
+          "targetUid": "lab_skill_skill_straight",
+          "label": "技能 skill_straight",
+          "code": "no_slot_type",
+          "message": "槽类型不符：插件 slot=exclusive（forTypes=[\"vertical\"]） 与 技能 skill_straight 的槽 [exclusive/general/general/general/general] 全不匹配"
+        }
+      ]
+    },
+    {
+      "pluginUid": "lab_plugin_ex_bash",
+      "pluginId": "ex_bash",
+      "pluginSlot": "exclusive",
+      "pointCost": 0,
+      "code": "no_slot_type",
+      "message": "槽类型不符：插件 slot=exclusive（forTypes=[\"displacement\"]） 与 技能 skill_melee 的槽 [exclusive/general/general/general/general] 全不匹配",
+      "byTarget": [
+        {
+          "targetUid": "lab_skill_skill_melee",
+          "label": "技能 skill_melee",
+          "code": "no_slot_type",
+          "message": "槽类型不符：插件 slot=exclusive（forTypes=[\"displacement\"]） 与 技能 skill_melee 的槽 [exclusive/general/general/general/general] 全不匹配"
+        },
+        {
+          "targetUid": "lab_skill_skill_straight",
+          "label": "技能 skill_straight",
+          "code": "no_slot_type",
+          "message": "槽类型不符：插件 slot=exclusive（forTypes=[\"displacement\"]） 与 技能 skill_straight 的槽 [exclusive/general/general/general/general] 全不匹配"
+        },
+        {
+          "targetUid": "lab_skill_skill_vertical",
+          "label": "技能 skill_vertical",
+          "code": "no_slot_type",
+          "message": "槽类型不符：插件 slot=exclusive（forTypes=[\"displacement\"]） 与 技能 skill_vertical 的槽 [exclusive/general/general/general/general] 全不匹配"
+        }
+      ]
+    },
+    {
+      "pluginUid": "lab_plugin_ex_blink",
+      "pluginId": "ex_blink",
+      "pluginSlot": "exclusive",
+      "pointCost": 0,
+      "code": "no_slot_type",
+      "message": "槽类型不符：插件 slot=exclusive（forTypes=[\"displacement\"]） 与 技能 skill_melee 的槽 [exclusive/general/general/general/general] 全不匹配",
+      "byTarget": [
+        {
+          "targetUid": "lab_skill_skill_melee",
+          "label": "技能 skill_melee",
+          "code": "no_slot_type",
+          "message": "槽类型不符：插件 slot=exclusive（forTypes=[\"displacement\"]） 与 技能 skill_melee 的槽 [exclusive/general/general/general/general] 全不匹配"
+        },
+        {
+          "targetUid": "lab_skill_skill_straight",
+          "label": "技能 skill_straight",
+          "code": "no_slot_type",
+          "message": "槽类型不符：插件 slot=exclusive（forTypes=[\"displacement\"]） 与 技能 skill_straight 的槽 [exclusive/general/general/general/general] 全不匹配"
+        },
+        {
+          "targetUid": "lab_skill_skill_vertical",
+          "label": "技能 skill_vertical",
+          "code": "no_slot_type",
+          "message": "槽类型不符：插件 slot=exclusive（forTypes=[\"displacement\"]） 与 技能 skill_vertical 的槽 [exclusive/general/general/general/general] 全不匹配"
+        }
+      ]
+    },
+    {
+      "pluginUid": "lab_plugin_ex_thrust",
+      "pluginId": "ex_thrust",
+      "pluginSlot": "exclusive",
+      "pointCost": 0,
+      "code": "no_slot_type",
+      "message": "槽类型不符：插件 slot=exclusive（forTypes=[\"displacement\"]） 与 技能 skill_melee 的槽 [exclusive/general/general/general/general] 全不匹配",
+      "byTarget": [
+        {
+          "targetUid": "lab_skill_skill_melee",
+          "label": "技能 skill_melee",
+          "code": "no_slot_type",
+          "message": "槽类型不符：插件 slot=exclusive（forTypes=[\"displacement\"]） 与 技能 skill_melee 的槽 [exclusive/general/general/general/general] 全不匹配"
+        },
+        {
+          "targetUid": "lab_skill_skill_straight",
+          "label": "技能 skill_straight",
+          "code": "no_slot_type",
+          "message": "槽类型不符：插件 slot=exclusive（forTypes=[\"displacement\"]） 与 技能 skill_straight 的槽 [exclusive/general/general/general/general] 全不匹配"
+        },
+        {
+          "targetUid": "lab_skill_skill_vertical",
+          "label": "技能 skill_vertical",
+          "code": "no_slot_type",
+          "message": "槽类型不符：插件 slot=exclusive（forTypes=[\"displacement\"]） 与 技能 skill_vertical 的槽 [exclusive/general/general/general/general] 全不匹配"
+        }
+      ]
+    },
+    {
+      "pluginUid": "lab_plugin_ex_retreat",
+      "pluginId": "ex_retreat",
+      "pluginSlot": "exclusive",
+      "pointCost": 0,
+      "code": "no_slot_type",
+      "message": "槽类型不符：插件 slot=exclusive（forTypes=[\"displacement\"]） 与 技能 skill_melee 的槽 [exclusive/general/general/general/general] 全不匹配",
+      "byTarget": [
+        {
+          "targetUid": "lab_skill_skill_melee",
+          "label": "技能 skill_melee",
+          "code": "no_slot_type",
+          "message": "槽类型不符：插件 slot=exclusive（forTypes=[\"displacement\"]） 与 技能 skill_melee 的槽 [exclusive/general/general/general/general] 全不匹配"
+        },
+        {
+          "targetUid": "lab_skill_skill_straight",
+          "label": "技能 skill_straight",
+          "code": "no_slot_type",
+          "message": "槽类型不符：插件 slot=exclusive（forTypes=[\"displacement\"]） 与 技能 skill_straight 的槽 [exclusive/general/general/general/general] 全不匹配"
+        },
+        {
+          "targetUid": "lab_skill_skill_vertical",
+          "label": "技能 skill_vertical",
+          "code": "no_slot_type",
+          "message": "槽类型不符：插件 slot=exclusive（forTypes=[\"displacement\"]） 与 技能 skill_vertical 的槽 [exclusive/general/general/general/general] 全不匹配"
+        }
+      ]
+    }
+  ],
+  "warehousePlan": [
+    {
+      "uid": "lab_role_role_bal",
+      "kind": "role",
+      "where": "role",
+      "label": "角色 role_bal",
+      "templateId": "role_bal",
+      "pluginPoints": 15,
+      "slots": [
+        {
+          "index": 0,
+          "type": "def",
+          "pluginUid": "lab_plugin_rp_def_flat_c3"
+        },
+        {
+          "index": 1,
+          "type": "sp",
+          "pluginUid": "lab_plugin_rp_sp_flat_c3"
+        },
+        {
+          "index": 2,
+          "type": "sp",
+          "pluginUid": "lab_plugin_rp_sp_flat_c1"
+        },
+        {
+          "index": 3,
+          "type": "special",
+          "pluginUid": "lab_plugin_rp_lowhp"
+        },
+        {
+          "index": 4,
+          "type": "mp",
+          "pluginUid": "lab_plugin_rp_mp_flat_c3"
+        },
+        {
+          "index": 5,
+          "type": "any",
+          "pluginUid": "lab_plugin_rp_atk_pct_c3"
+        }
+      ]
+    },
+    {
+      "uid": "lab_skill_skill_melee",
+      "kind": "skill",
+      "where": "skills[0]",
+      "label": "技能 skill_melee",
+      "templateId": "skill_melee",
+      "pluginPoints": null,
+      "slots": [
+        {
+          "index": 0,
+          "type": "exclusive",
+          "pluginUid": "lab_plugin_ex_longsword"
+        },
+        {
+          "index": 1,
+          "type": "general",
+          "pluginUid": "lab_plugin_sk_mult"
+        },
+        {
+          "index": 2,
+          "type": "general",
+          "pluginUid": "lab_plugin_sk_crit"
+        },
+        {
+          "index": 3,
+          "type": "general",
+          "pluginUid": "lab_plugin_sk_critdmg"
+        },
+        {
+          "index": 4,
+          "type": "general",
+          "pluginUid": "lab_plugin_sk_cd_down"
+        }
+      ]
+    },
+    {
+      "uid": "lab_skill_skill_straight",
+      "kind": "skill",
+      "where": "skills[1]",
+      "label": "技能 skill_straight",
+      "templateId": "skill_straight",
+      "pluginPoints": null,
+      "slots": [
+        {
+          "index": 0,
+          "type": "exclusive",
+          "pluginUid": "lab_plugin_ex_pierce"
+        },
+        {
+          "index": 1,
+          "type": "general",
+          "pluginUid": "lab_plugin_sk_sp_down"
+        },
+        {
+          "index": 2,
+          "type": "general",
+          "pluginUid": "lab_plugin_sk_mp_down"
+        },
+        {
+          "index": 3,
+          "type": "general",
+          "pluginUid": "lab_plugin_sk_true"
+        },
+        {
+          "index": 4,
+          "type": "general",
+          "pluginUid": null
+        }
+      ]
+    },
+    {
+      "uid": "lab_skill_skill_vertical",
+      "kind": "skill",
+      "where": "skills[2]",
+      "label": "技能 skill_vertical",
+      "templateId": "skill_vertical",
+      "pluginPoints": null,
+      "slots": [
+        {
+          "index": 0,
+          "type": "exclusive",
+          "pluginUid": "lab_plugin_ex_fireball"
+        },
+        {
+          "index": 1,
+          "type": "general",
+          "pluginUid": null
+        },
+        {
+          "index": 2,
+          "type": "general",
+          "pluginUid": null
+        },
+        {
+          "index": 3,
+          "type": "general",
+          "pluginUid": null
+        },
+        {
+          "index": 4,
+          "type": "general",
+          "pluginUid": null
+        }
+      ]
+    }
+  ],
+  "loadout": {
+    "role": {
+      "uid": "lab_role_role_bal",
+      "kind": "role",
+      "templateId": "role_bal",
+      "name": "均衡",
+      "quality": "mythic",
+      "slotCount": 6,
+      "slots": [
+        {
+          "type": "def",
+          "pluginUid": "lab_plugin_rp_def_flat_c3"
+        },
+        {
+          "type": "sp",
+          "pluginUid": "lab_plugin_rp_sp_flat_c3"
+        },
+        {
+          "type": "sp",
+          "pluginUid": "lab_plugin_rp_sp_flat_c1"
+        },
+        {
+          "type": "special",
+          "pluginUid": "lab_plugin_rp_lowhp"
+        },
+        {
+          "type": "mp",
+          "pluginUid": "lab_plugin_rp_mp_flat_c3"
+        },
+        {
+          "type": "any",
+          "pluginUid": "lab_plugin_rp_atk_pct_c3"
+        }
+      ],
+      "stats": {
+        "hp": 152,
+        "atk": 24,
+        "def": 13,
+        "sp": 117,
+        "mp": 99
+      },
+      "regen": {
+        "mp": 2,
+        "sp": 2
+      },
+      "unlockTier": "common",
+      "pluginPoints": 15
+    },
+    "skills": [
+      {
+        "uid": "lab_skill_skill_melee",
+        "kind": "skill",
+        "templateId": "skill_melee",
+        "name": "近战",
+        "quality": "mythic",
+        "slotCount": 5,
+        "slots": [
+          {
+            "type": "exclusive",
+            "pluginUid": "lab_plugin_ex_longsword"
+          },
+          {
+            "type": "general",
+            "pluginUid": "lab_plugin_sk_mult"
+          },
+          {
+            "type": "general",
+            "pluginUid": "lab_plugin_sk_crit"
+          },
+          {
+            "type": "general",
+            "pluginUid": "lab_plugin_sk_critdmg"
+          },
+          {
+            "type": "general",
+            "pluginUid": "lab_plugin_sk_cd_down"
+          }
+        ],
+        "params": {
+          "multiplier": 1.6,
+          "cost": {
+            "hp": 0,
+            "mp": 0,
+            "sp": 11
+          },
+          "cooldown": 5,
+          "bulletLevel": 2,
+          "range": [
+            0,
+            2
+          ],
+          "falloff": 0
+        },
+        "unlockTier": "common",
+        "animKey": "skill_melee",
+        "sfxKey": "cast_melee"
+      },
+      {
+        "uid": "lab_skill_skill_straight",
+        "kind": "skill",
+        "templateId": "skill_straight",
+        "name": "平射",
+        "quality": "mythic",
+        "slotCount": 5,
+        "slots": [
+          {
+            "type": "exclusive",
+            "pluginUid": "lab_plugin_ex_pierce"
+          },
+          {
+            "type": "general",
+            "pluginUid": "lab_plugin_sk_sp_down"
+          },
+          {
+            "type": "general",
+            "pluginUid": "lab_plugin_sk_mp_down"
+          },
+          {
+            "type": "general",
+            "pluginUid": "lab_plugin_sk_true"
+          },
+          {
+            "type": "general",
+            "pluginUid": null
+          }
+        ],
+        "params": {
+          "multiplier": 1.92,
+          "cost": {
+            "hp": 0,
+            "mp": 3,
+            "sp": 2
+          },
+          "cooldown": 2,
+          "bulletLevel": 3,
+          "range": 5,
+          "bulletCount": 1,
+          "falloff": 0
+        },
+        "unlockTier": "common",
+        "animKey": "skill_straight",
+        "sfxKey": "cast_straight"
+      },
+      {
+        "uid": "lab_skill_skill_vertical",
+        "kind": "skill",
+        "templateId": "skill_vertical",
+        "name": "定点",
+        "quality": "mythic",
+        "slotCount": 5,
+        "slots": [
+          {
+            "type": "exclusive",
+            "pluginUid": "lab_plugin_ex_fireball"
+          },
+          {
+            "type": "general",
+            "pluginUid": null
+          },
+          {
+            "type": "general",
+            "pluginUid": null
+          },
+          {
+            "type": "general",
+            "pluginUid": null
+          },
+          {
+            "type": "general",
+            "pluginUid": null
+          }
+        ],
+        "params": {
+          "multiplier": 1.6,
+          "cost": {
+            "hp": 0,
+            "mp": 1,
+            "sp": 0
+          },
+          "cooldown": 2,
+          "bulletLevel": 4,
+          "range": 5,
+          "area": [
+            0,
+            0
+          ],
+          "falloff": 0.2
+        },
+        "unlockTier": "common",
+        "animKey": "skill_vertical",
+        "sfxKey": "cast_vertical"
+      }
+    ],
+    "ai": {
+      "version": 2,
+      "type": "program",
+      "body": {
+        "type": "seq",
+        "statements": [
+          {
+            "type": "loop",
+            "kind": "while",
+            "cond": {
+              "type": "literal",
+              "value": true
+            },
+            "body": {
+              "type": "seq",
+              "statements": [
+                {
+                  "type": "var",
+                  "name": "gap",
+                  "value": {
+                    "type": "arith",
+                    "op": "-",
+                    "left": {
+                      "type": "get",
+                      "path": "enemy.x"
+                    },
+                    "right": {
+                      "type": "get",
+                      "path": "self.x"
+                    }
+                  }
+                },
+                {
+                  "type": "var",
+                  "name": "dist",
+                  "value": {
+                    "type": "arith",
+                    "op": "*",
+                    "left": {
+                      "type": "getVar",
+                      "name": "gap"
+                    },
+                    "right": {
+                      "type": "get",
+                      "path": "self.facing"
+                    }
+                  }
+                },
+                {
+                  "type": "if",
+                  "cond": {
+                    "type": "cmp",
+                    "op": ">=",
+                    "left": {
+                      "type": "getVar",
+                      "name": "dist"
+                    },
+                    "right": {
+                      "type": "literal",
+                      "value": 0
+                    }
+                  },
+                  "then": {
+                    "type": "seq",
+                    "statements": [
+                      {
+                        "type": "if",
+                        "cond": {
+                          "type": "cmp",
+                          "op": "<=",
+                          "left": {
+                            "type": "getVar",
+                            "name": "dist"
+                          },
+                          "right": {
+                            "type": "literal",
+                            "value": 2
+                          }
+                        },
+                        "then": {
+                          "type": "seq",
+                          "statements": [
+                            {
+                              "type": "if",
+                              "cond": {
+                                "type": "get",
+                                "path": "self.skills[0].ready"
+                              },
+                              "then": {
+                                "type": "seq",
+                                "statements": [
+                                  {
+                                    "type": "action",
+                                    "name": "skill:skill1"
+                                  }
+                                ]
+                              },
+                              "else": {
+                                "type": "seq",
+                                "statements": [
+                                  {
+                                    "type": "action",
+                                    "name": "skill:skill3"
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        },
+                        "else": {
+                          "type": "seq",
+                          "statements": [
+                            {
+                              "type": "if",
+                              "cond": {
+                                "type": "cmp",
+                                "op": "<=",
+                                "left": {
+                                  "type": "getVar",
+                                  "name": "dist"
+                                },
+                                "right": {
+                                  "type": "literal",
+                                  "value": 5
+                                }
+                              },
+                              "then": {
+                                "type": "seq",
+                                "statements": [
+                                  {
+                                    "type": "if",
+                                    "cond": {
+                                      "type": "get",
+                                      "path": "self.skills[2].ready"
+                                    },
+                                    "then": {
+                                      "type": "seq",
+                                      "statements": [
+                                        {
+                                          "type": "action",
+                                          "name": "skill:skill3"
+                                        }
+                                      ]
+                                    },
+                                    "else": {
+                                      "type": "seq",
+                                      "statements": [
+                                        {
+                                          "type": "if",
+                                          "cond": {
+                                            "type": "get",
+                                            "path": "self.skills[1].ready"
+                                          },
+                                          "then": {
+                                            "type": "seq",
+                                            "statements": [
+                                              {
+                                                "type": "action",
+                                                "name": "skill:skill2"
+                                              }
+                                            ]
+                                          },
+                                          "else": {
+                                            "type": "seq",
+                                            "statements": [
+                                              {
+                                                "type": "action",
+                                                "name": "move_right"
+                                              }
+                                            ]
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  }
+                                ]
+                              },
+                              "else": {
+                                "type": "seq",
+                                "statements": [
+                                  {
+                                    "type": "if",
+                                    "cond": {
+                                      "type": "get",
+                                      "path": "self.skills[1].ready"
+                                    },
+                                    "then": {
+                                      "type": "seq",
+                                      "statements": [
+                                        {
+                                          "type": "action",
+                                          "name": "skill:skill2"
+                                        }
+                                      ]
+                                    },
+                                    "else": {
+                                      "type": "seq",
+                                      "statements": [
+                                        {
+                                          "type": "action",
+                                          "name": "move_right"
+                                        }
+                                      ]
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  "else": {
+                    "type": "seq",
+                    "statements": [
+                      {
+                        "type": "action",
+                        "name": "turn"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "ui": {
+        "version": 1,
+        "root": [
+          {
+            "id": "u1",
+            "t": "loop",
+            "p": {
+              "mode": "forever",
+              "n": 3
+            },
+            "slots": {
+              "body": [
+                {
+                  "id": "u2",
+                  "t": "if",
+                  "p": {},
+                  "cond": {
+                    "items": [
+                      {
+                        "op": "and",
+                        "node": {
+                          "id": "u23",
+                          "t": "hp",
+                          "p": {
+                            "who": "self",
+                            "op": "<=",
+                            "thr": 20
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "slots": {
+                    "then": [
+                      {
+                        "id": "u3",
+                        "t": "if",
+                        "p": {},
+                        "cond": {
+                          "items": [
+                            {
+                              "op": "and",
+                              "node": {
+                                "id": "u21",
+                                "t": "hp",
+                                "p": {
+                                  "who": "self",
+                                  "op": "<=",
+                                  "thr": 20
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        "slots": {
+                          "then": [
+                            {
+                              "id": "u4",
+                              "t": "if",
+                              "p": {},
+                              "cond": {
+                                "items": [
+                                  {
+                                    "op": "and",
+                                    "node": {
+                                      "id": "u7",
+                                      "t": "hp",
+                                      "p": {
+                                        "who": "self",
+                                        "op": "<=",
+                                        "thr": 20
+                                      }
+                                    }
+                                  }
+                                ]
+                              },
+                              "slots": {
+                                "then": [
+                                  {
+                                    "id": "u5",
+                                    "t": "fire",
+                                    "p": {
+                                      "slot": 1
+                                    }
+                                  }
+                                ],
+                                "else": [
+                                  {
+                                    "id": "u6",
+                                    "t": "fire",
+                                    "p": {
+                                      "slot": 3
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          "else": [
+                            {
+                              "id": "u8",
+                              "t": "if",
+                              "p": {},
+                              "cond": {
+                                "items": [
+                                  {
+                                    "op": "and",
+                                    "node": {
+                                      "id": "u20",
+                                      "t": "hp",
+                                      "p": {
+                                        "who": "self",
+                                        "op": "<=",
+                                        "thr": 20
+                                      }
+                                    }
+                                  }
+                                ]
+                              },
+                              "slots": {
+                                "then": [
+                                  {
+                                    "id": "u9",
+                                    "t": "if",
+                                    "p": {},
+                                    "cond": {
+                                      "items": [
+                                        {
+                                          "op": "and",
+                                          "node": {
+                                            "id": "u15",
+                                            "t": "hp",
+                                            "p": {
+                                              "who": "self",
+                                              "op": "<=",
+                                              "thr": 20
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    },
+                                    "slots": {
+                                      "then": [
+                                        {
+                                          "id": "u10",
+                                          "t": "fire",
+                                          "p": {
+                                            "slot": 3
+                                          }
+                                        }
+                                      ],
+                                      "else": [
+                                        {
+                                          "id": "u11",
+                                          "t": "if",
+                                          "p": {},
+                                          "cond": {
+                                            "items": [
+                                              {
+                                                "op": "and",
+                                                "node": {
+                                                  "id": "u14",
+                                                  "t": "hp",
+                                                  "p": {
+                                                    "who": "self",
+                                                    "op": "<=",
+                                                    "thr": 20
+                                                  }
+                                                }
+                                              }
+                                            ]
+                                          },
+                                          "slots": {
+                                            "then": [
+                                              {
+                                                "id": "u12",
+                                                "t": "fire",
+                                                "p": {
+                                                  "slot": 2
+                                                }
+                                              }
+                                            ],
+                                            "else": [
+                                              {
+                                                "id": "u13",
+                                                "t": "move",
+                                                "p": {
+                                                  "dir": "right"
+                                                }
+                                              }
+                                            ]
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  }
+                                ],
+                                "else": [
+                                  {
+                                    "id": "u16",
+                                    "t": "if",
+                                    "p": {},
+                                    "cond": {
+                                      "items": [
+                                        {
+                                          "op": "and",
+                                          "node": {
+                                            "id": "u19",
+                                            "t": "hp",
+                                            "p": {
+                                              "who": "self",
+                                              "op": "<=",
+                                              "thr": 20
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    },
+                                    "slots": {
+                                      "then": [
+                                        {
+                                          "id": "u17",
+                                          "t": "fire",
+                                          "p": {
+                                            "slot": 2
+                                          }
+                                        }
+                                      ],
+                                      "else": [
+                                        {
+                                          "id": "u18",
+                                          "t": "move",
+                                          "p": {
+                                            "dir": "right"
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ],
+                    "else": [
+                      {
+                        "id": "u22",
+                        "t": "move",
+                        "p": {
+                          "dir": "turn"
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "aiId": "lab_current"
+  },
+  "ai": {
+    "aiId": "lab_current",
+    "name": "AI 试验配置（ailab1）",
+    "program": {
+      "version": 2,
+      "type": "program",
+      "body": {
+        "type": "seq",
+        "statements": [
+          {
+            "type": "loop",
+            "kind": "while",
+            "cond": {
+              "type": "literal",
+              "value": true
+            },
+            "body": {
+              "type": "seq",
+              "statements": [
+                {
+                  "type": "var",
+                  "name": "gap",
+                  "value": {
+                    "type": "arith",
+                    "op": "-",
+                    "left": {
+                      "type": "get",
+                      "path": "enemy.x"
+                    },
+                    "right": {
+                      "type": "get",
+                      "path": "self.x"
+                    }
+                  }
+                },
+                {
+                  "type": "var",
+                  "name": "dist",
+                  "value": {
+                    "type": "arith",
+                    "op": "*",
+                    "left": {
+                      "type": "getVar",
+                      "name": "gap"
+                    },
+                    "right": {
+                      "type": "get",
+                      "path": "self.facing"
+                    }
+                  }
+                },
+                {
+                  "type": "if",
+                  "cond": {
+                    "type": "cmp",
+                    "op": ">=",
+                    "left": {
+                      "type": "getVar",
+                      "name": "dist"
+                    },
+                    "right": {
+                      "type": "literal",
+                      "value": 0
+                    }
+                  },
+                  "then": {
+                    "type": "seq",
+                    "statements": [
+                      {
+                        "type": "if",
+                        "cond": {
+                          "type": "cmp",
+                          "op": "<=",
+                          "left": {
+                            "type": "getVar",
+                            "name": "dist"
+                          },
+                          "right": {
+                            "type": "literal",
+                            "value": 2
+                          }
+                        },
+                        "then": {
+                          "type": "seq",
+                          "statements": [
+                            {
+                              "type": "if",
+                              "cond": {
+                                "type": "get",
+                                "path": "self.skills[0].ready"
+                              },
+                              "then": {
+                                "type": "seq",
+                                "statements": [
+                                  {
+                                    "type": "action",
+                                    "name": "skill:skill1"
+                                  }
+                                ]
+                              },
+                              "else": {
+                                "type": "seq",
+                                "statements": [
+                                  {
+                                    "type": "action",
+                                    "name": "skill:skill3"
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        },
+                        "else": {
+                          "type": "seq",
+                          "statements": [
+                            {
+                              "type": "if",
+                              "cond": {
+                                "type": "cmp",
+                                "op": "<=",
+                                "left": {
+                                  "type": "getVar",
+                                  "name": "dist"
+                                },
+                                "right": {
+                                  "type": "literal",
+                                  "value": 5
+                                }
+                              },
+                              "then": {
+                                "type": "seq",
+                                "statements": [
+                                  {
+                                    "type": "if",
+                                    "cond": {
+                                      "type": "get",
+                                      "path": "self.skills[2].ready"
+                                    },
+                                    "then": {
+                                      "type": "seq",
+                                      "statements": [
+                                        {
+                                          "type": "action",
+                                          "name": "skill:skill3"
+                                        }
+                                      ]
+                                    },
+                                    "else": {
+                                      "type": "seq",
+                                      "statements": [
+                                        {
+                                          "type": "if",
+                                          "cond": {
+                                            "type": "get",
+                                            "path": "self.skills[1].ready"
+                                          },
+                                          "then": {
+                                            "type": "seq",
+                                            "statements": [
+                                              {
+                                                "type": "action",
+                                                "name": "skill:skill2"
+                                              }
+                                            ]
+                                          },
+                                          "else": {
+                                            "type": "seq",
+                                            "statements": [
+                                              {
+                                                "type": "action",
+                                                "name": "move_right"
+                                              }
+                                            ]
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  }
+                                ]
+                              },
+                              "else": {
+                                "type": "seq",
+                                "statements": [
+                                  {
+                                    "type": "if",
+                                    "cond": {
+                                      "type": "get",
+                                      "path": "self.skills[1].ready"
+                                    },
+                                    "then": {
+                                      "type": "seq",
+                                      "statements": [
+                                        {
+                                          "type": "action",
+                                          "name": "skill:skill2"
+                                        }
+                                      ]
+                                    },
+                                    "else": {
+                                      "type": "seq",
+                                      "statements": [
+                                        {
+                                          "type": "action",
+                                          "name": "move_right"
+                                        }
+                                      ]
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  "else": {
+                    "type": "seq",
+                    "statements": [
+                      {
+                        "type": "action",
+                        "name": "turn"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "ui": {
+        "version": 1,
+        "root": [
+          {
+            "id": "u1",
+            "t": "loop",
+            "p": {
+              "mode": "forever",
+              "n": 3
+            },
+            "slots": {
+              "body": [
+                {
+                  "id": "u2",
+                  "t": "if",
+                  "p": {},
+                  "cond": {
+                    "items": [
+                      {
+                        "op": "and",
+                        "node": {
+                          "id": "u23",
+                          "t": "hp",
+                          "p": {
+                            "who": "self",
+                            "op": "<=",
+                            "thr": 20
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "slots": {
+                    "then": [
+                      {
+                        "id": "u3",
+                        "t": "if",
+                        "p": {},
+                        "cond": {
+                          "items": [
+                            {
+                              "op": "and",
+                              "node": {
+                                "id": "u21",
+                                "t": "hp",
+                                "p": {
+                                  "who": "self",
+                                  "op": "<=",
+                                  "thr": 20
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        "slots": {
+                          "then": [
+                            {
+                              "id": "u4",
+                              "t": "if",
+                              "p": {},
+                              "cond": {
+                                "items": [
+                                  {
+                                    "op": "and",
+                                    "node": {
+                                      "id": "u7",
+                                      "t": "hp",
+                                      "p": {
+                                        "who": "self",
+                                        "op": "<=",
+                                        "thr": 20
+                                      }
+                                    }
+                                  }
+                                ]
+                              },
+                              "slots": {
+                                "then": [
+                                  {
+                                    "id": "u5",
+                                    "t": "fire",
+                                    "p": {
+                                      "slot": 1
+                                    }
+                                  }
+                                ],
+                                "else": [
+                                  {
+                                    "id": "u6",
+                                    "t": "fire",
+                                    "p": {
+                                      "slot": 3
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          ],
+                          "else": [
+                            {
+                              "id": "u8",
+                              "t": "if",
+                              "p": {},
+                              "cond": {
+                                "items": [
+                                  {
+                                    "op": "and",
+                                    "node": {
+                                      "id": "u20",
+                                      "t": "hp",
+                                      "p": {
+                                        "who": "self",
+                                        "op": "<=",
+                                        "thr": 20
+                                      }
+                                    }
+                                  }
+                                ]
+                              },
+                              "slots": {
+                                "then": [
+                                  {
+                                    "id": "u9",
+                                    "t": "if",
+                                    "p": {},
+                                    "cond": {
+                                      "items": [
+                                        {
+                                          "op": "and",
+                                          "node": {
+                                            "id": "u15",
+                                            "t": "hp",
+                                            "p": {
+                                              "who": "self",
+                                              "op": "<=",
+                                              "thr": 20
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    },
+                                    "slots": {
+                                      "then": [
+                                        {
+                                          "id": "u10",
+                                          "t": "fire",
+                                          "p": {
+                                            "slot": 3
+                                          }
+                                        }
+                                      ],
+                                      "else": [
+                                        {
+                                          "id": "u11",
+                                          "t": "if",
+                                          "p": {},
+                                          "cond": {
+                                            "items": [
+                                              {
+                                                "op": "and",
+                                                "node": {
+                                                  "id": "u14",
+                                                  "t": "hp",
+                                                  "p": {
+                                                    "who": "self",
+                                                    "op": "<=",
+                                                    "thr": 20
+                                                  }
+                                                }
+                                              }
+                                            ]
+                                          },
+                                          "slots": {
+                                            "then": [
+                                              {
+                                                "id": "u12",
+                                                "t": "fire",
+                                                "p": {
+                                                  "slot": 2
+                                                }
+                                              }
+                                            ],
+                                            "else": [
+                                              {
+                                                "id": "u13",
+                                                "t": "move",
+                                                "p": {
+                                                  "dir": "right"
+                                                }
+                                              }
+                                            ]
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  }
+                                ],
+                                "else": [
+                                  {
+                                    "id": "u16",
+                                    "t": "if",
+                                    "p": {},
+                                    "cond": {
+                                      "items": [
+                                        {
+                                          "op": "and",
+                                          "node": {
+                                            "id": "u19",
+                                            "t": "hp",
+                                            "p": {
+                                              "who": "self",
+                                              "op": "<=",
+                                              "thr": 20
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    },
+                                    "slots": {
+                                      "then": [
+                                        {
+                                          "id": "u17",
+                                          "t": "fire",
+                                          "p": {
+                                            "slot": 2
+                                          }
+                                        }
+                                      ],
+                                      "else": [
+                                        {
+                                          "id": "u18",
+                                          "t": "move",
+                                          "p": {
+                                            "dir": "right"
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ],
+                    "else": [
+                      {
+                        "id": "u22",
+                        "t": "move",
+                        "p": {
+                          "dir": "turn"
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "programHash": "1696b27a406b38e081910e05274a2e95a036df21dc7fef41a91a5176bdf9e8e5",
+    "uiNodes": 23,
+    "ui": {
+      "version": 1,
+      "root": [
+        {
+          "id": "u1",
+          "t": "loop",
+          "p": {
+            "mode": "forever",
+            "n": 3
+          },
+          "slots": {
+            "body": [
+              {
+                "id": "u2",
+                "t": "if",
+                "p": {},
+                "cond": {
+                  "items": [
+                    {
+                      "op": "and",
+                      "node": {
+                        "id": "u23",
+                        "t": "hp",
+                        "p": {
+                          "who": "self",
+                          "op": "<=",
+                          "thr": 20
+                        }
+                      }
+                    }
+                  ]
+                },
+                "slots": {
+                  "then": [
+                    {
+                      "id": "u3",
+                      "t": "if",
+                      "p": {},
+                      "cond": {
+                        "items": [
+                          {
+                            "op": "and",
+                            "node": {
+                              "id": "u21",
+                              "t": "hp",
+                              "p": {
+                                "who": "self",
+                                "op": "<=",
+                                "thr": 20
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      "slots": {
+                        "then": [
+                          {
+                            "id": "u4",
+                            "t": "if",
+                            "p": {},
+                            "cond": {
+                              "items": [
+                                {
+                                  "op": "and",
+                                  "node": {
+                                    "id": "u7",
+                                    "t": "hp",
+                                    "p": {
+                                      "who": "self",
+                                      "op": "<=",
+                                      "thr": 20
+                                    }
+                                  }
+                                }
+                              ]
+                            },
+                            "slots": {
+                              "then": [
+                                {
+                                  "id": "u5",
+                                  "t": "fire",
+                                  "p": {
+                                    "slot": 1
+                                  }
+                                }
+                              ],
+                              "else": [
+                                {
+                                  "id": "u6",
+                                  "t": "fire",
+                                  "p": {
+                                    "slot": 3
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ],
+                        "else": [
+                          {
+                            "id": "u8",
+                            "t": "if",
+                            "p": {},
+                            "cond": {
+                              "items": [
+                                {
+                                  "op": "and",
+                                  "node": {
+                                    "id": "u20",
+                                    "t": "hp",
+                                    "p": {
+                                      "who": "self",
+                                      "op": "<=",
+                                      "thr": 20
+                                    }
+                                  }
+                                }
+                              ]
+                            },
+                            "slots": {
+                              "then": [
+                                {
+                                  "id": "u9",
+                                  "t": "if",
+                                  "p": {},
+                                  "cond": {
+                                    "items": [
+                                      {
+                                        "op": "and",
+                                        "node": {
+                                          "id": "u15",
+                                          "t": "hp",
+                                          "p": {
+                                            "who": "self",
+                                            "op": "<=",
+                                            "thr": 20
+                                          }
+                                        }
+                                      }
+                                    ]
+                                  },
+                                  "slots": {
+                                    "then": [
+                                      {
+                                        "id": "u10",
+                                        "t": "fire",
+                                        "p": {
+                                          "slot": 3
+                                        }
+                                      }
+                                    ],
+                                    "else": [
+                                      {
+                                        "id": "u11",
+                                        "t": "if",
+                                        "p": {},
+                                        "cond": {
+                                          "items": [
+                                            {
+                                              "op": "and",
+                                              "node": {
+                                                "id": "u14",
+                                                "t": "hp",
+                                                "p": {
+                                                  "who": "self",
+                                                  "op": "<=",
+                                                  "thr": 20
+                                                }
+                                              }
+                                            }
+                                          ]
+                                        },
+                                        "slots": {
+                                          "then": [
+                                            {
+                                              "id": "u12",
+                                              "t": "fire",
+                                              "p": {
+                                                "slot": 2
+                                              }
+                                            }
+                                          ],
+                                          "else": [
+                                            {
+                                              "id": "u13",
+                                              "t": "move",
+                                              "p": {
+                                                "dir": "right"
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    ]
+                                  }
+                                }
+                              ],
+                              "else": [
+                                {
+                                  "id": "u16",
+                                  "t": "if",
+                                  "p": {},
+                                  "cond": {
+                                    "items": [
+                                      {
+                                        "op": "and",
+                                        "node": {
+                                          "id": "u19",
+                                          "t": "hp",
+                                          "p": {
+                                            "who": "self",
+                                            "op": "<=",
+                                            "thr": 20
+                                          }
+                                        }
+                                      }
+                                    ]
+                                  },
+                                  "slots": {
+                                    "then": [
+                                      {
+                                        "id": "u17",
+                                        "t": "fire",
+                                        "p": {
+                                          "slot": 2
+                                        }
+                                      }
+                                    ],
+                                    "else": [
+                                      {
+                                        "id": "u18",
+                                        "t": "move",
+                                        "p": {
+                                          "dir": "right"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  "else": [
+                    {
+                      "id": "u22",
+                      "t": "move",
+                      "p": {
+                        "dir": "turn"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "config": {
+    "slotId": "slot1",
+    "name": "AI 试验配置（ailab1）",
+    "activate": true
+  },
+  "verification": {
+    "ok": true,
+    "loadoutOk": true,
+    "loadoutErrors": [],
+    "instantiateOk": true,
+    "instantiateErrors": [],
+    "uiNodes": 23,
+    "uiRestore": true,
+    "compileRoundTrip": false,
+    "uiWarnings": [
+      "有一条条件认不出，已落成『自身血量 ≤ 20%』占位",
+      "有一条条件认不出，已落成『自身血量 ≤ 20%』占位",
+      "有一条条件认不出，已落成『自身血量 ≤ 20%』占位",
+      "有一条条件认不出，已落成『自身血量 ≤ 20%』占位",
+      "有一条条件认不出，已落成『自身血量 ≤ 20%』占位",
+      "有一条条件认不出，已落成『自身血量 ≤ 20%』占位",
+      "有一条条件认不出，已落成『自身血量 ≤ 20%』占位"
+    ],
+    "programSource": "ai.program",
+    "programRepairs": []
+  }
+}
