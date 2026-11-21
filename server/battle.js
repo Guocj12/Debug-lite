@@ -289,6 +289,118 @@ function cacheFrames(id, frames) {
   }
 }
 
+/* ---------- 2026-11-21 第 18 轮平衡（用户裁定）：CD 管**前期爆发**、资源管**后期力竭** ----------
+ * 位置：**装配期**（唯一钩子）。装备参数在发放那一刻就固化进仓库（items.params / skill.params），
+ *   改模板/插件数据不会追溯已有装备 ⇒ 冷却/消耗/回复的上调只能在这里对**最终值**做一次，且只做一次。
+ * 「最终值」= 专属插件 overrides（形态/倍率/消耗/冷却）→ 通用插件词条（sk_cd_down / sk_sp_down / …）之后
+ *   合并到技能实例上的那份 s（battle.js 里 Object.assign(inst, agg) 的结果）。
+ *
+ * 顺序（冻结，本轮只改 ① 与 ④）：
+ *   基础值 → 专属覆盖 → 通用词条（减 CD / 减耗）→ **冷却硬下限（最后一步）**
+ *
+ * ① 冷却（第 18 轮）：先抬一档 cd' = cd + 2，再**硬夹紧 cd ≥ 4**。
+ *    夹紧必须在词条之后 —— 否则 sk_cd_down（−25%，向下取整）会把 4 又压回 3。
+ *    每个技能至少 3~4 帧冷却：同时可装 3 个技能 + 减 CD 插件，只要有资源就能连放，
+ *    所以低冷却技能必须靠硬下限兜住。
+ * ② 消耗：维持第 17 轮 cost' = ceil(cost × 1.5)（总量不动）。mp/sp 口味按技能类型分：
+ *    近战/位移 SP 75%、MP 25%；平射/定点 MP 75%、SP 25%（数据文件与装配期同一张表）。
+ *    装配期还要再做一次「总量守恒的重分」——技能物品 params 在发放时冻结了 mp/sp 拆分，
+ *    只改数据文件不会追溯老仓库；这一钩子让**老物品也吃到口味**。总量不变，只改拆分。 
+ * ③ 伤害再压缩：server/core/engine.js 分段系数 ≤30 ×0.75 | 30–60 ×0.60 | 60–100 ×0.45 | >100 ×0.35
+ * ④ 资源回复（本轮新增，同一处）：mp/sp 每帧回复 ×0.75 向下取整、最低 1；两侧同一系数 → 回复对称。
+ *    目标：长局（>12 帧）出现「资源见底，只能走位或防御」；回复不再跟着冷却一起放松。
+ * ⑤ 三者不能全占（硬约束，逐技能按 ① ② 之后的最终值检查）：
+ *      每秒期望相对强度 power = multiplier / (cooldown × (mp + sp + hp 的总消耗 + 1))
+ *      · multiplier ≥ 1.5 且 cooldown ≤ 2          → cooldown = 3            （低冷却取消）
+ *      · multiplier ≥ 1.5 且 (mp + sp) ≤ 8         → (mp + sp) 至少 14       （差额加在 mp）
+ *      · multiplier ≥ 2.0                          → cooldown = max(cd, 4) 且总消耗 ≥ 18（差额加在 mp）
+ *    阈值集中在这里，调平衡只改这一处。
+ */
+const BALANCE17 = {
+  COST_FACTOR: 1.5,                          // ②
+  TRIPLE: {                                  // ⑤
+    highMult: 1.5, lowCdMax: 2, cdFloor: 3,          // 高倍率 + 低冷却
+    lowCostSum: 8, costFloorSum: 14,                 // 高倍率 + 低消耗（mp+sp 口径）
+    heavyMult: 2.0, heavyCdFloor: 4, heavyCostSum: 18, // 超高倍率：冷却与总消耗双下限
+  },
+};
+const BALANCE18 = {
+  CD_BUMP: 2, CD_HARD_MIN: 4,                // ① 先 +2，再硬夹 ≥4（夹在词条之后）
+  REGEN_FACTOR: 0.75, REGEN_MIN: 1,          // ④ mp/sp 每帧回复：×0.75 向下取整，最低 1
+  // ② 资源口味（用户口径：SP/MP 本质相同，只是名字；体术偏 SP、法术偏 MP，总体对半开）
+  //   mp 占比；缺省 0.5（未知类型不动）。**总量不变，只重分**。
+  //   为什么装配期还要再做一遍：技能物品的 params 在发放那一刻就冻结了 mp/sp 拆分，
+  //   改 skill-templates / plugins 只影响新生成的物品；老仓库里的技能仍是旧拆分。
+  //   数据文件是口味的**源**，这里是让老物品也吃到口味的**唯一钩子**。
+  SKILL_MP_SHARE: { melee: 0.25, displacement: 0.25, straight: 0.75, vertical: 0.75 },
+};
+function cdInflation(cd) {
+  if (typeof cd !== 'number' || cd <= 0) return cd;
+  return cd + BALANCE18.CD_BUMP;
+}
+function costInflation(v) {
+  if (typeof v !== 'number' || v <= 0) return v;
+  return Math.ceil(v * BALANCE17.COST_FACTOR);
+}
+const regenScale = (v) => (typeof v === 'number' && v > 0
+  ? Math.max(BALANCE18.REGEN_MIN, Math.floor(v * BALANCE18.REGEN_FACTOR))
+  : (v || 0));
+// ② 资源口味重分（总量守恒）：按技能类型把 mp+sp 拆成目标占比。
+//   放在 costInflation **之前**：先按口味分总量，再各自 ×1.5 取整，与数据文件里的
+//   基础值一一对应；已知类型才动，未知类型保持原样。
+function tasteCost(cost, type) {
+  if (!cost) return cost;
+  const share = BALANCE18.SKILL_MP_SHARE[type];
+  if (typeof share !== 'number') return cost;
+  const total = (cost.mp || 0) + (cost.sp || 0);
+  if (total <= 0) return cost;
+  const mp = Math.min(total, Math.round(total * share));
+  return { ...cost, mp, sp: total - mp };
+}
+// ⑤ 硬约束：就地改 s（cooldown / cost.mp），返回本轮触发的子规则名（报表与日志用）
+function tripleConstraint(s) {
+  const T = BALANCE17.TRIPLE;
+  const fired = [];
+  if (!s || !s.cost) return fired;
+  const mult = typeof s.multiplier === 'number' ? s.multiplier : 0;
+  const sumAll = () => (s.cost.mp || 0) + (s.cost.sp || 0) + (s.cost.hp || 0);
+  const sumMpSp = () => (s.cost.mp || 0) + (s.cost.sp || 0);
+  const raiseTo = (target) => {
+    const need = target - sumAll();
+    if (need > 0) { s.cost.mp = (s.cost.mp || 0) + need; return true; }
+    return false;
+  };
+  if (mult >= T.highMult && typeof s.cooldown === 'number' && s.cooldown <= T.lowCdMax) {
+    s.cooldown = T.cdFloor;
+    fired.push(`cd>=${T.cdFloor}`);
+  }
+  if (mult >= T.highMult && sumMpSp() <= T.lowCostSum) {
+    if (raiseTo(T.costFloorSum)) fired.push(`mp+sp>=${T.costFloorSum}`);
+  }
+  if (mult >= T.heavyMult) {
+    if (typeof s.cooldown === 'number' && s.cooldown < T.heavyCdFloor) {
+      s.cooldown = T.heavyCdFloor;
+      fired.push(`cd>=${T.heavyCdFloor}`);
+    }
+    if (raiseTo(T.heavyCostSum)) fired.push(`cost>=${T.heavyCostSum}`);
+  }
+  return fired;
+}
+// ①②⑤ + 第 18 轮硬夹紧合一（纯函数式就地变换；技能实例是 instantiateSkill 的新对象，可安全原地改）
+//   **冷却夹紧放在最后一步**：costInflation → cd+2 → tripleConstraint → max(4, cd)。
+//   这样减 CD 词条 / 专属覆盖 / 三者约束都不可能把最终冷却压到 4 以下。
+function inflateSkill(s) {
+  if (!s) return s;
+  if (s.cost) {
+    s.cost = tasteCost(s.cost, s.type);
+    s.cost = { hp: costInflation(s.cost.hp), mp: costInflation(s.cost.mp), sp: costInflation(s.cost.sp) };
+  }
+  if (typeof s.cooldown === 'number') s.cooldown = cdInflation(s.cooldown);
+  tripleConstraint(s);
+  if (typeof s.cooldown === 'number') s.cooldown = Math.max(BALANCE18.CD_HARD_MIN, s.cooldown);
+  return s;
+}
+
 // loadout → 战斗玩家运行时（面板聚合 = 最终数值；技能实例 = 模板基准 + 面板聚合参数）
 // opts.allowDuplicateRefs（2026-11-21，AI 号专用）：允许同一件物品在**同一份配置内**占多个位置
 //   —— 缺省 false，等于既有口径（普通玩家/排位/快速路径不受影响）。
@@ -304,7 +416,10 @@ function buildPlayer(owner, ld, wh, tier, opts) {
     x: cfg.startX[owner], facing: cfg.startFacing[owner],
     hp: role.stats.hp, maxHp: role.stats.hp, mp: role.stats.mp, maxMp: role.stats.mp, sp: role.stats.sp, maxSp: role.stats.sp,
     atk: role.stats.atk, def: role.stats.def,
-    regen: role.regen, special: role.special || {},
+    // 2026-11-21 第 18 轮（用户口径）：资源管后期 → mp/sp 每帧回复 ×0.75、向下取整、最低 1。
+    //   两侧同一系数 ⇒ 回复保持对称（若不等，某种资源会永远先见底，资源约束就形同虚设）。
+    regen: { ...role.regen, mp: regenScale(role.regen.mp), sp: regenScale(role.regen.sp) },
+    special: role.special || {},
     cooldowns: {}, effects: [],
   };
   const ctx = runtime.createContext(ld.ai);
@@ -324,22 +439,8 @@ function buildPlayer(owner, ld, wh, tier, opts) {
       const plug = bucket.find((x) => x && x.uid === exSlot.pluginUid);
       if (plug && plug.id) inst.exclusiveId = plug.id;
     }
-  // 2026-11-21（用户裁定）：技能消耗与冷却在**战斗装配时**统一上调 ——
-  //   对已发放的存档装备同样生效（装备参数在发放时就固化了，改模板不会追溯）。
-  //   消耗：≤10 ×1.6 / ≤25 ×1.35 / >25 ×1.2，向上取整；冷却：+1。
-  //   仅此一处，避免与模板/插件数据重复叠加。
-  function costInflation(v) {
-    if (typeof v !== "number" || v <= 0) return v;
-    const f = v <= 10 ? 1.6 : (v <= 25 ? 1.35 : 1.2);
-    return Math.ceil(v * f);
-  }
-  function inflateSkill(s) {
-    if (!s) return s;
-    if (s.cost) s.cost = { hp: costInflation(s.cost.hp), mp: costInflation(s.cost.mp), sp: costInflation(s.cost.sp) };
-    if (typeof s.cooldown === "number") s.cooldown = s.cooldown + 1;
-    return s;
-  }
-
+    // 2026-11-21 第 18 轮：cd 抬升 + 硬下限、cost 上调、三者约束统一在模块级 inflateSkill 里做
+    //   （阈值见本文件顶部 BALANCE17/BALANCE18；此处只调用，不再叠第二遍）。
     p.skills[`skill${i + 1}`] = inflateSkill(Object.assign(inst, agg));
   });
   return { ok: true, player: p, ctx };
@@ -765,4 +866,6 @@ module.exports = {
   simulateFromIndex, pruneReplays, statsOf, runBatch,
   loadIndexFromDisk, flushIndex, replayStoreBoot: BOOT,
   REPLAYS, REPLAY_INDEX, REPLAY_INDEX_DIR: INDEX_DIR,
+  // 第 17/18 轮平衡口径外销（报表/自检用同一套阈值，避免两处漂移）
+  BALANCE17, BALANCE18, cdInflation, costInflation, regenScale, tasteCost, tripleConstraint, inflateSkill,
 };

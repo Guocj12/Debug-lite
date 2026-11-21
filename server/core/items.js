@@ -678,12 +678,40 @@ function makeItems(logger, gating) {
   //   五维（applyAffixes，D-45 顺序）+ special（D-46 封顶）+ regen（模板值 + 词条值，**只加一次**）。
   // plugins：已装配插件实例数组；调用方按各自形状解析（运行时角色 equipped[] / 仓库 slots[].pluginUid）。
   // 形状容错：role 缺 stats/regen/slots 等字段时按缺省处理（不抛 TypeError）。
+  // 2026-11-21 第 18 轮（用户裁定 hp×1.6 / def×1.4）：角色物品的 stats 在发放那一刻就冻结了，
+  //   只改 role-templates.json 不会追溯老仓库 ⇒ 这里做一次**内容迁移**：五维与第 17 轮模板
+  //   基准完全一致的标准物品（= ai-grant --standard 写入口径）按新模板的 hp/def 替换。
+  //   随机浮动/类型修饰的旧物品数值不等于旧基准 → 不迁移；新物品本来就等于新模板 → 幂等。
+  //   只动 hp/def 两维（本轮只调这两维），atk/sp/mp 与词条顺序不变。
+  const ROLE_BASE_V17 = {
+    role_bal: { hp: 120, atk: 19, def: 11, sp: 90, mp: 80 },
+    role_spc_hp: { hp: 180, atk: 12, def: 7, sp: 62, mp: 50 },
+    role_spc_atk: { hp: 85, atk: 28, def: 6, sp: 60, mp: 48 },
+    role_spc_def: { hp: 95, atk: 13, def: 19, sp: 60, mp: 48 },
+    role_spc_sp: { hp: 85, atk: 13, def: 6, sp: 115, mp: 48 },
+    role_spc_mp: { hp: 85, atk: 13, def: 6, sp: 60, mp: 105 },
+    role_exp_hp: { hp: 240, atk: 11, def: 6, sp: 55, mp: 45 },
+    role_exp_atk: { hp: 70, atk: 36, def: 5, sp: 52, mp: 42 },
+    role_exp_def: { hp: 85, atk: 11, def: 26, sp: 52, mp: 42 },
+    role_exp_sp: { hp: 70, atk: 11, def: 5, sp: 150, mp: 42 },
+    role_exp_mp: { hp: 70, atk: 11, def: 5, sp: 52, mp: 135 },
+  };
+  function migrateRoleStatsV18(r) {
+    const stats = (r && r.stats) || {};
+    const old = ROLE_BASE_V17[r && r.templateId];
+    if (!old) return stats;
+    const same = ['hp', 'atk', 'def', 'sp', 'mp'].every((k) => stats[k] === old[k]);
+    if (!same) return stats;
+    const tpl = ROLE_TEMPLATES.find((t) => t.id === r.templateId);
+    if (!tpl || !tpl.baseStats) return stats;
+    return { ...stats, hp: tpl.baseStats.hp, def: tpl.baseStats.def };
+  }
   function buildRolePanel(role, plugins) {
     const r = role || {};
     const list = (plugins || []).filter(Boolean);
     const affixes = [];
     for (const p of list) for (const a of p.affixes || []) affixes.push(a);
-    const aggr = applyAffixes(r.stats || {}, affixes);
+    const aggr = applyAffixes(migrateRoleStatsV18(r), affixes);
     // regen 目标维度由注册表 def.regen 声明（sp_regen→sp / mp_regen→mp / hp_regen→hp），代码不按 id 分支
     const regen = Object.assign({ mp: 0, sp: 0 }, r.regen || {});
     for (const a of affixes) {

@@ -91,7 +91,7 @@
       "category": "攻击提升",
       "name": "攻击提升·数值",
       "desc": "攻击 +2.55（标准值，随品质浮动）",
-      "pointCost": 2,
+      "pointCost": 1,
       "affixes": [
         {
           "id": "atk_flat",
@@ -151,7 +151,7 @@
       "category": "生命强化",
       "name": "生命强化·百分比",
       "desc": "生命 +17%（标准值，随品质浮动）",
-      "pointCost": 2,
+      "pointCost": 3,
       "affixes": [
         {
           "id": "hp_pct",
@@ -171,7 +171,7 @@
       "category": "生命强化",
       "name": "生命强化·百分比（3 点）",
       "desc": "生命 +25.5%（标准值，随品质浮动）",
-      "pointCost": 3,
+      "pointCost": 4,
       "affixes": [
         {
           "id": "hp_pct",
@@ -231,7 +231,7 @@
       "category": "生命强化",
       "name": "生命强化·数值（3 点）",
       "desc": "生命 +24.225（标准值，随品质浮动）",
-      "pointCost": 3,
+      "pointCost": 2,
       "affixes": [
         {
           "id": "hp_flat",
@@ -332,7 +332,7 @@
       "category": "SP 优化",
       "name": "SP 优化·上限",
       "desc": "SP 上限 +17%（标准值，随品质浮动）",
-      "pointCost": 2,
+      "pointCost": 1,
       "_pending": "T2",
       "unlockTier": "legendary",
       "affixes": [
@@ -354,7 +354,7 @@
       "category": "SP 优化",
       "name": "SP 优化·上限（3 点）",
       "desc": "SP 上限 +25.5%（标准值，随品质浮动）",
-      "pointCost": 3,
+      "pointCost": 1,
       "_pending": "T2",
       "affixes": [
         {
@@ -396,7 +396,7 @@
       "category": "SP 强化",
       "name": "SP 强化·数值",
       "desc": "SP +12.41（标准值，随品质浮动）",
-      "pointCost": 2,
+      "pointCost": 1,
       "_pending": "T2",
       "affixes": [
         {
@@ -417,7 +417,7 @@
       "category": "SP 强化",
       "name": "SP 强化·数值（3 点）",
       "desc": "SP +18.615（标准值，随品质浮动）",
-      "pointCost": 3,
+      "pointCost": 1,
       "_pending": "T2",
       "affixes": [
         {
@@ -459,7 +459,7 @@
       "category": "MP 优化",
       "name": "MP 优化·上限",
       "desc": "MP 上限 +17%（标准值，随品质浮动）",
-      "pointCost": 2,
+      "pointCost": 1,
       "_pending": "T2",
       "affixes": [
         {
@@ -480,7 +480,7 @@
       "category": "MP 优化",
       "name": "MP 优化·上限（3 点）",
       "desc": "MP 上限 +25.5%（标准值，随品质浮动）",
-      "pointCost": 3,
+      "pointCost": 1,
       "_pending": "T2",
       "affixes": [
         {
@@ -522,7 +522,7 @@
       "category": "MP 强化",
       "name": "MP 强化·数值",
       "desc": "MP +10.54（标准值，随品质浮动）",
-      "pointCost": 2,
+      "pointCost": 1,
       "_pending": "T2",
       "affixes": [
         {
@@ -543,7 +543,7 @@
       "category": "MP 强化",
       "name": "MP 强化·数值（3 点）",
       "desc": "MP +15.81（标准值，随品质浮动）",
-      "pointCost": 3,
+      "pointCost": 1,
       "_pending": "T2",
       "affixes": [
         {
@@ -564,7 +564,7 @@
       "category": "回复",
       "name": "再生",
       "desc": "每 tick 生命 +1（基准场次 T=20 时 EP ≈ 21%；随品质浮动）",
-      "pointCost": 3,
+      "pointCost": 1,
       "tiers": [
         1
       ],
@@ -587,7 +587,7 @@
       "category": "SP 优化",
       "name": "体力循环",
       "desc": "每 tick SP +1（价值 ∝ 战斗时长与资源模型）",
-      "pointCost": 3,
+      "pointCost": 1,
       "_pending": "T2",
       "tiers": [
         1
@@ -611,7 +611,7 @@
       "category": "MP 优化",
       "name": "法力循环",
       "desc": "每 tick MP +1（价值 ∝ 战斗时长与资源模型）",
-      "pointCost": 3,
+      "pointCost": 1,
       "_pending": "T2",
       "tiers": [
         1
@@ -635,7 +635,7 @@
       "category": "闪避",
       "name": "闪避",
       "desc": "闪避率 +14.53%（标准值，随品质浮动；累加封顶 100%）",
-      "pointCost": 2,
+      "pointCost": 3,
       "affixes": [
         {
           "id": "dodge_chance",
@@ -655,7 +655,7 @@
       "category": "闪避",
       "name": "闪避（3 点）",
       "desc": "闪避率 +20.32%（标准值，随品质浮动）",
-      "pointCost": 3,
+      "pointCost": 5,
       "affixes": [
         {
           "id": "dodge_chance",
@@ -755,7 +755,7 @@
       "category": "荆棘",
       "name": "荆棘",
       "desc": "受击反弹 攻击者攻击力 × 11.33%（标准值，随品质浮动）",
-      "pointCost": 2,
+      "pointCost": 3,
       "affixes": [
         {
           "id": "thorns",
@@ -775,7 +775,7 @@
       "category": "荆棘",
       "name": "荆棘（3 点）",
       "desc": "受击反弹 攻击者攻击力 × 17%（标准值，随品质浮动）",
-      "pointCost": 3,
+      "pointCost": 4,
       "affixes": [
         {
           "id": "thorns",
@@ -816,7 +816,7 @@
       "category": "背水",
       "name": "背水",
       "desc": "生命低于 50% 时 攻击 +51%（标准值，随品质浮动）",
-      "pointCost": 2,
+      "pointCost": 3,
       "_pending": "T8（阈值期占比需批量对战标定）",
       "affixes": [
         {
@@ -991,8 +991,8 @@
           ],
           "cost": {
             "hp": 0,
-            "mp": 0,
-            "sp": 33
+            "mp": 8,
+            "sp": 25
           },
           "cooldown": 5
         }
@@ -1025,8 +1025,8 @@
           "multiplier": 0.9,
           "cost": {
             "hp": 0,
-            "mp": 0,
-            "sp": 13
+            "mp": 3,
+            "sp": 10
           },
           "cooldown": 2
         },
@@ -1062,8 +1062,8 @@
           ],
           "cost": {
             "hp": 0,
-            "mp": 0,
-            "sp": 17
+            "mp": 4,
+            "sp": 13
           },
           "cooldown": 3
         }
@@ -1095,8 +1095,8 @@
           ],
           "cost": {
             "hp": 0,
-            "mp": 0,
-            "sp": 39
+            "mp": 10,
+            "sp": 29
           },
           "cooldown": 5
         },
@@ -1133,8 +1133,8 @@
           "multiplier": 1.1,
           "cost": {
             "hp": 0,
-            "mp": 10,
-            "sp": 8
+            "mp": 14,
+            "sp": 4
           },
           "cooldown": 5
         }
@@ -1165,8 +1165,8 @@
           "multiplier": 0.45,
           "cost": {
             "hp": 0,
-            "mp": 10,
-            "sp": 4
+            "mp": 11,
+            "sp": 3
           },
           "cooldown": 2
         },
@@ -1215,8 +1215,8 @@
           "multiplier": 0.5,
           "cost": {
             "hp": 0,
-            "mp": 18,
-            "sp": 10
+            "mp": 21,
+            "sp": 7
           },
           "cooldown": 5
         },
@@ -1258,8 +1258,8 @@
           "multiplier": 1,
           "cost": {
             "hp": 0,
-            "mp": 15,
-            "sp": 7
+            "mp": 17,
+            "sp": 5
           },
           "cooldown": 3
         },
@@ -1298,8 +1298,8 @@
           "multiplier": 1,
           "cost": {
             "hp": 0,
-            "mp": 39,
-            "sp": 0
+            "mp": 29,
+            "sp": 10
           },
           "cooldown": 6
         },
@@ -1345,8 +1345,8 @@
           "multiplier": 0.5,
           "cost": {
             "hp": 0,
-            "mp": 33,
-            "sp": 0
+            "mp": 25,
+            "sp": 8
           },
           "cooldown": 5
         }
@@ -1381,8 +1381,8 @@
           "multiplier": 1,
           "cost": {
             "hp": 0,
-            "mp": 36,
-            "sp": 0
+            "mp": 27,
+            "sp": 9
           },
           "cooldown": 6
         },
@@ -1424,8 +1424,8 @@
           "multiplier": 1,
           "cost": {
             "hp": 0,
-            "mp": 33,
-            "sp": 0
+            "mp": 25,
+            "sp": 8
           },
           "cooldown": 5
         },
@@ -1464,8 +1464,8 @@
           "multiplier": 0.8,
           "cost": {
             "hp": 0,
-            "mp": 0,
-            "sp": 40
+            "mp": 10,
+            "sp": 30
           },
           "cooldown": 5
         },
@@ -1515,8 +1515,8 @@
           "fullDodgeDuring": true,
           "cost": {
             "hp": 0,
-            "mp": 0,
-            "sp": 42
+            "mp": 11,
+            "sp": 31
           },
           "cooldown": 8
         }
@@ -1548,8 +1548,8 @@
           "passThroughEnemy": true,
           "cost": {
             "hp": 0,
-            "mp": 0,
-            "sp": 26
+            "mp": 7,
+            "sp": 19
           },
           "cooldown": 5
         },
@@ -1583,8 +1583,8 @@
           "moveDir": "backward",
           "cost": {
             "hp": 0,
-            "mp": 0,
-            "sp": 15
+            "mp": 4,
+            "sp": 11
           },
           "cooldown": 4
         },
