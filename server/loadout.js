@@ -50,7 +50,10 @@ function cloneItem(it) {
 //   `snapshot.loadout`（battle.buildPlayer 直接读 role.stats）→ 战斗被"打穿"。
 //   同时把"同配置内全 uid 去重"放在这里：角色/技能/插件都不得重复占位（修前只查插件双处引用，
 //   一件**无插件**的技能物品可以占满 3 个技能位，连出战槽都 200）。
-function resolveItems(loadout, warehouse) {
+// opts.allowDuplicateRefs（2026-11-21，AI 号专用）：跳过"同一物品/同一插件在**同一份配置内**只能占一个
+//   位置"的去重判定 —— AI 号的物品不限量，故同一件物品可以同时占多个位置。缺省 false（普通玩家逐字节不变）。
+function resolveItems(loadout, warehouse, opts) {
+  const allowDuplicateRefs = !!(opts && opts.allowDuplicateRefs === true);
   const ld = loadout !== null && typeof loadout === 'object' && !Array.isArray(loadout) ? loadout : null;
   if (!ld || !warehouse) return { ok: true, errors: [], loadout: ld };
   const errors = [];
@@ -93,6 +96,7 @@ function resolveItems(loadout, warehouse) {
   // 同一份配置内：角色 / 3 个技能 / 全部插件引用必须两两不同（插件保持既有 T-PB-8 文案）
   const seen = new Set();
   const mark = (uid, where, isPlugin) => {
+    if (allowDuplicateRefs) return; // AI 号：允许同一件物品占多个位置（用户 2026-11-21）
     if (typeof uid !== 'string' || uid === '') return;
     if (seen.has(uid)) {
       errors.push(isPlugin
@@ -157,6 +161,8 @@ function validateLoadout(loadout, opts) {
   const wh = (opts && opts.warehouse) || null;
   const itemsApi = (opts && opts.items) || items;
   const astApi = (opts && opts.ast) || ast;
+  // AI 号：允许同一插件被多处引用（缺省 false → 既有 T-PB-8 判定逐字节不变）
+  const allowDuplicateRefs = !!(opts && opts.allowDuplicateRefs === true);
   const ld = loadout || {};
   const errors = [];
   if (!ld.role || typeof ld.role !== 'object') errors.push({ where: 'role', code: 'loadout_invalid', message: '缺少角色物品' });
@@ -199,11 +205,13 @@ function validateLoadout(loadout, opts) {
     //   插件引用落盘（已实测：捏造 pluginUid 的非出战槽 PUT 返回 200）。
     const seen = new Set();
     for (const ref of refs) {
-      if (seen.has(ref.uid)) {
-        errors.push({ where: ref.where, code: 'loadout_invalid', message: `同一插件被双处引用: ${ref.uid}（T-PB-8）` });
-        continue;
+      if (!allowDuplicateRefs) {
+        if (seen.has(ref.uid)) {
+          errors.push({ where: ref.where, code: 'loadout_invalid', message: `同一插件被双处引用: ${ref.uid}（T-PB-8）` });
+          continue;
+        }
+        seen.add(ref.uid);
       }
-      seen.add(ref.uid);
       const p = findItem(wh, ref.uid);
       if (!p) errors.push({ where: ref.where, code: 'loadout_invalid', message: `悬挂引用 ${ref.uid}` });
       else if (p.equipped !== true) errors.push({ where: ref.where, code: 'loadout_invalid', message: `插件未装配: ${ref.uid}` });
@@ -237,7 +245,7 @@ function validateLoadout(loadout, opts) {
 function buildPanel(loadout, opts) {
   // D-163 热修（纵深防御）：有仓库时**先把物品解析成仓库里那份**再算面板 —— 这样即便碰上一份
   //   历史遗留的、被篡改过数值的快照，战斗数值也仍以服务端仓库为准（而不是快照正文）。
-  const resolved = resolveItems(loadout, (opts && opts.warehouse) || null);
+  const resolved = resolveItems(loadout, (opts && opts.warehouse) || null, opts);
   if (!resolved.ok) return { ok: false, errors: resolved.errors };
   const v = validateLoadout(resolved.loadout, opts);
   if (!v.ok) return { ok: false, errors: v.errors };

@@ -107,12 +107,15 @@
 
 .blk-h {
   display:flex; align-items:center; gap:5px;
+  /* 2026-11-21：头部**可折行** —— 一个「如果」挂 3~4 个条件时整条链折行，
+     而不是把每个条件芯片挤进一条竖排字（用户截图那个 bug）。 */
+  flex-wrap:wrap; row-gap:4px;
   padding:3px 6px; cursor:grab;
   min-height:20px;
 }
 .blk-h:active { cursor:grabbing; }
-.blk-t { color:var(--cyanl); font-size:12px; }
-.blk-lbl { color:var(--dim); font-size:11px; padding:1px 6px; }
+.blk-t { color:var(--cyanl); font-size:12px; white-space:nowrap; flex:0 0 auto; }
+.blk-lbl { color:var(--dim); font-size:11px; padding:1px 6px; white-space:nowrap; }
 
 /* 凹槽（顶部）与凸起（底部）——Scratch 的咬合感 */
 .blk > .blk-h::before {
@@ -230,27 +233,71 @@
 }
 
 /* ------------------------------------------------------- 条件（椭圆块） */
+/* 2026-11-21 修复（用户截图：条件芯片被压成"一个字一行"的竖条）：
+     · 条件链**整体折行**（.cond-slot flex-wrap）；
+     · 芯片自身**不被压窄**（flex:0 0 auto + 内部 nowrap），空间不够时
+       标签与参数行**整块折到第二行**（.rp flex-wrap），绝不逐字断行；
+     · 「且/或」紧跟在前一个条件后面，折行后归属依然清楚。 */
 .cond-slot {
   display:inline-flex; align-items:center; gap:4px;
+  flex-wrap:wrap; row-gap:5px;
+  min-width:0; max-width:100%;
   padding:1px 5px; margin:0 2px;
   border:1px dashed var(--line2); border-radius:999px;
-  min-width:64px; min-height:18px;
+  min-height:18px;
 }
 .cond-slot.hot { border-color:var(--acid); box-shadow:0 0 0 2px rgba(166,255,46,.25); }
-.cond-empty { color:var(--dim); font-size:11px; padding:0 4px; }
+.cond-empty { color:var(--dim); font-size:11px; padding:0 4px; white-space:nowrap; }
+/* 一个「条件 + 紧跟它的且/或」= 一个折行单元（运算符跟条件同进退） */
+.conditem { display:inline-flex; align-items:center; gap:4px; flex:0 0 auto; min-width:0; }
 
 .rp {
-  display:inline-flex; align-items:center; gap:4px;
+  display:inline-flex; align-items:center; gap:2px 4px;
+  flex-wrap:wrap; row-gap:1px;
+  flex:0 0 auto; max-width:100%;
+  white-space:nowrap;
   padding:1px 9px; border-radius:999px;
   background:var(--panel);
   border:1px solid var(--mag);
   color:var(--magl); font-size:11px;
   cursor:grab;
 }
-.rp .pdrop, .rp .opdrop { color:var(--magl); border-color:var(--magd); }
+.rp-t { color:var(--mag); white-space:nowrap; flex:0 0 auto; }
+/* 参数组：单独一层，同样不换字、只整体折行 */
+.rp-p { display:inline-flex; align-items:center; gap:4px; flex-wrap:wrap; row-gap:2px; min-width:0; }
+.rp .pdrop, .rp .opdrop { color:var(--magl); border-color:var(--magd); white-space:nowrap; }
 .rp .pdrop:hover, .rp .opdrop:hover { border-color:var(--magl); background:rgba(255,42,212,.10); }
 .rp .blk-x { margin-left:2px; }
 .rp-t { color:var(--mag); }
+
+/* 「原始条件 / 原始语句」= 反编译认不出的结构：只读芯片（虚线琥珀色），
+   文字最多两行（超出省略），点开 title 看全文；不可编辑、不可改类型。 */
+.rp.rp-raw {
+  cursor:grab;
+  border-style:dashed; border-color:var(--amber);
+  background:rgba(255,176,32,.06);
+  color:var(--amber);
+}
+.rp.rp-raw .rp-t { color:var(--amber); opacity:.9; }
+.rp-raw-t {
+  font-family:ui-monospace,Consolas,"Courier New",monospace;
+  font-size:10.5px; line-height:14px;
+  color:var(--txt); white-space:normal; word-break:break-word;
+  max-width:380px;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+}
+.blk.blk-raw {
+  border-style:dashed; border-color:var(--amber);
+  background:rgba(255,176,32,.05);
+}
+.blk.blk-raw > .blk-h { cursor:grab; }
+.blk.blk-raw .blk-t { color:var(--amber); }
+.blk-raw-t {
+  font-family:ui-monospace,Consolas,"Courier New",monospace;
+  font-size:10.5px; line-height:14px;
+  color:var(--txt); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  max-width:520px; min-width:0;
+}
 
 /* 「且 / 或」也是参数 → 同样是下拉；保留原来的青绿描边以便一眼认出是逻辑连接词 */
 .opdrop {

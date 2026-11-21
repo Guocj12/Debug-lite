@@ -461,7 +461,8 @@ async function createRuntime(logger, options) {
       ratingConfig: opts.ratingConfig,
       versions: opts.versions || { engine: VERSION },
     });
-    rt.account = accountMod.createAccount({ store: rt.store, logger, now: opts.now });
+    // 2026-11-21：把已解析的 `env` 透传给 account 层（AI 号判定 `DL_AI_PLAYER` 与既有注入缝同源）
+    rt.account = accountMod.createAccount({ store: rt.store, logger, now: opts.now, env });
     // D-159（2026-09-22）：注册默认配置改由 `account.createPlayerArchive` 内部走 **starter**
     //   （服务端权威仓库 + 已装配配置 + 三个槽 + 库内默认 AI）。
     //   原先 P2-5 在此处注入 `ranked.buildDefaultLoadout` 的那层包装**已删除**——它会用合成物品
@@ -594,6 +595,17 @@ function createHandler(logger, extraRoutes, runtime) {
         // B19：出战配置规范骨架（D-123 不持久化；客户端 loadout 为权威，POST 校验回带）
         const loadoutApi = require('./loadout.js');
         return { status: 200, payload: okEnvelope({ loadout: loadoutApi.EMPTY_LOADOUT }, logger) };
+      },
+      // 2026-11-21：回放索引/帧缓存现状（清理前后对照、排查用）。只在 DL_DEV_ROSTER=1 时挂载。
+      '/api/v1/dev/replay-stats': {
+        auth: false,
+        tolerant: true,
+        handler: async () => {
+          if (String(process.env.DL_DEV_ROSTER || '') !== '1') {
+            return failStatus(404, 'unknown_endpoint', '未知端点 GET /api/v1/dev/replay-stats');
+          }
+          return { status: 200, payload: okEnvelope(battleApi.statsOf(), logger) };
+        },
       },
     },
     POST: {
@@ -1000,6 +1012,18 @@ function createHandler(logger, extraRoutes, runtime) {
     return auth;
   }
 
+  /* ----- 2026-11-21：免登录回放（**仅开发环境**，用户口径） -----
+   * 背景：统计页「配置排名 → 连播」用 `battle.html?replay=<id>&embed=1` 拉回放；结果页要先登录才能看。
+   * 开关沿用 `DL_DEV_ROSTER=1`（与 `dev/roster`、`dev/match` 同一个开发闸门）：
+   *   · 只放开 **`GET /api/v1/replay/:id` 的读取**——回放帧里没有账号凭据；其它端点一律不动；
+   *   · **只对"匿名"（未带令牌）放行**：显式带令牌仍走原参与者鉴权（非参与者 → 403），语义不放松；
+   *   · 开关关闭（生产默认）→ 行为与改前逐字一致（归档回放无 token = 401）。
+   * 不新增端点、不改鉴权管线，只在 serveReplay 里加一处旁路判定。
+   */
+  function devAnonReplayOn() {
+    return String(process.env.DL_DEV_ROSTER || '') === '1';
+  }
+
   // GET /api/v1/replay/:id（`r<seq>` = 遗留无状态注册表；`b_…` = 归档记录 → 参与者鉴权 + 按需重算）
   async function serveReplay(ctx, id, query) {
     const from = intOf(query.from);
@@ -1037,14 +1061,20 @@ function createHandler(logger, extraRoutes, runtime) {
       return { status: r.status, payload: errEnvelope(r.code, r.message) };
     }
     // 归档回放：必须登录（§9.4）；`frames=debug` 的管理员可越权排查（已记 warn 审计）
-    if (!ctx.player && !debug) return failStatus(401, 'unauthorized', '回放需要登录（参与者鉴权，D-135）');
+    //   2026-11-21（仅开发）：`DL_DEV_ROSTER=1` 时**匿名**读回放放行（统计页免登录连播）；带令牌仍按参与者鉴权。
+    const anonPreview = !ctx.player && devAnonReplayOn();
+    if (!ctx.player && !debug && !anonPreview) return failStatus(401, 'unauthorized', '回放需要登录（参与者鉴权，D-135）');
+    if (anonPreview) {
+      logger.debug('api', 'store.read', '回放匿名读取（DL_DEV_ROSTER=1 开发旁路）', { path: `/api/v1/replay/${id}`, replayId: id, kind: 'archive' });
+    }
     const playerId = ctx.player ? ctx.player.playerId : null;
     const meta = rt.replayMeta.get(id);
-    if (meta && Array.isArray(meta.participants) && !debug) {
-      if (!meta.participants.includes(playerId)) {
+    if (meta && Array.isArray(meta.participants)) {
+      if (!debug && !anonPreview && !meta.participants.includes(playerId)) {
         logger.warn('api', 'api.reject', 'replay_forbidden: 非参与者请求回放', { path: `/api/v1/replay/${id}`, publicId: ctx.player.publicId, code: 'replay_forbidden' });
         return failStatus(403, 'replay_forbidden', '只能查看自己参与的对局回放');
       }
+      // 帧缓存命中优先（匿名预览同样可用：帧本身不含账号凭据；`frames=debug` 不吃这块缓存）
       if (meta.frameId && !debug) {
         const cached = battleApi.getReplay(meta.frameId, from, to);
         if (cached.status === 200) {
@@ -1056,7 +1086,7 @@ function createHandler(logger, extraRoutes, runtime) {
     const record = await rt.store.findBattleRecord(id);
     if (!record) return failStatus(404, 'unknown_replay', `未知回放 ${id}`);
     const participants = [record.p1 && record.p1.playerId, record.p2 && record.p2.playerId].filter((x) => typeof x === 'string');
-    if (!debug && !participants.includes(playerId)) {
+    if (!debug && !anonPreview && !participants.includes(playerId)) {
       logger.warn('api', 'api.reject', 'replay_forbidden: 非参与者请求归档回放', { path: `/api/v1/replay/${id}`, publicId: ctx.player.publicId, code: 'replay_forbidden' });
       return failStatus(403, 'replay_forbidden', '只能查看自己参与的对局回放');
     }
@@ -1492,11 +1522,13 @@ function createHandler(logger, extraRoutes, runtime) {
           const snap = await rankedMod.loadSnapshotOf(store, active.snapshot.hash);
           if (!rankedMod.isUsableSnapshot(snap)) return null;
           const loadout = snap[rankedMod.RAW_SNAPSHOT_FIELD] || snap;
-          let warehouse = archive.warehouse || null;
-          if (!warehouse && typeof store.getWarehouse === 'function') warehouse = await store.getWarehouse(archive.playerId);
-          if (!warehouse && rt.account && typeof rt.account.getWarehouseMirror === 'function') {
-            warehouse = await rt.account.getWarehouseMirror(archive.playerId);
-          }
+          /* 2026-11-21 修复：原来是 `archive.warehouse || store.getWarehouse(pid) || 镜像`，
+             而 store.getWarehouse 返回的是 **视图** `{warehouse, usage, caps, counts}`（adapter-json:1104），
+             直接当仓库用 → buildPanel 看不到任何物品 → 409「插件未装配」。
+             实测触发条件：journal 恢复后 archive.warehouse 缺失（水位缺口），B1-b3 就这么废掉了。
+             改用 rt.loadWarehouse（权威源 + 装配引用覆盖校验 + 多级回退），与归档回放路径同一口径。 */
+          let warehouse = await rt.loadWarehouse(archive.playerId);
+          if (!warehouse && archive.warehouse) warehouse = archive.warehouse;
           return { loadout, warehouse, archive };
         };
         const A = await findByKey(keyA);
@@ -1508,10 +1540,17 @@ function createHandler(logger, extraRoutes, runtime) {
         if (!sideA || !sideB) return failStatus(409, 'no_active_config', '一方出战配置/快照不可用');
 
         const seed = Number.isInteger(body.seed) ? body.seed : Math.floor(Math.random() * 1000000) + 1;
+        // 2026-11-21：AI 号（DL_AI_PLAYER=1 + flags.aiPlayer）的配置允许同一件物品占多个位置 →
+        //   逐侧放开去重判定（缺省 false → 普通号仍按既有规则判 loadout_invalid）。
+        const aiPlayerMod = require('./ai-player.js');
         const r = battleApi.runBattle({
           p1: sideA.loadout, p2: sideB.loadout,
+          // 2026-11-21：把两侧的权威身份带进 runBattle → 回放自带 players（HUD 才说得清谁是谁）
+          p1Name: A.nickname, p1PublicId: A.publicId,
+          p2Name: B.nickname, p2PublicId: B.publicId,
           p1Warehouse: sideA.warehouse, p2Warehouse: sideB.warehouse,
           warehouse: sideA.warehouse, tier: A.progress && A.progress.tier ? A.progress.tier : 'common', seed,
+          allowDuplicateRefs: { p1: aiPlayerMod.aiPlayerOf(A), p2: aiPlayerMod.aiPlayerOf(B) },
         });
         if (r.status !== 200) return failStatus(r.status, r.code || 'battle_failed', r.message || '对战失败');
         return {
@@ -1529,6 +1568,195 @@ function createHandler(logger, extraRoutes, runtime) {
             },
           }, logger),
         };
+      },
+    },
+    // 2026-11-21：批量对战通道（进程内循环，一次装配全场）。
+    //   目的：把"每场一份"的固定开销（HTTP / 登录 / 配置与仓库重读 / 引擎日志 / 帧落内存）全砍掉。
+    //   body: { builds:[{name,key}(或 ['昵称',…])], pairs:[[i,j],…], seeds?:N, seedBase?:1000, tier?:'' , trace?:false }
+    //   → { matches:[{i,j,a,b,seed,winner,ticks,verdict,replayId,players,identity,hashA…}], failures, timing, index }
+    //   · 不落盘、不写 journal：只读 store（loadArchive / 快照 / 仓库），全程内存。
+    //   · 回放只登记**索引**（seed + loadout/warehouse 引用 + 身份），点开某场时按需重算出帧。
+    '/api/v1/dev/batch': {
+      auth: false,
+      tolerant: true,
+      handler: async (ctx) => {
+        if (String(process.env.DL_DEV_ROSTER || '') !== '1') {
+          return failStatus(404, 'unknown_endpoint', '未知端点 POST /api/v1/dev/batch');
+        }
+        const body = bodyOf(ctx);
+        if (body === null) return failStatus(400, 'bad_json', '请求体不是合法 JSON');
+        const store = rt.store;
+        if (!store) return failStatus(503, 'store_off', '存储层未开启');
+        const aiPlayerMod = require('./ai-player.js');
+        const tResolve0 = Date.now();
+
+        // ① 账号索引：一次读档（archive + 激活槽快照 + 仓库镜像），之后整轮复用
+        const byKey = new Map();
+        const all = store.listPlayerIds();
+        const archives = [];
+        for (const pid of all) {
+          const a = await store.loadArchive(pid);
+          if (!a) continue;
+          archives.push(a);
+          byKey.set(a.nickname, a); byKey.set(a.publicId, a); byKey.set(a.playerId, a);
+        }
+        const resolveOne = async (key) => {
+          const archive = byKey.get(String(key)) || null;
+          if (!archive) return { error: `找不到玩家 ${key}` };
+          const active = archiveFx.activeSlot(archive);
+          if (!active || !active.snapshot || !active.snapshot.hash) return { error: `${key} 没有激活配置` };
+          const snap = await rankedMod.loadSnapshotOf(store, active.snapshot.hash);
+          if (!rankedMod.isUsableSnapshot(snap)) return { error: `${key} 的快照不可用` };
+          const loadout = snap[rankedMod.RAW_SNAPSHOT_FIELD] || snap;
+          /* 与 dev/match 同口径（2026-11-21 修复）：rt.loadWarehouse 才是权威仓库（覆盖校验 + 多级回退）；
+             直接拿 store.getWarehouse 会得到视图对象 → buildPanel 看不到物品 → 409「插件未装配」。 */
+          let warehouse = await rt.loadWarehouse(archive.playerId);
+          if (!warehouse && archive.warehouse) warehouse = archive.warehouse;
+          return {
+            ok: true,
+            side: {
+              name: archive.nickname, publicId: archive.publicId, playerId: archive.playerId,
+              loadout, warehouse,
+              tier: archive.progress && archive.progress.tier ? archive.progress.tier : 'common',
+              dupRefs: aiPlayerMod.aiPlayerOf(archive),
+              programHash: require('./ai/ast.js').programHash(loadout.ai),
+              aiId: loadout.aiId || null,
+              role: loadout.role && loadout.role.templateId ? loadout.role.templateId : null,
+            },
+          };
+        };
+
+        const rawBuilds = Array.isArray(body.builds) ? body.builds : [];
+        const sides = [];
+        const buildsMeta = [];
+        const buildErrors = [];
+        for (let i = 0; i < rawBuilds.length; i += 1) {
+          const b = rawBuilds[i];
+          const key = b && typeof b === 'object' ? (b.key || b.publicId || b.name || b.account) : b;
+          const label = b && typeof b === 'object' ? (b.name || b.account || key) : String(key);
+          const r = await resolveOne(key);
+          if (r.error) { buildErrors.push({ index: i, name: label, error: r.error }); sides.push(null); buildsMeta.push({ index: i, name: label, error: r.error }); continue; }
+          sides.push(r.side);
+          buildsMeta.push({
+            index: i, name: label, account: r.side.name, publicId: r.side.publicId,
+            aiId: r.side.aiId, programHash: r.side.programHash, roleTemplate: r.side.role,
+          });
+        }
+        const resolveMs = Date.now() - tResolve0;
+
+        const pairs = Array.isArray(body.pairs) ? body.pairs : [];
+        const seeds = Number.isInteger(body.seeds) ? body.seeds : 1;
+        const seedBase = Number.isInteger(body.seedBase) ? body.seedBase : 1000;
+        // ② 只跑"两端都解析成功"的对子
+        const usablePairs = pairs.filter((p) => {
+          const i = Array.isArray(p) ? p[0] : p && p.i;
+          const j = Array.isArray(p) ? p[1] : p && p.j;
+          return sides[i] && sides[j];
+        });
+        const out = battleApi.runBatch({
+          sides, pairs: usablePairs, seeds, seedBase, trace: body.trace === true,
+          tier: typeof body.tier === 'string' && body.tier ? body.tier : undefined,
+        });
+        logger.info('api', 'dev.batch', `批量对战 ${out.matches.length} 场（${resolveMs}ms 装配 / ${out.timing.runMs}ms 引擎）`, {
+          matches: out.matches.length, pairs: usablePairs.length, seeds, seedBase, resolveMs,
+          runMs: out.timing.runMs, perMatchMs: out.timing.perMatchMs, totalMs: out.timing.totalMs,
+        });
+        return {
+          status: 200,
+          payload: okEnvelope({
+            matches: out.matches, failures: out.failures.concat(buildErrors.map((e) => ({ code: 'build_unresolved', ...e }))),
+            builds: buildsMeta, timing: { ...out.timing, resolveMs }, index: out.index,
+            seeds, seedBase, pairs: usablePairs.length,
+          }, logger),
+        };
+      },
+    },
+    // 2026-11-21：回放索引清理（tools/ai-replay-prune.mjs 的后端）。
+    //   body: { keepRecent?:3000, keepOpened?:true } → { before, after, removed, kept, disk }
+    //   索引已落盘（runtime/replay-index/）：这里同时重写分片、删孤儿 blob。
+    '/api/v1/dev/replay-prune': {
+      auth: false,
+      tolerant: true,
+      handler: async (ctx) => {
+        if (String(process.env.DL_DEV_ROSTER || '') !== '1') {
+          return failStatus(404, 'unknown_endpoint', '未知端点 POST /api/v1/dev/replay-prune');
+        }
+        const body = bodyOf(ctx) || {};
+        const keepRecent = Number.isInteger(body.keepRecent) ? body.keepRecent : 3000;
+        const keepOpened = body.keepOpened === undefined ? true : body.keepOpened !== false;
+        const r = battleApi.pruneReplays({ keepRecent, keepOpened });
+        logger.info('api', 'dev.prune', `回放索引清理：${r.before.index} → ${r.after.index}（删除 ${r.removed}）`, r.after);
+        return { status: 200, payload: okEnvelope(r, logger) };
+      },
+    },
+    // 回放索引/帧缓存现状：GET /api/v1/dev/replay-stats（见 GET 段，按 method 分表，POST 段不重复挂）
+    // 2026-11-21：开发者发装（AI 号"青色不限量"用）。只在 DL_DEV_ROSTER=1 **或** DL_AI_PLAYER=1 时挂载，默认 404。
+    //   body: { account:"pA-b1"|昵称|publicId|playerId, quality?:'mythic', all?:true, copies?:1..10,
+    //           standard?:true（默认）, markAi?:true（默认，打 flags.aiPlayer） }
+    //   → { granted, requested, skipped, copies, quality, buckets:{role,skill,rolePlugin,skillPlugin,...}, counts }
+    //   实现在 server/dev/grant.js（幂等：uid = (playerId,kind,templateId,quality,序号) 内容寻址）。
+    '/api/v1/dev/grant-items': {
+      auth: false,
+      tolerant: true,
+      handler: async (ctx) => {
+        const devOn = String(process.env.DL_DEV_ROSTER || '') === '1';
+        const aiOn = String(process.env.DL_AI_PLAYER || '') === '1';
+        if (!devOn && !aiOn) {
+          return failStatus(404, 'unknown_endpoint', '未知端点 POST /api/v1/dev/grant-items');
+        }
+        const body = bodyOf(ctx);
+        if (body === null) return failStatus(400, 'bad_json', '请求体不是合法 JSON');
+        const store = rt.store;
+        if (!store) return failStatus(503, 'store_off', '存储层未开启');
+        const grantMod = require('./dev/grant.js');
+        const quality = body.quality === undefined ? 'mythic' : String(body.quality);
+        if (!grantMod.QUALITY_IDS.includes(quality)) {
+          return failStatus(400, 'bad_request', `未知品质 ${quality}（可选：${grantMod.QUALITY_IDS.join('/')}）`);
+        }
+        if (body.all !== undefined && body.all !== true) {
+          return failStatus(400, 'bad_request', '目前只支持 all:true（整品质的全部模板）');
+        }
+        const copies = body.copies === undefined ? 1 : Number(body.copies);
+        if (!Number.isInteger(copies) || copies < grantMod.COPIES_MIN || copies > grantMod.COPIES_MAX) {
+          return failStatus(400, 'bad_request', `copies 必须是 ${grantMod.COPIES_MIN}..${grantMod.COPIES_MAX} 的整数`);
+        }
+        // 账号定位：playerId / 用户名（auth 索引）/ 昵称 / publicId
+        const key = body.account !== undefined ? String(body.account)
+          : (body.playerId !== undefined ? String(body.playerId) : '');
+        if (key === '') return failStatus(400, 'bad_request', '需要 account（用户名/昵称/publicId/playerId）');
+        let playerId = (rt.auth && typeof rt.auth.usernameIndexOf === 'function') ? rt.auth.usernameIndexOf(key) : null;
+        if (!playerId) {
+          for (const pid of store.listPlayerIds()) {
+            if (pid === key) { playerId = pid; break; }
+            const a = await store.loadArchive(pid);
+            if (a && (a.nickname === key || a.publicId === key)) { playerId = pid; break; }
+          }
+        }
+        if (!playerId) return failStatus(404, 'not_found', `找不到账号 ${key}`);
+        try {
+          const result = await grantMod.grantItems({
+            store, logger, playerId, quality, copies,
+            standard: body.standard !== false, markAi: body.markAi !== false,
+            // 2026-11-21：`variants:'max'`（`'all'` 同义）= 模板发最强结构 + 插件全 tier；
+            //   `'full'` = 结构变体完整笛卡尔积（旧版，备用）。见 server/dev/grant.js。
+            //   缺省 undefined → grant.js 按 'none' 处理（行为与旧版逐字节一致）。
+            variants: body.variants,
+          });
+          return {
+            status: 200,
+            payload: okEnvelope({ account: key, playerId, ...result }, logger),
+          };
+        } catch (err) {
+          const code = (err && err.code) || 'store_internal';
+          const status = code === 'warehouse_full' ? 409
+            : (code === 'store_not_found' ? 404 : (code === 'bad_request' ? 400 : 500));
+          if (status === 500) {
+            logger.error('store', 'store.error', `dev/grant-items 内部异常：${err && err.message ? err.message : err}`, {
+              op: 'devGrantItems', playerId,
+            });
+          }
+          return { status, payload: errEnvelope(code, err && err.message ? err.message : String(err), err && Array.isArray(err.details) ? err.details : []) };
+        }
       },
     },
     '/api/v1/quick/run': {

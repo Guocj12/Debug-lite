@@ -382,6 +382,8 @@ function buildAccountPatchRecord(input) {
   if (typeof o.tier === 'string') rec.tier = o.tier;
   if (Number.isInteger(o.points)) rec.points = o.points;
   if (typeof o.inPool === 'boolean') rec.inPool = o.inPool;
+  // 2026-11-21：档案标记位（如 `{aiPlayer:true}`，AI 号不限量装备）——只合并显式给出的键
+  if (o.flags && typeof o.flags === 'object' && !Array.isArray(o.flags)) rec.flags = deepClone(o.flags);
   if (o.reason !== undefined) rec.reason = o.reason === null ? null : String(o.reason);
   return rec;
 }

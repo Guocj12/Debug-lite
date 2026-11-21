@@ -147,6 +147,9 @@ function createBattle(cfgIn, options) {
   // 子系统接线（B8 审查教训：模块默认版为 nullLogger，必须在战斗级注入真实 logger）
   const skills = skillsMod.withLogger(logger);
   const effects = effectsMod.withLogger(logger);
+  // 2026-11-21（确定性修复）：effect.uid 的进程级计数器每场归零 →
+  //   同一场对局在任何时刻/任何进程里重算，uid 序列都一致（回放帧这才真的可哈希比对）。
+  if (typeof effectsMod.resetUidSeq === 'function') effectsMod.resetUidSeq();
   const bullets = bulletsMod.withLogger(logger);
   const fieldApi = field.withLogger(logger);
   const CELL = cfg.cellPx;
@@ -203,7 +206,15 @@ function createBattle(cfgIn, options) {
     // 步骤 6 倍率相乘后只取整一次（D-41），下限 1（atk 取有效值：含低血加攻）
     const atkEff = effectiveAtk(attacker);
     const raw = atkEff * mult * reduction * backM * critM;
-    const dmg = Math.max(1, Math.floor(raw));
+    // 2026-11-21（用户裁定）：总体伤害压缩 —— 原本伤害越高砍得越多，低伤几乎不动。
+    //   分段线性：<=30 ×0.95 | 30–60 ×0.85 | 60–100 ×0.74 | >100 ×0.62
+    const compress = (v) => {
+      if (v <= 30) return v * 0.95;
+      if (v <= 60) return 30 * 0.95 + (v - 30) * 0.85;
+      if (v <= 100) return 30 * 0.95 + 30 * 0.85 + (v - 60) * 0.74;
+      return 30 * 0.95 + 30 * 0.85 + 40 * 0.74 + (v - 100) * 0.62;
+    };
+    const dmg = Math.max(1, Math.floor(compress(raw)));
     // 步骤 7 吸血（角色伤害；基地不吸血由调用方不走本函数）——持续伤害不吸血（D-175）
     let lifesteal = 0;
     const ls = isDot ? 0 : Math.min(1, ((attacker.special && attacker.special.lifesteal) || 0) + (skillSpecials.lifesteal || 0));

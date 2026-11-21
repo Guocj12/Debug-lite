@@ -35,6 +35,13 @@ const PANEL_STATS = new Set(['atk', 'def']);
 
 let uidSeq = 0;
 
+/* 2026-11-21（确定性修复）：`uidSeq` 原是**进程级**计数器 → 同一场对局在不同时间/不同进程里跑，
+ * effect.uid 会是 eff_0 / eff_1 / …（随之前跑过多少场漂移），于是回放帧除这一处外完全相同、哈希却对不上
+ * （实测 seed=7002 连跑 5 次：winner/ticks 稳定，帧哈希 5 个不同，差异只在 frames[*].diff.players.pX.effects[0].uid）。
+ * 修法：每场对局开打前把计数器归零（引擎 createBattle 里调），uid 就只由"这场内的施放顺序"决定。
+ * 语义不变：uid 的唯一性要求只是"同一场 state 内唯一"，跨场唯一从来不需要。 */
+function resetUidSeq() { uidSeq = 0; }
+
 function makeEffects(logger) {
   const L = logger || nullLogger;
 
@@ -174,4 +181,4 @@ function makeEffects(logger) {
   return { addEffect, resolveContinuous, resolveControl, resolveControlMove };
 }
 
-module.exports = Object.assign(makeEffects(), { withLogger: (logger) => makeEffects(logger) });
+module.exports = Object.assign(makeEffects(), { withLogger: (logger) => makeEffects(logger), resetUidSeq });

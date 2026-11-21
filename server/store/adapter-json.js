@@ -527,6 +527,7 @@ function createJsonAdapter(options) {
     const o = input || {};
     const record = ledger.buildAccountPatchRecord({
       playerId: o.playerId, tier: o.tier, points: o.points, inPool: o.inPool, reason: o.reason, at: nowFn(),
+      flags: o.flags, // 2026-11-21：档案标记位（`{aiPlayer:true}`）——journal 留痕，可重放
     });
     await appendAndApply([record]);
     return loadArchive(o.playerId);

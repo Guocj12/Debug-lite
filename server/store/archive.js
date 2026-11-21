@@ -1292,6 +1292,12 @@ async function applyRecordToArchive(archive, record, playerId, ctx) {
         if (record.inPool && !Number.isInteger(archive.pool.enteredAt)) archive.pool.enteredAt = at;
         changed = true;
       }
+      // 2026-11-21：档案标记位合并（`flags.aiPlayer` 等由 dev/grant-items 打上；键级合并，不动其它键）
+      if (record.flags && typeof record.flags === 'object' && !Array.isArray(record.flags)) {
+        for (const [k, v] of Object.entries(record.flags)) {
+          if (archive.flags[k] !== v) { archive.flags[k] = v; changed = true; }
+        }
+      }
       return { changed };
     }
     case 'ranked.batch':

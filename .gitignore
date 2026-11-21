@@ -21,3 +21,11 @@ assets-inbox/*
 tools/layout/exports/
 
 public/_archive/
+
+# ── 2026-11-21：AI 对战实验产物与环境开关（不入库，只入库框架与工具）
+#   配置/程序/对局/统计都是实验数据，可随时重生；代码与工具才是本体
+programs/
+runs/
+public/stats.html
+_p.mjs
+tools/_*.cjs

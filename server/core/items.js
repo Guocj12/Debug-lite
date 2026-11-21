@@ -236,6 +236,16 @@ function makeItems(logger, gating) {
     return q.tiers.length; // 超出最后一段（防御兜底；stub 越界输入可达）
   }
 
+  // 插件定义的**允许档位**（2026-11-21 用户口径：特殊插件不做三档）
+  //   数据侧 plugins.json 可选字段 `tiers: [1]` / `[1,2]` / `[2,3]`（序号 1..档数）
+  //   缺省（无字段 / 空数组 / 全非法）= null → 行为与旧版完全一致（全档位随机）
+  function allowedTiersOf(def, q) {
+    if (!def || !Array.isArray(def.tiers)) return null;
+    const n = q.tiers.length;
+    const want = def.tiers.filter((t) => Number.isInteger(t) && t >= 1 && t <= n);
+    return want.length ? [...new Set(want)].sort((a, b) => a - b) : null;
+  }
+
   function tierOf(rng, quality) {
     const q = typeof quality === 'string' ? getQuality(quality) : quality;
     return tierOfValue(rand(rng, q.statRange[0], q.statRange[1]), q);
@@ -322,8 +332,16 @@ function makeItems(logger, gating) {
     const pool = (poolOverride || pluginList).filter((p) => p.kind === kind && p.drop !== false);
     if (pool.length === 0) throw new RangeError(`插件池为空: ${kind}`);
     const def = pickFromPool(rng, pool, `插件: ${kind}`);
-    const coeff = rand(rng, q.statRange[0], q.statRange[1]);
-    const tier = tierOfValue(coeff, q);
+    let coeff = rand(rng, q.statRange[0], q.statRange[1]);
+    let tier = tierOfValue(coeff, q);
+    // 允许档位限制（`tiers` 字段）：滚出的档不在允许集里 → 把系数**夹进**允许档位的下界段
+    //   （不额外消耗一次随机数 → 既有随机序列前缀不变；再生类只有 1 档时恒落第 1 档）
+    const allowedTiers = allowedTiersOf(def, q);
+    if (allowedTiers && !allowedTiers.includes(tier)) {
+      const seg = q.tiers[allowedTiers[0] - 1];
+      coeff = Math.min(Math.max(coeff, Number(seg[0])), Number(seg[1]));
+      tier = tierOfValue(coeff, q);
+    }
     // 词条入包：滚动方式取自词条注册表 roll（int = 即时取整 I-6b；stat = 保留 precision.stat 位 I-6a）
     // 适用域校验（E-1）：域与插件类别不符 → 该词条在本类别无消费方 → warn 并跳过（与"未登记词条"同一处置）
     const wantDomain = DOMAIN_OF_KIND[kind];
@@ -774,8 +792,9 @@ function makeItems(logger, gating) {
       }
     }
     // ⑥ 空槽（I-10e）与 ⑦ 唯一性（T-PB-8：同一插件不可同时装两处）
+    //   2026-11-21：AI 号（req.allowMultiSlot === true）跳过 ⑦ —— 物品不限量，同一件插件可占多个槽。
     if (slot.pluginUid !== null && slot.pluginUid !== undefined) return rejectOut('slot_occupied', `槽位已被占用: ${slot.pluginUid}`);
-    if (plugin.equipped === true) return rejectOut('plugin_equipped', `插件已装配别处: ${pluginUid}`);
+    if (plugin.equipped === true && !(req && req.allowMultiSlot === true)) return rejectOut('plugin_equipped', `插件已装配别处: ${pluginUid}`);
     // 提交（在克隆上）
     target.slots[slotIndex].pluginUid = plugin.uid;
     plugin.equipped = true;

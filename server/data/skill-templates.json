@@ -2,29 +2,96 @@
   "_note": "技能基础模板（2026-09-28 内容设计 v3 §6.3，D-173）：**每类 1 条默认形态**共 4 条；变体由**专属插件**产生（plugins.json 中 slot:'exclusive' 的条目）。数值 = 绿品质标准值；只有 `baseMultiplier` 随品质浮动，其余（射程/范围/弹幕数/等级/消耗/冷却/衰减/开关）不浮动。技能物品的插槽 = 1 个专属槽 + N 个通用槽（N 见 qualities.skillSlotRange）。",
   "_contract": "docs/content-design.md §6；docs/items-data.md",
   "skillTemplates": [
-    { "id": "skill_melee", "name": "近战", "type": "melee",
-      "baseMultiplier": 1.0, "baseCost": { "hp": 0, "mp": 0, "sp": 11 }, "cooldown": 3,
-      "bulletLevel": 2, "range": [0, 2], "falloff": 0,
-      "animKey": "skill_melee", "sfxKey": "cast_melee",
-      "unlockTier": "common", "drop": true, "dropWeight": 1 },
-
-    { "id": "skill_straight", "name": "平射", "type": "straight",
-      "baseMultiplier": 1.2, "baseCost": { "hp": 0, "mp": 3, "sp": 2 }, "cooldown": 1,
-      "bulletLevel": 3, "range": 5, "bulletCount": 1, "falloff": 0,
-      "animKey": "skill_straight", "sfxKey": "cast_straight",
-      "unlockTier": "common", "drop": true, "dropWeight": 1 },
-
-    { "id": "skill_vertical", "name": "定点", "type": "vertical",
-      "baseMultiplier": 1.0, "baseCost": { "hp": 0, "mp": 1, "sp": 0 }, "cooldown": 1,
-      "bulletLevel": 4, "range": 5, "area": [0, 0], "falloff": 0.2,
-      "animKey": "skill_vertical", "sfxKey": "cast_vertical",
-      "unlockTier": "common", "drop": true, "dropWeight": 1 },
-
-    { "id": "skill_displace", "name": "位移", "type": "displacement",
-      "baseMultiplier": 0, "baseCost": { "hp": 0, "mp": 0, "sp": 7 }, "cooldown": 2,
-      "bulletLevel": 1, "distance": 3,
-      "passThroughEnemy": false, "dealDamage": false, "fullDodgeDuring": false, "falloff": 0,
-      "animKey": "skill_displace", "sfxKey": "cast_displace",
-      "unlockTier": "common", "drop": true, "dropWeight": 1 }
+    {
+      "id": "skill_melee",
+      "name": "近战",
+      "type": "melee",
+      "baseMultiplier": 1,
+      "baseCost": {
+        "hp": 0,
+        "mp": 0,
+        "sp": 15
+      },
+      "cooldown": 4,
+      "bulletLevel": 2,
+      "range": [
+        0,
+        2
+      ],
+      "falloff": 0,
+      "animKey": "skill_melee",
+      "sfxKey": "cast_melee",
+      "unlockTier": "common",
+      "drop": true,
+      "dropWeight": 1
+    },
+    {
+      "id": "skill_straight",
+      "name": "平射",
+      "type": "straight",
+      "baseMultiplier": 1.2,
+      "baseCost": {
+        "hp": 0,
+        "mp": 5,
+        "sp": 4
+      },
+      "cooldown": 2,
+      "bulletLevel": 3,
+      "range": 5,
+      "bulletCount": 1,
+      "falloff": 0,
+      "animKey": "skill_straight",
+      "sfxKey": "cast_straight",
+      "unlockTier": "common",
+      "drop": true,
+      "dropWeight": 1
+    },
+    {
+      "id": "skill_vertical",
+      "name": "定点",
+      "type": "vertical",
+      "baseMultiplier": 1,
+      "baseCost": {
+        "hp": 0,
+        "mp": 2,
+        "sp": 0
+      },
+      "cooldown": 2,
+      "bulletLevel": 1,
+      "range": 5,
+      "area": [
+        0,
+        0
+      ],
+      "falloff": 0.2,
+      "animKey": "skill_vertical",
+      "sfxKey": "cast_vertical",
+      "unlockTier": "common",
+      "drop": true,
+      "dropWeight": 1
+    },
+    {
+      "id": "skill_displace",
+      "name": "位移",
+      "type": "displacement",
+      "baseMultiplier": 0,
+      "baseCost": {
+        "hp": 0,
+        "mp": 0,
+        "sp": 17
+      },
+      "cooldown": 3,
+      "bulletLevel": 1,
+      "distance": 3,
+      "passThroughEnemy": false,
+      "dealDamage": false,
+      "fullDodgeDuring": false,
+      "falloff": 0,
+      "animKey": "skill_displace",
+      "sfxKey": "cast_displace",
+      "unlockTier": "common",
+      "drop": true,
+      "dropWeight": 1
+    }
   ]
 }

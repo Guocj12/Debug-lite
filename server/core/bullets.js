@@ -85,6 +85,8 @@ function makeBullets(logger) {
         const b1 = list[i];
         const b2 = list[j];
         if (b1.owner === b2.owner) continue;
+        // 2026-11-21（用户裁定）：定点弹幕**不参与互撞** —— 不会被抵消，也不能抵消别人。
+        if (b1.srcType === 'vertical' || b2.srcType === 'vertical') continue;
         if (Math.abs(b1.x0 - b2.x0) <= 0.5) { // cl:0.5 位置容差（通用精度常量，非战斗数值；与 battle-config.lowHpThreshold 撞值）
           pairs.push({ t: 0, atX: Math.round((b1.x0 + b2.x0) / 2), i, j, b1, b2 }); // D-32：生成点同位置拦截优先于一切 t>0
           continue;

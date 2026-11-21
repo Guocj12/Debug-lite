@@ -3030,6 +3030,40 @@ function ghost(side, x, cy, alpha) {
 const QCOL = { common: '#2ecc71', rare: '#3498db', epic: '#9b59b6', legendary: '#e67e22', mythic: '#1abc9c' };
 let ASM = { p1: null, p2: null };
 
+/* ---------------------------------------------------------------- 回放身份（2026-11-21）
+ * 用户的原始问题：「回放看不出在看 p1 还是 p2，每次进场总血量都不一样」。
+ * 根因不在渲染取数（HUD 一直取 frames[i].diff.players 的 maxHp/hp，从不取当前账号的实时面板），
+ * 而在**回放没有身份**：服务端只存数值，HUD 只能把两侧写死成 YOU/OPP，统计页又自己猜 p1/p2 顺序
+ * → 同一个名字下挂到 177 还是 103 全看运气，看起来就像"总血量每次都变"。
+ * 修法：服务端回放自带 players（{name,publicId,role,roleId,skills,maxHp}），这里只做三件事：
+ *   IDENT     —— 回放身份（旧回放为 null → 全链路降级 P1/P2，不再出现 YOU/OPP）
+ *   VIEW_SIDE —— 统计页告诉本页"我在看哪一侧"（?view=p1|p2）：那一侧标 ▸ 且全亮，另一侧淡化
+ *   maxHpOf() —— 血量上限 / 当前血量一律以帧为准；帧缺字段时用回放身份兜底，绝不用会话数据
+ */
+let IDENT = { p1: null, p2: null };
+const VIEW_SIDE = (function () {
+  try {
+    const v = new URLSearchParams(location.search || '').get('view');
+    return (v === 'p1' || v === 'p2') ? v : null;
+  } catch (e) { return null; }
+})();
+function identOf(s) { return (IDENT && IDENT[s]) || null; }
+/* 上限血量：帧 → 回放身份 maxHp → 1（同一回放无论刷新几次、从哪个入口进都得到同一个数） */
+function maxHpOf(s, pl) {
+  const f = pl && pl.maxHp;
+  if (typeof f === 'number' && isFinite(f) && f > 0) return f;
+  const id = identOf(s);
+  if (id && typeof id.maxHp === 'number' && isFinite(id.maxHp) && id.maxHp > 0) return id.maxHp;
+  return 1;
+}
+/* 侧别徽标：P1 / P2（被看的一侧加 `>` 前缀）；非回放的普通对局保留"你/对手"语义
+   注：HUD 徽标走像素字体（GLY 表只有 A–Z 0–9 与 : / - + . > < ! # * % [ ] ( )），
+   所以"我在看哪边"的箭头用 `>` 而不是 `▸`（`▸` 不在表里会被画成空白）。 */
+function sideTag(s) {
+  const base = s === 'p1' ? 'P1' : 'P2';
+  return (VIEW_SIDE && VIEW_SIDE === s) ? '>' + base : base;
+}
+
 function shapeOfTemplate(tid) {
   if (typeof tid !== 'string') return 'hex';
   if (/exp|expert/i.test(tid)) return 'tri';
@@ -3228,10 +3262,12 @@ function actorState(side) {
   const hpF = clamp(num(p.hp, 0) / Math.max(1, num(p.maxHp, 1)), 0, 1);
   const hover = Math.sin(time * 0.0035 + (side === 'p2' ? 1.9 : 0.4)) * 2.2;
   const asm = ASM[side];
+  /* 2026-11-21：角色外形也优先按回放身份（roleId）还原 —— 旧回放没有身份时退回装配 ASM */
+  const identShapeId = (identOf(side) && identOf(side).roleId) || (asm && asm.role ? asm.role.templateId : null);
   const st = {
     side: side, x: X(wx), wx: wx, cy: CY0 + 6 + Math.round(hover),
     facing: facing,
-    hp: num(p.hp, 0), maxHp: Math.max(1, num(p.maxHp, 1)), hpF: hpF,
+    hp: num(p.hp, 0), maxHp: maxHpOf(side, p), hpF: hpF,
     mp: num(p.mp, 0), maxMp: Math.max(1, num(p.maxMp, 1)),
     sp: num(p.sp, 0), maxSp: Math.max(1, num(p.maxSp, 1)),
     defending: !!p.defending, dodging: !!p.dodging, fullDodge: !!p.fullDodge,
@@ -3240,7 +3276,7 @@ function actorState(side) {
     dead: num(p.hp, 1) <= 0.001,
     /* 只有命中落地之后才画碎片：先挨打，再碎 */
     downed: num(p.hp, 1) <= 0.001 && isShattered(side),
-    shape: shapeOfTemplate(asm && asm.role ? asm.role.templateId : null),
+    shape: shapeOfTemplate(identShapeId),
     flash: hpFlash[side]
   };
   LASTPOS[side] = st;
@@ -3450,9 +3486,11 @@ function drawActorOne(st) {
     }
   }
   /* 头顶标签（battle-demo 的做法：标签独立底板，血量写在标签里，不压任何条）
-     数值跟血条同源（targetHp）：命中落地才跳，碎裂归零后显示 0 */
+     数值跟血条同源（targetHp）：命中落地才跳，碎裂归零后显示 0
+     2026-11-21：不再写死 YOU/OPP —— 回放用真实名字（拿不到身份时退化成 P1/P2）；
+     上限血量以帧为准（maxHpOf：帧 → 回放身份 maxHp），不取会话/账号实时面板 */
   const tagHp = Math.max(0, Math.round(st.maxHp * clamp(targetHp[side], 0, 1)));
-  const tag = (side === 'p1' ? 'YOU' : 'OPP') + ' ' + tagHp + '/' + Math.round(st.maxHp);
+  const tag = sideTag(side) + ' ' + sideName(side) + ' ' + tagHp + '/' + Math.round(st.maxHp);
   const tw = textW(tag, 1);
   R(st.x - tw / 2 - 3, st.cy - 34, tw + 6, 10, 'rgba(4,6,12,0.58)');
   R(st.x - tw / 2 - 3, st.cy - 34, tw + 6, 1, A(SIDES[side].main, 0.5));
@@ -3779,14 +3817,18 @@ function frameAt(i) { return FRAMES.length ? (FRAMES[clamp(i, 0, FRAMES.length -
 function tickNum(i) { const d = frameAt(i); return d ? num(d.tick, i) : i; }
 function baseSideX(side) { return side === 'p1' ? 58 : W - 58; }
 function sideName(s) {
+  /* ① 回放自带身份（服务端权威）：名字 → 角色名 */
+  const id = identOf(s);
+  if (id && id.name) return String(id.name);
+  if (id && id.role) return String(id.role);
+  /* ② 旧回放（无身份）或普通对局：沿用父页面/会话给的名字 */
   if (s === 'p1') {
-    /* 自选对战：RUN.self 就是 p1 的昵称（先于会话昵称，HUD 才会显示 Roster05） */
     if (RUN && RUN.self && RUN.self.nickname) return RUN.self.nickname;
-    if (ME && ME.nickname) return ME.nickname;
-    return '你';
+    if (!REPLAY_MODE && ME && ME.nickname) return ME.nickname;
+    return REPLAY_MODE ? 'P1' : '你';
   }
   if (RUN && RUN.opponent && RUN.opponent.nickname) return RUN.opponent.nickname;
-  return '对手';
+  return REPLAY_MODE ? 'P2' : '对手';
 }
 function addLog(str, col) {
   logs.push({ s: str, col: col, life: 0 });
@@ -4472,21 +4514,28 @@ function drawHud() {
     const x0 = mirror ? W - 20 - 300 : 20;
     const frac = clamp(shownHp[s], 0, 1);
     const chipf = clamp(chipHp[s], 0, 1);
-    const mhp = Math.max(1, num(pl.maxHp, 1));
+    /* 上限血量**只**来自帧（帧缺字段时用回放身份 maxHp 兜底）——同一回放反复刷新/换入口都是同一个数 */
+    const mhp = maxHpOf(s, pl);
     /* 读数跟条同源：命中落地之后才跳到新值，死亡时必须显示 0/xxx */
     const hpv = Math.max(0, Math.round(mhp * clamp(targetHp[s], 0, 1)));
     const mpv = Math.max(0, Math.round(num(pl.mp, 0))), mmp = Math.max(1, num(pl.maxMp, 1));
     const spv = Math.max(0, Math.round(num(pl.sp, 0))), msp = Math.max(1, num(pl.maxSp, 1));
 
-    /* 第 1 行：YOU/OPP 徽标 + 昵称（与数值分行，不重叠） */
-    const tagS = s === 'p1' ? 'YOU' : 'OPP';
+    /* 被看的一侧（?view=p1|p2）全亮，另一侧淡化 —— 一眼就知道"我在看谁" */
+    const dim = (VIEW_SIDE && VIEW_SIDE !== s) ? 0.42 : 1;
+    if (dim !== 1) { ctx.save(); ctx.globalAlpha = dim; }
+
+    /* 第 1 行：侧别徽标（P1/P2，被看的一侧带 ▸）+ 真实名字（与数值分行，不重叠）
+       2026-11-21：不再写死 YOU/OPP —— 回放名字来自服务端身份，拿不到身份退化成 P1/P2 */
+    const tagS = sideTag(s);
+    const nmS = sideName(s);
     if (mirror) {
       const tw = textW(tagS, 1) + 5;
       chip(x0 + 300 - tw, 12, tagS, A(S.main, 0.95));
-      natText(sideName(s), x0 + 300 - tw - 6, 12, 11, A(S.light, 0.95), 'right');
+      if (nmS) natText(nmS, x0 + 300 - tw - 6, 12, 11, A(S.light, 0.95), 'right');
     } else {
       const tw = chip(x0, 12, tagS, A(S.main, 0.95));
-      natText(sideName(s), x0 + tw + 6, 12, 11, A(S.light, 0.95), 'left');
+      if (nmS) natText(nmS, x0 + tw + 6, 12, 11, A(S.light, 0.95), 'left');
     }
     /* 第 2 行：HP 读数（独立一行，不压在条上） */
     const hpn = hpv + '/' + mhp;
@@ -4542,6 +4591,7 @@ function drawHud() {
       const w2 = natChip(ax2, 88, ac[i].s, A(ac[i].c, 0.95), mirror ? 'right' : 'left') + 4;
       if (mirror) ax2 -= w2; else ax2 += w2;
     }
+    if (dim !== 1) ctx.restore();   /* 收起"非被看侧"的淡化 */
   });
 
   /* 顶部中央：tick 读数 + 进度块 + 阶段
@@ -5057,6 +5107,12 @@ const LS_TOKEN = 'dl.battle.token', LS_PUB = 'dl.battle.publicId';
 /* 同源托管时基址为空；file:// 直开时把请求指向本机后端 */
 const FILE_MODE = (typeof location !== 'undefined' && location.protocol === 'file:');
 const API_BASE = FILE_MODE ? 'http://127.0.0.1:3000' : '';
+/* 2026-11-21：回放模式（`?replay=<id>`，统计页连播用）。此模式下**不自动注册**：
+   免登录回放由服务端 `DL_DEV_ROSTER=1` 的匿名旁路放行，凭空注册的 bt_* 账号既不是参与者
+   （带着令牌反而 403 replay_forbidden），也会在服务端留垃圾账号。 */
+const REPLAY_MODE = (function () {
+  try { return !!new URLSearchParams(location.search || '').get('replay'); } catch (e) { return false; }
+})();
 let ME = null, RUN = null;
 
 function setStatus(txt, cls) {
@@ -5099,9 +5155,29 @@ async function ensureSession() {
   }
   return registerNew();
 }
+/* 只读会话：有令牌才问 /me，失败/没有一律返回 null —— **不注册、不弹提示**。
+   2026-11-21 免登录回放用：`?replay=<id>` 下没有账号也要能播。 */
+async function existingSession() {
+  if (!localStorage.getItem(LS_TOKEN)) return null;
+  try {
+    const r = await api('/api/v1/me', { headers: authHeaders() });
+    if (r.status === 200 && r.json && r.json.data) return r.json.data;
+  } catch (e) { /* 网络/令牌失效都按匿名处理 */ }
+  return null;
+}
 
 async function boot() {
   setStatus(FILE_MODE ? 'file:// 直开 · 请求 ' + API_BASE : '连接后端 …');
+  /* 回放模式（含 ?embed=1）：不建会话、不弹「会话失败/OFFLINE」横幅，直接等回放开播。
+     玩家从统计页点进来只想看画面，登录与否都不该挡这一屏。 */
+  if (REPLAY_MODE) {
+    ME = await existingSession();
+    setStatus(ME ? ('回放 · ' + (ME.publicId || '')) : '免登录回放 · 就绪', 'ok');
+    showBanner(null);
+    if (el('btnNew')) el('btnNew').disabled = !ME;
+    syncTransport();
+    return;
+  }
   showBanner('BATTLE', '正在读取会话与装配');
   try {
     ME = await ensureSession();
@@ -5229,9 +5305,17 @@ function setMode(m) {
 function applyRun(d, frames, opt) {
   const o = opt || {};
   if (d.assembly) ASM = { p1: d.assembly.p1 || ASM.p1, p2: d.assembly.p2 || ASM.p2 };
-  const p1n = o.p1 || (d.players && d.players.p1 && d.players.p1.nickname) ||
+  /* 2026-11-21：回放身份（服务端 GET /replay 的 players）优先于父页面猜的 p1/p2 顺序。
+     只加一条通路：o.ident = {p1:{name,publicId,role,roleId,skills,maxHp}, p2:{…}}；旧回放给 null → 降级。 */
+  const identIn = o.ident || null;
+  IDENT = {
+    p1: (identIn && identIn.p1) || null,
+    p2: (identIn && identIn.p2) || null,
+  };
+  const idN = (s) => (IDENT[s] && IDENT[s].name) || null;
+  const p1n = idN('p1') || o.p1 || (d.players && d.players.p1 && d.players.p1.nickname) ||
     (d.self && d.self.nickname) || null;
-  const p2n = o.p2 || (d.players && d.players.p2 && d.players.p2.nickname) ||
+  const p2n = idN('p2') || o.p2 || (d.players && d.players.p2 && d.players.p2.nickname) ||
     (d.opponent && d.opponent.nickname) || null;
   RUN = {
     seed: d.seed, replayId: d.replayId, ticks: d.ticks, winner: d.winner,
@@ -5247,10 +5331,13 @@ function applyRun(d, frames, opt) {
     if (who) who.innerHTML = o.mode === 'pvp'
       ? '模式 <b>自选对战</b>'
       : '会话 <b>' + esc(ME && ME.publicId ? ME.publicId : '?') + '</b>';
-    if (vsEl) vsEl.innerHTML = 'VS <b>' + esc(p1n || '你') + '</b> <i>/</i> <b>' + esc(p2n || '对手') + '</b>';
+    if (vsEl) vsEl.innerHTML = 'VS <b>' + esc(p1n || 'P1') + '</b> <i>/</i> <b>' + esc(p2n || 'P2') + '</b>' +
+      (VIEW_SIDE ? ' <em class="kv">· 视角 <b>' + (VIEW_SIDE === 'p1' ? 'P1' : 'P2') + '</b></em>' : '');
     if (meta) meta.innerHTML = 'seed <b>' + esc(d.seed) + '</b> · ' +
       (o.mode === 'pvp' ? 'api <b>dev/match</b>' : 'replay <b>' + esc(d.replayId || '-') + '</b>') +
-      ' · ticks <b>' + esc(d.ticks || (frames && frames.length) || '-') + '</b> · 源 <b>' + esc(o.src) + '</b>';
+      ' · ticks <b>' + esc(d.ticks || (frames && frames.length) || '-') + '</b> · 源 <b>' + esc(o.src) + '</b>' +
+      (IDENT.p1 || IDENT.p2 ? ' · 身份 <b>' + esc((IDENT.p1 && IDENT.p1.role) || '?') +
+        ' vs ' + esc((IDENT.p2 && IDENT.p2.role) || '?') + '</b>' : ' · 身份 <b>缺（旧回放）</b>');
   } catch (e) { /* 顶栏只是装饰，失败不影响回放 */ }
   startReplay(frames, o.src);
   showBanner(null);
@@ -5275,18 +5362,19 @@ async function quickRun() {
       throw new Error('quick/run HTTP ' + rq.status + (rq.json && rq.json.error ? ' ' + rq.json.error.code : ''));
     }
     const d = rq.json.data;
-    let frames = null, src = 'quick/run';
+    let frames = null, src = 'quick/run', ident = null;
     if (d.replayId) {
       const rr = await api('/api/v1/replay/' + encodeURIComponent(d.replayId), { headers: authHeaders() });
       if (rr.status === 200 && rr.json && rr.json.data && rr.json.data.frames) {
         frames = rr.json.data.frames;
+        ident = rr.json.data.players || null;   /* 回放身份（服务端权威） */
         src = 'replay';
       }
     }
     if (!frames && d.frames && d.frames.length) frames = d.frames;
     if (!frames || !frames.length) throw new Error('对局没有可播放的帧');
     applyRun(d, frames, {
-      mode: 'quick', src: src,
+      mode: 'quick', src: src, ident: ident,
       label: src === 'replay' ? 'GET /replay' : 'quick/run 内联帧'
     });
   } catch (e) {
@@ -5576,7 +5664,8 @@ boot();
       }
       var d = r.json.data;
       /* 回放接口没有 self/opponent/assembly（那是 quick/run 的业务字段）：
-         昵称由父页面给，外观装配继续用本页已有的 ASM。 */
+         身份用服务端回放自带的 players（2026-11-21 起有；旧回放为 null → HUD 降级 P1/P2），
+         父页面给的 p1/p2 只当名字兜底，外观装配继续用本页已有的 ASM。 */
       applyRun({
         seed: d.seed,
         replayId: d.id,
@@ -5590,6 +5679,7 @@ boot();
       }, d.frames, {
         mode: modeTag === 'ranked' ? 'pvp' : 'quick',
         src: 'GET /replay',
+        ident: d.players || null,
         p1: p1name || null,
         p2: p2name || null,
         label: 'GET /api/v1/replay/' + d.id
@@ -5603,13 +5693,15 @@ boot();
   }
 
   /* boot()（上一段脚本末尾调用）负责建立会话；回放鉴权只要 localStorage 里有
-     父页面镜像过来的 token 就成立，所以等 token 出现即可开播，不必等 ME。 */
+     父页面镜像过来的 token 就成立，所以等 token 出现即可开播，不必等 ME。
+     2026-11-21：**没有令牌**（无痕窗口/清过 localStorage）时不再干等 6 秒 —— 服务端
+     `DL_DEV_ROSTER=1` 已放行匿名读回放，这里给 3 拍容错（父页面镜像可能晚一拍）就直接匿名开播。 */
   function waitToken(tries) {
     if (localStorage.getItem('dl.battle.token') || !tries) { loadReplay(); return; }
     setTimeout(function () { waitToken(tries - 1); }, 120);
   }
   mountExitButton();
-  waitToken(50);
+  waitToken(localStorage.getItem('dl.battle.token') ? 50 : 3);
 })();
 </script>
 </body>

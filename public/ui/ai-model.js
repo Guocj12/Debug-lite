@@ -14,6 +14,13 @@
        段口径为 `如果 PC==n 则 <段内容> 否则 <下一段>`，段尾写 PC=n+1（末段写 0）；
        「跳转到标记 J」编译成 `set PC = J 段号`，其后同段的语句用 `如果 PC==本段` 兜住。
        没有标记/跳转的逻辑块**完全不做重写**（保持原样）。
+     · **语义保真**（2026-11-21 用户拍板；反编译侧的铁律）：
+       ① 认得出的结构 → 可编辑积木（血量百分比同时认 `hp ≤ maxHp×k` 与 `hp ≤ hp/maxHp` 两种形状；
+          距离比较保留 < / <= / > / >= 四种，绝不把严格不等归一成非严格）；
+       ② 认不出的结构 → 「原始条件 / 原始语句」只读节点：AST 子树原样存进 node.raw，
+          编译时原样写回；界面不可编辑，删除 = 整棵子树一起删，**绝不改写**；
+       ③ 每条语句都要过一遍「编译回来逐字节比对」(见 fromProgram 的 stmtFidelity)，
+          对不上就自动降级成原始节点 ⇒ "打开 → 保存"永不悄悄改语义，也不再产出占位条件。
    ---------------------------------------------------------------------
    服务端硬约束（照抄 ast.js / runtime.js，必须遵守，否则程序校验不过）：
      · 根 body 必须是 seq（隐式主循环，D-100）；
@@ -61,7 +68,11 @@ var TYPES = {
      编译：if(技能可用){ if(敌人在射程内){放技能} else {槽B} } else {槽A} */
   skill: {
     name: '释放技能', kind: 'stmt',
-    params: [{ k: 'slot', label: '技能', list: [{ v: 1, s: 'Ⅰ' }, { v: 2, s: 'Ⅱ' }, { v: 3, s: 'Ⅲ' }], def: 1 }],
+    params: [
+      { k: 'slot', label: '技能', list: [{ v: 1, s: 'Ⅰ' }, { v: 2, s: 'Ⅱ' }, { v: 3, s: 'Ⅲ' }], def: 1 },
+      /* 'get' = ready 当布尔（本编辑器口径）；'cmp' = ready == true（DSL skill()/canCast 口径） */
+      { k: 'rf', hidden: true, def: 'get' }
+    ],
     slots: ['fail', 'out'],
     slotNames: { fail: '无法释放时', out: '对方不在射程内时' }
   },
@@ -70,14 +81,25 @@ var TYPES = {
     name: '强制释放', kind: 'stmt', hidden: true,
     params: [{ k: 'slot', label: '技能', list: [{ v: 1, s: 'Ⅰ' }, { v: 2, s: 'Ⅱ' }, { v: 3, s: 'Ⅲ' }], def: 1 }]
   },
+  /* 「原始语句」= 反编译时语句位认不出的结构：AST 子树**原样存**在 node.raw 里，
+     界面只读（不可编辑 / 不可改类型），编译时原样写回 ⇒ round-trip 一个字节都不变。
+     进不了调色板（用户拖不出来），只能来自「打开一个已有程序」。 */
+  rawstmt: { name: '原始语句', kind: 'stmt', raw: true },
 
   /* ---------------- 二 条件（只能插在条件槽里） ---------------- */
   hp: {
     name: '自身血量', kind: 'cond',
     params: [
       { k: 'who', label: '谁', list: [{ v: 'self', s: '自身' }, { v: 'foe', s: '对方' }], def: 'self' },
-      { k: 'op', label: '比较', list: [{ v: '>=', s: '≥' }, { v: '<=', s: '≤' }], def: '<=' },
-      { k: 'thr', label: '阈值', list: [{ v: 20, s: '20%' }, { v: 50, s: '50%' }, { v: 80, s: '80%' }], def: 20 }
+      { k: 'op', label: '比较', list: [{ v: '<=', s: '≤' }, { v: '>=', s: '≥' }, { v: '<', s: '<' }, { v: '>', s: '>' }], def: '<=' },
+      { k: 'thr', label: '阈值', list: [{ v: 20, s: '20%' }, { v: 50, s: '50%' }, { v: 80, s: '80%' }], def: 20 },
+      /* 内部参数（hidden：不上界面，只为"编译回原程序时逐字节一致"）
+         form = 'mul' → hp {op} maxHp × k（server/ai/dsl.js 的 cond.hpOf 口径，**默认**；
+                这个语言里 arith '/' 会整除，写 hp/maxHp 会变成 0，所以默认必须是乘法）
+              = 'div' → hp {op} (hp / maxHp)（旧版写法的反编译保真）
+         frac = 原程序里的**精确**比例（0.2 这种）；用户改「阈值」下拉时先清掉它 */
+      { k: 'form', hidden: true, def: 'mul' },
+      { k: 'frac', hidden: true, def: null }
     ]
   },
   facing: {
@@ -87,20 +109,31 @@ var TYPES = {
   gap: {
     name: '与对方距离', kind: 'cond',
     params: [
-      { k: 'op', label: '比较', list: [{ v: '>=', s: '≥' }, { v: '<=', s: '≤' }], def: '<=' },
-      { k: 'n', label: '格数', num: { min: 0, max: 14, step: 1 }, def: 3 }
+      /* 四种比较都保留：严格不等（< / >）绝不能悄悄变成 <= / >= */
+      { k: 'op', label: '比较', list: [{ v: '<=', s: '≤' }, { v: '>=', s: '≥' }, { v: '<', s: '<' }, { v: '>', s: '>' }], def: '<=' },
+      /* 阈值可以是负数（例如 gap ≥ −2 这种"左右各两格"的写法）；反编译时按原值保留 */
+      { k: 'n', label: '格数', num: { min: -14, max: 14, step: 1 }, def: 3 }
     ]
   },
   random: {
     name: '随机', kind: 'cond',
-    params: [{ k: 'pct', label: '概率', list: [{ v: 25, s: '25%' }, { v: 50, s: '50%' }, { v: 75, s: '75%' }], def: 50 }]
+    params: [
+      { k: 'pct', label: '概率', list: [{ v: 25, s: '25%' }, { v: 50, s: '50%' }, { v: 75, s: '75%' }], def: 50 },
+      { k: 'frac', hidden: true, def: null } /* 原程序里的精确概率 */
+    ]
   },
   /* 内部条件：不单独出现在调色板（释放技能编译期展开），但反编译/AI 复盘需要它存在 */
   usable: {
     name: '技能可用', kind: 'special',
-    params: [{ k: 'slot', label: '技能', list: [{ v: 1, s: 'Ⅰ' }, { v: 2, s: 'Ⅱ' }, { v: 3, s: 'Ⅲ' }], def: 1 }],
+    params: [
+      { k: 'slot', label: '技能', list: [{ v: 1, s: 'Ⅰ' }, { v: 2, s: 'Ⅱ' }, { v: 3, s: 'Ⅲ' }], def: 1 },
+      /* 'get' = ready 直接当布尔用（本编辑器口径）；'cmp' = ready == true（DSL canCast 口径） */
+      { k: 'form', hidden: true, def: 'get' }
+    ],
     hidden: true
   },
+  /* 「原始条件」= 条件位认不出的结构：AST 子树**原样存**在 node.raw 里，只读，编译时原样写回。 */
+  rawcond: { name: '原始条件', kind: 'cond', raw: true },
 
   /* ---------------- 三 结构 ---------------- */
   if: { name: '如果', kind: 'stmt', cond: true, slots: ['then', 'else'], slotNames: { then: '则', else: '否则' } },
@@ -161,12 +194,19 @@ function newNode(t, preset) {
   if (preset) Object.keys(preset).forEach(function (k) { if (n.p[k] !== undefined) n.p[k] = preset[k]; });
   if (d.cond) n.cond = { items: [] };
   if (d.slots) { n.slots = {}; d.slots.forEach(function (k) { n.slots[k] = []; }); }
+  if (d.raw) n.raw = null;                       /* 原始条件/原始语句：原子树（见 rawOf） */
   return n;
 }
+
+function cloneAst(v) { return v === undefined || v === null ? null : JSON.parse(JSON.stringify(v)); }
+/* 原始节点的原子树（永远返回副本，绝不把树里的对象交给编译器/别人改） */
+function rawOf(node) { return cloneAst(node && node.raw); }
 
 function cloneNode(n) {
   var c = { id: nid(), t: n.t, p: {} };
   Object.keys(n.p || {}).forEach(function (k) { c.p[k] = n.p[k]; });
+  if (n.raw !== undefined && n.raw !== null) c.raw = cloneAst(n.raw);
+  if (n.bs) { c.bs = {}; if (n.bs.then) c.bs.then = true; if (n.bs.else) c.bs.else = true; }
   if (n.cond) {
     c.cond = { items: n.cond.items.map(function (it) { return { op: it.op, node: cloneNode(it.node) }; }) };
   }
@@ -181,10 +221,21 @@ function cloneNode(n) {
 function normalizeNode(raw) {
   if (!raw || typeof raw !== 'object' || !TYPES[raw.t]) return null;
   var n = newNode(raw.t);
+  if (TYPES[raw.t].raw) {
+    if (!raw.raw || typeof raw.raw !== 'object' || typeof raw.raw.type !== 'string') return null;
+    n.raw = cloneAst(raw.raw);
+    return n;
+  }
   if (raw.p && typeof raw.p === 'object') {
     Object.keys(n.p).forEach(function (k) {
       if (raw.p[k] !== undefined && raw.p[k] !== null && raw.p[k] !== '') n.p[k] = raw.p[k];
     });
+  }
+  /* 分支形状（'bare' = 原程序里这条分支是裸节点而不是 seq）：反编译保真用，不进参数面板 */
+  if (raw.bs && typeof raw.bs === 'object') {
+    n.bs = {};
+    if (raw.bs.then === true) n.bs.then = true;
+    if (raw.bs.else === true) n.bs.else = true;
   }
   if (n.cond && raw.cond && Array.isArray(raw.cond.items)) {
     n.cond.items = raw.cond.items.map(function (it) {
@@ -280,6 +331,8 @@ function validateLocal(rootList) {
         /* jump/brk 编译时会各补一个『等待』（服务端要求分支含 action），因此也算"能产生行动" */
         found = true; return;
       }
+      /* 「原始语句」是原样写回的 AST：里面有没有 action 要按它自己的子树算 */
+      if (TYPES[n.t] && TYPES[n.t].raw && hasActionAst(n.raw)) { found = true; return; }
       if (n.slots) Object.keys(n.slots).forEach(function (k) { if (hasActionStmts(n.slots[k])) found = true; });
     });
     return found;
@@ -300,11 +353,8 @@ function validateLocal(rootList) {
     if (n.t === 'brk' && !inLoop) push(n.id, 'break_outside_loop', '『跳出逻辑块』必须在某个循环内部（一次跳出一层）');
     if (d.cond) {
       if (!n.cond || n.cond.items.length === 0) push(n.id, 'empty_cond', '『' + d.name + '』的条件槽是空的：请拖一个条件进来');
-      (n.cond ? n.cond.items : []).forEach(function (it) {
-        if (TYPES[it.node.t].kind === 'special') {
-          push(it.node.id, 'internal_cond', '『技能可用』是『释放技能』的内部条件，不能单独放进条件槽');
-        }
-      });
+      /* 注：『技能可用』不再算错误 —— 反编译 DSL 程序的 canCast 条件时会合法地产生它
+         （调色板里不提供，所以用户拖不出来；它编译成 ready+资源 的普通表达式，服务端接受） */
     }
     if (n.t === 'loop') {
       var body = n.slots.body;
@@ -367,46 +417,63 @@ function seqN(list) { return { type: 'seq', statements: list || [] }; }
 function GAP() { return { type: 'arith', op: '-', left: getP('enemy.x'), right: getP('self.x') }; }
 function PCT(num, den) { return { type: 'arith', op: '/', left: getP(num), right: getP(den) }; }
 
-/* 「技能可用」= ready && hp>costHp && mp>=costMp && sp>=costSp（编译期展开，服务端不需要新节点） */
-function skillUsable(idx) {
+/* 「技能可用」= ready && hp>costHp && mp>=costMp && sp>=costSp（编译期展开，服务端不需要新节点）
+   形状随原程序：form='get' → ready 直接当布尔；form='cmp' → ready == true（server/ai/dsl.js 口径） */
+function skillUsable(idx, form) {
   var k = 'self.skills[' + idx + ']';
+  var ready = form === 'cmp' ? cmpN('==', getP(k + '.ready'), lit(true)) : getP(k + '.ready');
   var a = cmpN('>=', getP('self.mp'), getP(k + '.costMp'));
   var b = cmpN('>=', getP('self.sp'), getP(k + '.costSp'));
   var c = cmpN('>', getP('self.hp'), getP(k + '.costHp'));
-  return logicN('and', logicN('and', logicN('and', getP(k + '.ready'), a), b), c);
+  return logicN('and', logicN('and', logicN('and', ready, a), b), c);
 }
 
 /* 条件 → 布尔表达式 */
 function condExpr(node) {
   switch (node.t) {
     case 'hp': {
-      var num = node.p.who === 'foe' ? 'enemy.hp' : 'self.hp';
-      var den = node.p.who === 'foe' ? 'enemy.maxHp' : 'self.maxHp';
-      return cmpN(node.p.op, PCT(num, den), lit(Number(node.p.thr) / 100)); // cl:100（百分比换算）
+      var side = node.p.who === 'foe' ? 'foe' : 'self';
+      var num = side === 'foe' ? 'enemy.hp' : 'self.hp';
+      var den = side === 'foe' ? 'enemy.maxHp' : 'self.maxHp';
+      var frac = (typeof node.p.frac === 'number' && isFinite(node.p.frac)) ? node.p.frac : Number(node.p.thr) / 100; // cl:100（百分比换算）
+      if (node.p.form === 'div') return cmpN(node.p.op, PCT(num, den), lit(frac));  // 旧版写法（保真还原）
+      /* 默认乘法：这语言的 arith '/' 会整除，写成 hp/maxHp 会恒为 0 */
+      return cmpN(node.p.op, getP(num), { type: 'arith', op: '*', left: getP(den), right: lit(frac) });
     }
     case 'facing':
       return cmpN('==', getP('self.facing'), lit(node.p.dir === 'back' ? -1 : 1));
     case 'gap':
       return cmpN(node.p.op, GAP(), lit(Number(node.p.n)));
-    case 'random':
-      return { type: 'random', prob: lit(Number(node.p.pct) / 100) }; // cl:100（百分比换算）
+    case 'random': {
+      var rf = (typeof node.p.frac === 'number' && isFinite(node.p.frac)) ? node.p.frac : Number(node.p.pct) / 100;
+      return { type: 'random', prob: lit(rf) }; // cl:100（百分比换算）
+    }
     case 'usable':
-      return skillUsable(Number(node.p.slot) - 1);
+      return skillUsable(Number(node.p.slot) - 1, node.p.form === 'cmp' ? 'cmp' : 'get');
+    case 'rawcond':
+      return rawOf(node) || lit(false);
     default:
       return lit(false);
   }
 }
 
-/* 条件组（第一条 + 后续每条带 且/或）→ 左结合布尔表达式 */
-function condGroupExpr(group) {
-  var items = (group && group.items) || [];
-  if (!items.length) return null;
-  var acc = condExpr(items[0].node);
-  for (var i = 1; i < items.length; i += 1) {
-    acc = logicN(items[i].op === 'or' ? 'or' : 'and', acc, condExpr(items[i].node));
+/* 条件组（第一条 + 后续每条带 且/或）→ 左结合布尔表达式。
+   反编译端用同一个函数把"拍平后的条件列表"重新折出来，和原 AST 比对：
+   折得回去 = 语义能无损表达；折不回去 = 整条落成「原始条件」，绝不错配优先级。 */
+function foldCondItems(items) {
+  var list = items || [];
+  if (!list.length) return null;
+  var acc = condExpr(list[0].node);
+  for (var i = 1; i < list.length; i += 1) {
+    acc = logicN(list[i].op === 'or' ? 'or' : 'and', acc, condExpr(list[i].node));
   }
   return acc;
 }
+
+function condGroupExpr(group) { return foldCondItems((group && group.items) || []); }
+
+/* AST 逐字节比对（键序也算）：反编译保真验证的唯一口径 */
+function sameAst(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
 
 function hasActionAst(node) {
   if (!node || typeof node !== 'object') return false;
@@ -515,6 +582,18 @@ function compile(rootList) {
     var stmts = emitList(list || [], path, inLoop, 0);
     if (defaultWait && stmts.length === 0) stmts = [actN('wait')];
     return seqN(stmts);
+  }
+
+  /* 分支输出：正常是 seq；反编译遇到"裸节点分支"（例如 DSL skill() 的 then 直接是一个 if）
+     就按原形状输出裸节点，保证 round-trip 逐字节一致。 */
+  function branchOut(list, bare, path, inLoop, ownerUid) {
+    var arr = list || [];
+    var rec = flow.byList.get(list);
+    if (bare && arr.length === 1 && !(rec && rec.need)) {
+      var one = emitStmt(arr[0], path, inLoop);
+      if (one && !Array.isArray(one)) { if (ownerUid) map[path] = ownerUid; return one; }
+    }
+    return blockSeq(list, path, inLoop, ownerUid);
   }
 
   /* 写出一个完整的 set PC */
@@ -643,19 +722,23 @@ function compile(rootList) {
         var failSeq = blockSeq(n.slots.fail, path + '.else', inLoop, n.id, true);
         return {
           type: 'if',
-          cond: skillUsable(idx),
+          cond: skillUsable(idx, n.p.rf === 'cmp' ? 'cmp' : 'get'),
           then: seqN([{ type: 'if', cond: inRange, then: seqN([fire]), else: outSeq }]),
           else: failSeq
         };
       }
+      case 'rawstmt':
+        /* 「原始语句」：原样写回原子树（反编译时认不出的结构，绝不改写） */
+        return rawOf(n);
       case 'if': {
         var cond = condGroupExpr(n.cond);
         if (!cond) { err(n.id, '『如果』的条件槽是空的'); cond = lit(true); }
         map[path + '.expr'] = n.id;
+        var bs = n.bs || {};
         return {
           type: 'if', cond: cond,
-          then: blockSeq(n.slots.then, path + '.then', inLoop, n.id),
-          else: blockSeq(n.slots.else, path + '.else', inLoop, n.id)
+          then: branchOut(n.slots.then, bs.then === true, path + '.then', inLoop, n.id),
+          else: branchOut(n.slots.else, bs.else === true, path + '.else', inLoop, n.id)
         };
       }
       case 'ifloop': {
@@ -767,8 +850,13 @@ function lockedRootUid(rootList) {
 }
 
 /* ============================================================ 7. 反编译（program → 树） */
-/* 只有缺少 `program.ui`（旧 AI / 别的客户端存的）时才走这里，尽力还原成积木；
-   遇到认不出的结构 → 一律落成「等待」并给一条 warning，绝不静默改写语义。 */
+/* 只有缺少 `program.ui`（旧 AI / 别的客户端存的）时才走这里。
+   铁律（2026-11-21）：**语义保真**——
+     · 认得出的结构 → 还原成可编辑积木；
+     · 认不出的结构 → 「原始条件 / 原始语句」节点（AST 子树原样存在 node.raw），只读、
+       编译时**原样写回**；绝不改写成"自身血量 ≤ 20%"占位，也绝不把语句"跳过"；
+     · 每条语句都过一次「编译回来逐字节比对」(stmtFidelity)：对不上就自动降级成原始节点，
+       所以"打开 → 保存"永远不会悄悄改程序的语义。 */
 function fromProgram(program) {
   var warnings = [];
   if (!program || program.type !== 'program' || !program.body) {
@@ -776,16 +864,6 @@ function fromProgram(program) {
     return { root: defaultTree(), warnings: warnings };
   }
   var root = [];
-
-  function isPcDecl(st) {
-    return st && st.type === 'loop' && st.kind === 'count' && st.times && st.times.type === 'literal'
-      && st.times.value === 0 && /^__pc/.test(declNameOf(st));
-  }
-  function declNameOf(st) {
-    var body = st && st.body ? (st.body.statements || []) : [];
-    var v = body.find(function (x) { return x.type === 'var'; });
-    return v ? v.name : '';
-  }
 
   function decList(stmts) {
     var out = [];
@@ -797,12 +875,18 @@ function fromProgram(program) {
     return out;
   }
 
+  /* 分支 → { bare, list }；bare = true 表示原程序里这条分支是**裸节点**而不是 seq
+     （例如 DSL skill() 的 then 直接就是一个 if），编译回去要按原形状输出（见 branchOut） */
   function decBranch(branch) {
-    if (!branch) return [];
-    if (branch.type === 'seq') return decList(branch.statements);
-    return decList([branch]);
+    if (!branch) return { bare: false, list: [] };
+    if (branch.type === 'seq') return { bare: false, list: decList(branch.statements) };
+    return { bare: true, list: decList([branch]) };
   }
 
+  function rawCondOf(e) { var n = newNode('rawcond'); n.raw = cloneAst(e); return n; }
+  function rawStmtOf(st) { var n = newNode('rawstmt'); n.raw = cloneAst(st); return n; }
+
+  /* 动作名 → 积木；没有对应积木的动作返回 null（上层落成「原始语句」，绝不改成『等待』） */
   function actNode(name) {
     if (name === 'wait') return newNode('wait');
     if (name === 'defend') return newNode('defend');
@@ -813,136 +897,212 @@ function fromProgram(program) {
     if (name === 'dodge_right') { var d = newNode('dodge'); d.p.dir = 'right'; return d; }
     var m = /^skill:skill(\d)$/.exec(String(name));
     if (m) { var s = newNode('fire'); s.p.slot = Number(m[1]); return s; }
-    warnings.push('动作 ' + name + ' 没有对应积木，已落成『等待』');
-    return newNode('wait');
+    return null;
   }
 
   function numOf(e) { return e && e.type === 'literal' && typeof e.value === 'number' ? e.value : null; }
+  function boolOf(e) { return e && e.type === 'literal' && typeof e.value === 'boolean' ? e.value : null; }
+  function isGet(e, path) { return !!e && e.type === 'get' && e.path === path; }
   function isGap(e) {
-    return e && e.type === 'arith' && e.op === '-' && e.left && e.left.type === 'get'
-      && e.left.path === 'enemy.x' && e.right && e.right.type === 'get' && e.right.path === 'self.x';
+    return !!e && e.type === 'arith' && e.op === '-' && isGet(e.left, 'enemy.x') && isGet(e.right, 'self.x');
   }
-  function isPct(e, num, den) {
-    return e && e.type === 'arith' && e.op === '/' && e.left && e.left.type === 'get' && e.left.path === num
-      && e.right && e.right.type === 'get' && e.right.path === den;
+  /* 血量百分比：两种写法都认
+       ① 乘法 = server/ai/dsl.js 的 cond.hpOf 口径： hp {op} maxHp × k
+          （这语言的 arith '/' 会整除，所以 DSL 只能用乘法，这是**主形状**）
+       ② 除法 = 旧版写法： hp {op} (hp / maxHp)
+     k 必须是 0~1 的数字字面量。返回 {who, frac, pct, form} 或 null。 */
+  function pctOf(e) {
+    var who = null; var form = null; var frac = null;
+    if (isGet(e.left, 'self.hp') && e.right && e.right.type === 'arith' && e.right.op === '*' && isGet(e.right.left, 'self.maxHp')) {
+      who = 'self'; form = 'mul'; frac = numOf(e.right.right);
+    } else if (isGet(e.left, 'enemy.hp') && e.right && e.right.type === 'arith' && e.right.op === '*' && isGet(e.right.left, 'enemy.maxHp')) {
+      who = 'foe'; form = 'mul'; frac = numOf(e.right.right);
+    } else if (e.left && e.left.type === 'arith' && e.left.op === '/' && isGet(e.left.left, 'self.hp') && isGet(e.left.right, 'self.maxHp')) {
+      who = 'self'; form = 'div'; frac = numOf(e.right);
+    } else if (e.left && e.left.type === 'arith' && e.left.op === '/' && isGet(e.left.left, 'enemy.hp') && isGet(e.left.right, 'enemy.maxHp')) {
+      who = 'foe'; form = 'div'; frac = numOf(e.right);
+    }
+    if (!who || frac === null || !(frac > 0) || !(frac <= 1)) return null;
+    return { who: who, frac: frac, pct: Math.round(frac * 1000) / 10, form: form };
   }
-  function isSkillUsable(e) {
-    /* and(and(and(get ready, mp>=costMp), sp>=costSp), hp>costHp) */
+  /* 技能可用：四叶 and 链 ready && mp>=costMp && sp>=costSp && hp>costHp。
+     ready 可能是 get（本编辑器口径）或 `ready == true`（DSL canCast 口径）→ {slot, form}；slot=-1 = 不是 */
+  function skillUsableOf(e) {
+    var miss = { slot: -1, form: null };
     var parts = [];
     (function flat(x) { if (x && x.type === 'logic') { flat(x.left); flat(x.right); } else if (x) parts.push(x); })(e);
-    if (parts.length !== 4) return -1;
-    var m = /^self\.skills\[(\d)\]\.ready$/.exec(parts[0].path || '');
-    return m ? Number(m[1]) : -1;
+    if (parts.length !== 4) return miss;
+    var p0 = parts[0];
+    if (p0 && p0.type === 'get') {
+      var m = /^self\.skills\[(\d)\]\.ready$/.exec(p0.path || '');
+      return m ? { slot: Number(m[1]), form: 'get' } : miss;
+    }
+    if (p0 && p0.type === 'cmp' && p0.op === '==' && p0.left && p0.left.type === 'get' && boolOf(p0.right) === true) {
+      var m2 = /^self\.skills\[(\d)\]\.ready$/.exec(p0.left.path || '');
+      return m2 ? { slot: Number(m2[1]), form: 'cmp' } : miss;
+    }
+    return miss;
   }
 
-  function decCond(e) {
-    if (!e) return null;
-    var out = [];
-    /* 「且/或」是左结合二叉逻辑树：中序拍平后，每个叶子挂在"它那一侧的 op"上 */
-    (function rec(x, op) {
-      if (x && x.type === 'logic') { rec(x.left, x.op); rec(x.right, x.op); return; }
-      var c = decCondSingle(x);
-      if (c) out.push({ op: out.length === 0 ? 'and' : (op || 'and'), node: c });
-    })(e, 'and');
-    if (!out.length) return null;
-    return { group: out };
+  /* 条件保真：把候选积木编译回表达式，要求与原 AST 逐字节相等 */
+  function condFidelity(node, e) {
+    try { return sameAst(condExpr(node), e); } catch (err) { return false; }
   }
 
+  /* 单个条件叶子 → 积木（认不出返回 null，调用方落成「原始条件」） */
   function decCondSingle(e) {
     if (!e || typeof e !== 'object') return null;
-    var si = isSkillUsable(e);
-    if (si >= 0) { var u = newNode('usable'); u.p.slot = si + 1; return u; }
+    var cands = [];
+
+    /* ① 技能可用 = 整条四叶 and 链（不是单个叶子） */
+    var su = skillUsableOf(e);
+    if (su.slot >= 0) {
+      var u = newNode('usable'); u.p.slot = su.slot + 1; u.p.form = su.form;
+      cands.push(u);
+    }
+
     if (e.type === 'cmp') {
-      var n = numOf(e.right);
-      if (e.left && e.left.type === 'get' && e.left.path === 'self.facing' && (n === 1 || n === -1)) {
-        var f = newNode('facing'); f.p.dir = n === -1 ? 'back' : 'toward'; return f;
+      /* ② 自身朝向 */
+      if (e.left && e.left.type === 'get' && e.left.path === 'self.facing') {
+        var fv = numOf(e.right);
+        if (fv === 1 || fv === -1) {
+          var fn = newNode('facing'); fn.p.dir = fv === -1 ? 'back' : 'toward';
+          cands.push(fn);
+        }
       }
-      if (isPct(e.left, 'self.hp', 'self.maxHp')) {
-        var h = newNode('hp'); h.p.who = 'self'; h.p.op = e.op === '>=' ? '>=' : '<='; h.p.thr = pctBucket(n); return h;
+      /* ③ 血量百分比（乘法 / 除法两种形状，op 原样保留，含严格不等） */
+      var pc = pctOf(e);
+      if (pc) {
+        var h = newNode('hp');
+        h.p.who = pc.who; h.p.op = e.op; h.p.thr = pc.pct; h.p.frac = pc.frac; h.p.form = pc.form;
+        cands.push(h);
       }
-      if (isPct(e.left, 'enemy.hp', 'enemy.maxHp')) {
-        var h2 = newNode('hp'); h2.p.who = 'foe'; h2.p.op = e.op === '>=' ? '>=' : '<='; h2.p.thr = pctBucket(n); return h2;
-      }
-      if (isGap(e.left) && n !== null) {
-        var g = newNode('gap'); g.p.op = e.op === '>=' ? '>=' : '<='; g.p.n = Math.max(0, Math.min(14, n)); return g;
+      /* ④ 距离比较（< <= > >= 全保留，绝不归一化） */
+      if (isGap(e.left)) {
+        var gn = numOf(e.right);
+        if (gn !== null) {
+          var g = newNode('gap'); g.p.op = e.op; g.p.n = gn;
+          cands.push(g);
+        }
       }
     }
+
+    /* ⑤ 随机概率 */
     if (e.type === 'random') {
-      var p = numOf(e.prob);
-      var r = newNode('random');
-      var ip = Math.round((p === null ? 0.5 : p) * 100);
-      r.p.pct = RANDOM_PCTS.reduce(function (a, b) { return Math.abs(b - ip) < Math.abs(a - ip) ? b : a; }, 25);
-      return r;
+      var pr = numOf(e.prob);
+      if (pr !== null) {
+        var r = newNode('random'); r.p.pct = Math.round(pr * 1000) / 10; r.p.frac = pr;
+        cands.push(r);
+      }
     }
-    warnings.push('有一条条件认不出，已落成『自身血量 ≤ 20%』占位');
-    return newNode('hp');
+
+    for (var i = 0; i < cands.length; i += 1) if (condFidelity(cands[i], e)) return cands[i];
+    return null;
   }
 
-  function pctBucket(v) {
-    var ip = Math.round((v === null ? 0.2 : v) * 100);
-    return HP_THRESHOLDS.reduce(function (a, b) { return Math.abs(b - ip) < Math.abs(a - ip) ? b : a; }, 20);
+  /* 整个条件表达式 → { group }（条件链）。一条都拆不回去就整条落成「原始条件」。 */
+  function decCond(e) {
+    if (!e || typeof e !== 'object') return null;
+    /* ① 整表达式本身就可能是一个概念（技能可用） */
+    var whole = decCondSingle(e);
+    if (whole) return { group: [{ op: 'and', node: whole }] };
+    /* ② 「且/或」拍平：中序展开，每个叶子挂在"它那一侧的 op"上 */
+    var items = [];
+    (function rec(x, op) {
+      if (x && x.type === 'logic') { rec(x.left, x.op); rec(x.right, x.op); return; }
+      if (!x || typeof x !== 'object') return;
+      items.push({ op: items.length === 0 ? 'and' : (op || 'and'), node: decCondSingle(x) || rawCondOf(x) });
+    })(e, 'and');
+    if (!items.length) return { group: [{ op: 'and', node: rawCondOf(e) }] };
+    /* ③ 条件链只能表达**左结合**的嵌套：折不回原形状 → 整条落成「原始条件」（不错配优先级） */
+    if (!sameAst(foldCondItems(items), e)) return { group: [{ op: 'and', node: rawCondOf(e) }] };
+    return { group: items };
   }
 
-  /* 「释放技能」的整体形状：if(usable){ if(gap<=range){skill:i} else X } else Y */
+  /* 语句保真：把候选积木单独编译一遍，要求与原 AST 逐字节相等（对不上 → 降级成原始节点） */
+  function stmtFidelity(cand, st) {
+    var list = Array.isArray(cand) ? cand : [cand];
+    var got = null;
+    try { got = compile(list).program.body.statements; } catch (err) { return false; }
+    return sameAst(got, [st]);
+  }
+
+  /* 「释放技能」的整体形状：if(usable){ if(gap<=range){skill:i} else X } else Y
+     —— 只在本编辑器自己编译出来的形状上生效（then 是 seq）；DSL skill() 的裸节点 then
+     走通用『如果』分支（形状不同，由 stmtFidelity 判谁对）。 */
   function trySkillPattern(st) {
     if (!st || st.type !== 'if') return null;
-    var idx = isSkillUsable(st.cond);
-    if (idx < 0) return null;
-    var inner = st.then && st.then.type === 'seq' ? st.then.statements[0] : st.then;
+    var su = skillUsableOf(st.cond);
+    if (su.slot < 0) return null;
+    if (!st.then || st.then.type !== 'seq') return null;
+    var inner = st.then.statements[0];
     if (!inner || inner.type !== 'if') return null;
     var fire = inner.then && inner.then.type === 'seq' ? inner.then.statements[0] : inner.then;
-    if (!fire || fire.type !== 'action' || String(fire.name) !== 'skill:skill' + (idx + 1)) return null;
+    if (!fire || fire.type !== 'action' || String(fire.name) !== 'skill:skill' + (su.slot + 1)) return null;
     var sk = newNode('skill');
-    sk.p.slot = idx + 1;
-    sk.slots.out = decBranch(inner.else);
-    sk.slots.fail = decBranch(st.else);
+    sk.p.slot = su.slot + 1;
+    sk.p.rf = su.form;
+    sk.slots.out = decBranch(inner.else).list;
+    sk.slots.fail = decBranch(st.else).list;
     return sk;
   }
 
-  function decStmt(st) {
-    if (!st || typeof st !== 'object') return null;
+  /* 通用还原：认得出形状才返回积木（语义对不对由 stmtFidelity 判） */
+  function genericStmt(st) {
     if (st.type === 'action') return actNode(st.name);
     if (st.type === 'break') return newNode('brk');
     if (st.type === 'if') {
-      var sk = trySkillPattern(st);
-      if (sk) return sk;
       var iff = newNode('if');
       var cg = decCond(st.cond);
       iff.cond = { items: cg && cg.group ? cg.group : [] };
-      iff.slots.then = decBranch(st.then);
-      iff.slots.else = decBranch(st.else);
+      var tb = decBranch(st.then);
+      var eb = decBranch(st.else);
+      iff.slots.then = tb.list;
+      iff.slots.else = eb.list;
+      /* 分支形状也要记住：裸节点分支不能编译回 seq，否则 round-trip 结构就变了 */
+      if (tb.bare || eb.bare) {
+        iff.bs = {};
+        if (tb.bare) iff.bs.then = true;
+        if (eb.bare) iff.bs.else = true;
+      }
       return iff;
     }
     if (st.type === 'loop') {
       if (st.kind === 'while' && st.cond && st.cond.type === 'literal' && st.cond.value === true) {
         var lp = newNode('loop'); lp.p.mode = 'forever';
-        lp.slots.body = decBranch(st.body);
+        lp.slots.body = decBranch(st.body).list;
         return lp;
       }
-      if (st.kind === 'count' && numOf(st.times) !== null) {
-        var lp2 = newNode('loop'); lp2.p.mode = 'count'; lp2.p.n = Math.max(1, Math.min(32, numOf(st.times)));
-        lp2.slots.body = decBranch(st.body);
+      var times = numOf(st.times);
+      if (st.kind === 'count' && times !== null) {
+        var lp2 = newNode('loop'); lp2.p.mode = 'count'; lp2.p.n = times;
+        lp2.slots.body = decBranch(st.body).list;
         return lp2;
       }
       var il = newNode('ifloop');
       var cg2 = decCond(st.cond);
       il.cond = { items: cg2 && cg2.group ? cg2.group : [] };
-      il.slots.body = decBranch(st.body);
+      il.slots.body = decBranch(st.body).list;
       return il;
     }
-    if (st.type === 'seq') return decList(st.statements);
-    if (st.type === 'var' || st.type === 'set') return null; /* 状态机机械码，不还原成积木 */
-    warnings.push('有一段结构认不出（' + st.type + '），已跳过');
     return null;
   }
 
+  /* 语句 → 积木：先试「释放技能」，再试通用形状，两者都必须过保真验证；
+     全都对不上 → 「原始语句」（原样保留，既不跳过、也不改成『等待』） */
+  function decStmt(st) {
+    if (!st || typeof st !== 'object') return null;
+    var cands = [];
+    var sk = trySkillPattern(st);
+    if (sk) cands.push(sk);
+    var gen = genericStmt(st);
+    if (gen) cands.push(gen);
+    for (var i = 0; i < cands.length; i += 1) if (stmtFidelity(cands[i], st)) return cands[i];
+    return rawStmtOf(st);
+  }
+
   var body = program.body.type === 'seq' ? program.body.statements : [program.body];
-  body.forEach(function (st) {
-    if (isPcDecl(st)) return; /* PC 声明块 */
-    var n = decStmt(st);
-    if (Array.isArray(n)) n.forEach(function (x) { if (x) root.push(x); });
-    else if (n) root.push(n);
-  });
+  decList(body).forEach(function (n) { if (n) root.push(n); });
   if (!root.length) root = defaultTree();
   return { root: root, warnings: warnings };
 }
@@ -983,10 +1143,77 @@ function validateRemote(rootList) {
     });
 }
 
-/* ============================================================ 9. 导出 */
+/* ============================================================ 9. 原始节点的可读化 */
+/* 「原始条件 / 原始语句」= 只读芯片：给用户看一眼**原程序到底写了什么**，
+   避免"认不出"变成黑箱。渲染口径贴 AST 字面（self.x / enemy.x 原样保留），
+   运算符用中文（且 / 或）和数学符号（≤ ≥ −），不改变任何语义。 */
+var CMP_TXT = { '<': '<', '<=': '≤', '>': '>', '>=': '≥', '==': '==', '!=': '≠' };
+
+function fmtLit(v) {
+  if (typeof v === 'string') return JSON.stringify(v);
+  if (v === true) return '真';
+  if (v === false) return '假';
+  if (v === null || v === undefined) return String(v);
+  return String(v);
+}
+
+/* 表达式 → { t: 文本, p: 优先级 }（优先级只用于决定要不要加括号） */
+function astPart(e) {
+  if (!e || typeof e !== 'object') return { t: String(e), p: 9 };
+  if (e.type === 'literal') return { t: fmtLit(e.value), p: 9 };
+  if (e.type === 'get') return { t: String(e.path), p: 9 };
+  if (e.type === 'getVar') return { t: '变量' + e.name, p: 9 };
+  if (e.type === 'random') {
+    var rp = e.prob && e.prob.type === 'literal' && typeof e.prob.value === 'number' ? Math.round(e.prob.value * 100) : null;
+    return { t: rp === null ? '随机' : '随机 ' + rp + '%', p: 9 };
+  }
+  if (e.type === 'arith') {
+    var sym = e.op === '-' ? ' − ' : (' ' + e.op + ' ');
+    return { t: bracketed(astPart(e.left), 6) + sym + bracketed(astPart(e.right), 7), p: 6 };
+  }
+  if (e.type === 'cmp') {
+    return { t: bracketed(astPart(e.left), 7) + ' ' + (CMP_TXT[e.op] || e.op) + ' ' + bracketed(astPart(e.right), 7), p: 5 };
+  }
+  if (e.type === 'logic') {
+    return {
+      t: bracketed(astPart(e.left), 5) + (e.op === 'or' ? ' 或 ' : ' 且 ') + bracketed(astPart(e.right), 6),
+      p: 4
+    };
+  }
+  return { t: String(e.type), p: 9 };
+}
+function bracketed(part, min) { return part.p < min ? '(' + part.t + ')' : part.t; }
+
+/* 语句 → 一行文本 */
+function astStmtText(st) {
+  if (!st || typeof st !== 'object') return String(st);
+  switch (st.type) {
+    case 'action': return '动作 ' + st.name;
+    case 'break': return '跳出循环';
+    case 'var': return '变量 ' + st.name + ' = ' + astPart(st.value).t;
+    case 'set': return st.name + ' = ' + astPart(st.value).t;
+    case 'seq': return '{ ' + (st.statements || []).map(astStmtText).join('；') + ' }';
+    case 'if': return '如果 ' + astPart(st.cond).t + ' 则 ' + astStmtText(st.then) + (st.else ? ' 否则 ' + astStmtText(st.else) : '');
+    case 'random': return '随机 ' + astPart(st.prob).t + ' 则 ' + astStmtText(st.then) + ' 否则 ' + astStmtText(st.else);
+    case 'loop': return (st.kind === 'count' ? '循环 ' + astPart(st.times).t + ' 次' : '当 ' + astPart(st.cond).t) + ' ' + astStmtText(st.body);
+    default: return st.type;
+  }
+}
+
+/* 原始节点 → 供 UI 显示的一行文本（过长截断） */
+function rawText(node) {
+  if (!node || node.raw === null || node.raw === undefined) return '（空）';
+  var raw = node.t === 'rawcond' ? astPart(node.raw).t : astStmtText(node.raw);
+  return raw.length > 220 ? raw.slice(0, 219) + '…' : raw;
+}
+
+/* ============================================================ 10. 导出 */
 return {
   DIRS: DIRS, TYPES: TYPES, GROUPS: GROUPS, LABELS: LABELS, ROMAN: ROMAN,
   defOf: function (t) { return TYPES[t] || null; },
+  astText: function (e) { return astPart(e).t; },
+  astStmtText: astStmtText,
+  rawText: rawText,
   titleOf: function (n) {
     if (!n) return '';
     if (n.t === 'hp') return '血量'; /* 自身/对方由参数下拉区分，标题不再重复 */

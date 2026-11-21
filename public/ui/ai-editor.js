@@ -14,6 +14,14 @@
      · 左侧调色板分「基础 / 条件 / 结构」三组，**拖出**即放到目标槽；拖到空白处 = 删除；
      · 拖动时目标槽显示**插入位置横线**（条件槽高亮），可任意嵌套。
 
+   2026-11-21 两处修复：
+      1) **语义保真**：反编译认不出的结构由 ai-model 落成「原始条件 / 原始语句」只读节点
+         （虚线琥珀色，`⧉ 原始条件：<原样 AST 文本>`）。它们没有任何参数下拉、不可改类型，
+         删除时整棵子树一起删，编译/保存时原样写回 —— 不再把条件降级成"自身血量 ≤ 20%"占位。
+      2) **条件芯片不再被压成竖排字**：芯片内部 `flex:0 0 auto` + 标签 nowrap（不被挤窄），
+         参数单独一层 `.rp-p`（够窄时整体折到第二行）；条件链 `.cond-slot` 整体折行，
+         每个「条件 + 紧跟它的且/或」是一个 `.conditem` 折行单元（运算符跟条件同进退）。
+
    2026-11-18 四条修复（用户原话见 docs 提交说明）：
      1) 参数 → 真下拉菜单（.pdrop / .opdrop + body 上的 .ai-drop 浮层）；
      2) 最外层「循环（无限循环）」= **锁定根**：无删除按钮、无拖动手柄、不能改类型
@@ -175,7 +183,7 @@ function paramSpec(t, key) {
   return (d.params || []).filter(function (s) { return s.k === key; })[0] || null;
 }
 
-/* 需求 1：参数 = **真下拉菜单按钮**（点一下展开全部选项）。文字靠 ▾ 角标提示可展开。 */
+/* 参数控件 —— 2026-11-18：点击循环切换 → **真下拉菜单**（.pdrop / .opdrop + body 上的 .ai-drop 浮层） */
 function dropBtn(node, spec) {
   var b = el('button', 'pdrop');
   b.setAttribute('type', 'button');
@@ -199,9 +207,14 @@ function paramEl(node, sp) {
   return dropBtn(node, sp);
 }
 
+/* hidden 参数（内部形状标记，如血量条件的 form/frac）不进界面：它们只为"编译回原程序时逐字节一致"存在 */
+function visibleParams(t) {
+  var d = M.defOf(t);
+  return (d && d.params ? d.params : []).filter(function (sp) { return sp.hidden !== true; });
+}
+
 function paramRow(node) {
-  var d = M.defOf(node.t);
-  return (d.params || []).map(function (sp) { return paramEl(node, sp); });
+  return visibleParams(node.t).map(function (sp) { return paramEl(node, sp); });
 }
 
 function specOf(node, key) {
@@ -214,6 +227,8 @@ function blockEl(node) {
   var d = M.defOf(node.t);
   if (!d) return el('div', 'blk', '?');
   if (isCond(node)) return reporterEl(node);
+  /* 「原始语句」= 反编译时认不出的语句位结构：只读块，编译时原样写回，绝不改写 */
+  if (d.raw) return rawStmtEl(node);
 
   /* 需求 2：最外层「循环（无限循环）」= 锁定根 —— 不能删、不能拖、不能改类型 */
   var locked = !!S.lockedUid && node.id === S.lockedUid;
@@ -306,32 +321,85 @@ function condSlot(node) {
   var items = (node.cond && node.cond.items) || [];
   if (!items.length) s.appendChild(el('span', 'cond-empty', '拖条件'));
   items.forEach(function (it, i) {
-    if (i > 0) {
-      /* 需求 1：「且/或」也是参数 → 同样是下拉（不再点一下来回切） */
-      var opb = el('button', 'opdrop', it.op === 'or' ? '或' : '且');
-      opb.setAttribute('type', 'button');
-      opb.setAttribute('data-op', String(i));
-      opb.title = '点开选择「且」还是「或」';
-      s.appendChild(opb);
-    }
-    s.appendChild(reporterEl(it.node));
+    /* 「条件 + 紧跟它的 且/或」= 一个折行单元：条件链折行时，运算符跟着**前一个条件**
+       留在行尾，不会孤零零掉到下一行行首（运算符的视觉归属永远清楚）。 */
+    var cell = el('span', 'conditem');
+    cell.appendChild(reporterEl(it.node));
+    if (i < items.length - 1) cell.appendChild(opDrop(i + 1, items[i + 1].op));
+    s.appendChild(cell);
   });
   return s;
 }
 
+/* 「且/或」= 参数，同样是下拉（data-op = 它所连接的下一条条件在 cond.items 里的下标） */
+function opDrop(index, op) {
+  var b = el('button', 'opdrop', op === 'or' ? '或' : '且');
+  b.setAttribute('type', 'button');
+  b.setAttribute('data-op', String(index));
+  b.title = '点开选择「且」还是「或」';
+  return b;
+}
+
 /* 椭圆报告块（条件） */
 function reporterEl(node) {
+  var d = M.defOf(node.t);
+  /* 「原始条件」= 只读芯片：文字原样来自程序，不可编辑 / 不可改类型，
+     删除只是把这一颗（连同它的子树）整块拿掉，绝不改写程序 */
+  if (d && d.raw) return rawCondEl(node);
+
   var r = el('span', 'rp rp-' + node.t);
   r.setAttribute('data-uid', node.id);
   r.setAttribute('data-grip', '1');
   r.appendChild(el('span', 'rp-t', M.titleOf(node)));
-  paramRow(node).forEach(function (x) { r.appendChild(x); });
+  /* 参数单独成组：芯片被挤窄时只会**整体折到第二行**，不会把标签压成竖排字 */
+  var box = el('span', 'rp-p');
+  paramRow(node).forEach(function (x) { box.appendChild(x); });
+  r.appendChild(box);
   if (node.id !== S.lockedUid) {
     var x = el('button', 'blk-x', '✕');
     x.setAttribute('data-del', node.id);
     r.appendChild(x);
   }
   return r;
+}
+
+/* 「原始条件」只读芯片 */
+function rawCondEl(node) {
+  var full = M.rawText ? M.rawText(node) : '（结构）';
+  var r = el('span', 'rp rp-raw');
+  r.setAttribute('data-uid', node.id);
+  r.setAttribute('data-grip', '1');
+  r.setAttribute('data-raw', '1');
+  r.title = '这条条件是程序里原样保留的结构（编辑器暂时认不出它的写法）：\n' + full
+    + '\n\n只读，不可编辑；编译/保存时原样写回，语义不变。';
+  r.appendChild(el('span', 'rp-t', '⧉ 原始条件'));
+  r.appendChild(el('span', 'rp-raw-t', full));
+  var x = el('button', 'blk-x', '✕');
+  x.setAttribute('data-del', node.id);
+  x.title = '删除这条条件（整棵子树一起删掉，不会改写程序）';
+  r.appendChild(x);
+  return r;
+}
+
+/* 「原始语句」只读块 */
+function rawStmtEl(node) {
+  var full = M.rawText ? M.rawText(node) : '（结构）';
+  var wrap = el('div', 'blk blk-raw');
+  wrap.setAttribute('data-uid', node.id);
+  wrap.setAttribute('data-raw', '1');
+  var head = el('div', 'blk-h');
+  head.setAttribute('data-grip', '1');
+  head.appendChild(el('span', 'blk-t', '⧉ 原始语句'));
+  var t = el('span', 'blk-raw-t', full);
+  head.appendChild(t);
+  var x = el('button', 'blk-x', '✕');
+  x.setAttribute('data-del', node.id);
+  x.title = '删除这段语句（整棵子树一起删掉，不会改写程序）';
+  head.appendChild(x);
+  wrap.appendChild(head);
+  wrap.title = '这段语句是程序里原样保留的结构（编辑器暂时认不出它的写法）：\n' + full
+    + '\n\n只读，不可编辑；编译/保存时原样写回，语义不变。';
+  return wrap;
 }
 
 function renderProgram() {
@@ -477,6 +545,9 @@ function applyDrop(src, v) {
     it.op = v === 'or' ? 'or' : 'and';
   } else {
     src.node.p[src.key] = v;
+    /* 用户手动改了阈值/概率 → 丢掉反编译时记下的"精确比例"，
+       否则 20% 改 50% 后编译还会用旧的 0.2（那是保真用的隐藏参数） */
+    if (src.key === 'thr' || src.key === 'pct') delete src.node.p.frac;
   }
   renderProgram();
   scheduleValidate();

@@ -27,6 +27,8 @@ const astMod = require('./ai/ast.js');   // D-172：AI 程序完整校验（结�
 const blueprintMod = require('./ai/blueprint.js'); // D-178：积木蓝图 → AST 编译 + 占用统计（服务端唯一编译点）
 const starterMod = require('./starter.js');
 const itemsMod = require('./core/items.js');
+// 2026-11-21：AI 玩家判定（`DL_AI_PLAYER=1` + 账号标记 `flags.aiPlayer`）——唯一入口，见该文件头注释
+const aiPlayerMod = require('./ai-player.js');
 
 const DEFAULT_SLOT_NAME = '默认配置';                 // §5.3 注册下发槽的展示名
 const AI_NAME_MAX = 24;                               // AI 库条目名长度上限（本地校验常量，同 RECORDS_LIMIT_MAX 口径）
@@ -113,7 +115,8 @@ function validateLoadoutOf(loadout, options) {
   const o = options || {};
   const tier = o.tier === undefined || o.tier === null ? DEFAULT_TIER_FOR_VALIDATION : o.tier;
   const warehouse = o.warehouse === undefined ? null : o.warehouse;
-  const res = loadoutMod.validateLoadout(loadout, { warehouse, tier });
+  // allowDuplicateRefs：仅 AI 号传 true（跳过"同一物品/插件在同一配置内只能占一个位置"）
+  const res = loadoutMod.validateLoadout(loadout, { warehouse, tier, allowDuplicateRefs: o.allowDuplicateRefs === true });
   const errors = (res.errors || []).map((e) => detailOf(e.code, e.message, e.where));
   return { ok: res.ok === true, errors, warehouseVerified: res.ok === true && warehouse !== null };
 }
@@ -217,6 +220,11 @@ function createAccount(options) {
   const buildDefaultLoadout = typeof opts.buildDefaultLoadout === 'function' ? opts.buildDefaultLoadout : defaultLoadout;
   const mirrors = new Map(); // playerId → {warehouse, hash, savedAt}（非权威缓存：重启即失效，见 saveWarehouseMirror）
 
+  // 2026-11-21：AI 号判定（`DL_AI_PLAYER=1` 且该档案带 `flags.aiPlayer`/开发阵容昵称）。
+  //   只在**读档案后**调用；返回 false 时所有既有规则原样生效（普通玩家零影响）。
+  const envOpt = opts.env && typeof opts.env === 'object' ? opts.env : null;
+  const aiPlayerOf = (archive) => aiPlayerMod.aiPlayerOf(archive, envOpt ? { env: envOpt } : undefined);
+
   function logWrite(op, data) {
     log.debug('store', 'store.write', `account.${op}`, Object.assign({ op }, data || {}));
   }
@@ -299,9 +307,11 @@ function createAccount(options) {
   //   客户端正文只用于指出 uid；数值/模板/品质一律取仓库副本（未知 uid / 类别不符 → 报错）。
   //   修前实测缺陷：可直接 PUT stats.hp=999999 的角色（甚至仓库里不存在的 uid）并 activate，
   //   快照冻结该正文 → quickmatch/ranked 用 snapshot.loadout 开打 → 作弊面成立。
-  async function resolveLoadoutOf(playerId, loadout, providedWarehouse) {
+  // opts.allowDuplicateRefs（2026-11-21，AI 号专用）：同一件物品可占同一配置内的多个位置。
+  //   缺省 false → 既有去重判定不变（普通玩家仍报 `同一物品被多处引用`）。
+  async function resolveLoadoutOf(playerId, loadout, providedWarehouse, aiPlayer) {
     const warehouse = await warehouseForValidation(playerId, providedWarehouse);
-    const res = loadoutMod.resolveItems(loadout, warehouse);
+    const res = loadoutMod.resolveItems(loadout, warehouse, { allowDuplicateRefs: aiPlayer === true });
     if (res.ok === true) logDiscardedBodies(playerId, loadout, res.loadout, warehouse);
     return {
       warehouse,
@@ -314,7 +324,9 @@ function createAccount(options) {
   // D-163：**一件物品同时只能被一份配置引用**（跨配置独占；仓库层已保证"一个槽只装一处"）。
   //   用户 2026-09-25 裁定：禁止跨配置共享（修前 usage 允许同一 uid 出现在 1/2/3 三份配置里）。
   //   判定用 archive.warehouseUsage（单一真源）→ 该 uid 的 slotIds 去掉**本槽**后还有别的即冲突。
-  function exclusivityDetails(archive, slotId, loadout) {
+  //   2026-11-21：AI 号（aiPlayer === true）跳过本判定 —— 用户裁定"AI 号物品不限量，可同时装多个相同物品"。
+  function exclusivityDetails(archive, slotId, loadout, aiPlayer) {
+    if (aiPlayer === true) return [];
     const usage = archiveMod.warehouseUsage(archive);
     const out = [];
     for (const uid of loadoutMod.referencedUidsOf(loadout)) {
@@ -463,11 +475,12 @@ function createAccount(options) {
     const o = input || {};
     try {
       const archive = await requireArchive(o.playerId);
+      const ai = aiPlayerOf(archive); // 2026-11-21：AI 号 → 跳过同配置去重 + 跨配置独占
       let loadout = null;
       let warehouseVerified = false;
       if (o.loadout !== undefined && o.loadout !== null) {
         // D-163：先按 uid 从权威仓库解析（身份/数值），再判结构；落盘的永远是**解析后**的正文
-        const r = await resolveLoadoutOf(o.playerId, o.loadout, o.warehouse);
+        const r = await resolveLoadoutOf(o.playerId, o.loadout, o.warehouse, ai);
         if (!r.ok) return fail('loadout_invalid', '出战配置含无效物品引用（物品必须来自本人仓库）', r.details);
         // D-172 ④：草稿 AI 不得被配置引用（窄规则）
         const draftDetails = draftAiDetails(archive, r.loadout);
@@ -477,10 +490,10 @@ function createAccount(options) {
           return fail('loadout_invalid', '新槽可留空（不传 loadout 即建空槽）；要写入的内容必须完整',
             archiveMod.loadoutMissingDetails(missing));
         }
-        const v = validateLoadoutOf(r.loadout, { warehouse: r.warehouse, tier: tierFor(archive, o) });
+        const v = validateLoadoutOf(r.loadout, { warehouse: r.warehouse, tier: tierFor(archive, o), allowDuplicateRefs: ai });
         const hard = hardErrorsOf(v.errors, missing);
         if (hard.length > 0) return fail('loadout_invalid', '出战配置不合法', hard);
-        const dup = exclusivityDetails(archive, null, r.loadout);
+        const dup = exclusivityDetails(archive, null, r.loadout, ai);
         if (dup.length > 0) return fail('item_in_use', '物品已被其它配置使用', dup);
         loadout = r.loadout;
         warehouseVerified = r.warehouse !== null;
@@ -517,17 +530,18 @@ function createAccount(options) {
         return fail('bad_request', '缺少 loadout（必须是对象 {role, skills[3], ai}）', [detailOf('bad_request', 'loadout 必须是对象', 'loadout')]);
       }
       const archive = await requireArchive(o.playerId);
+      const ai = aiPlayerOf(archive); // 2026-11-21：AI 号 → 同配置去重 / 跨配置独占 均跳过
       const slot = archiveMod.findSlot(archive, o.slotId);
       if (!slot) return fail('slot_not_found', `槽 ${o.slotId} 不存在`);
       const isActive = archive.configs.activeSlotId === slot.slotId;
       // D-163：① 物品身份/数值一律解析自权威仓库；② 跨配置独占；③ 只容忍"缺失类"错误
-      const r = await resolveLoadoutOf(o.playerId, o.loadout, o.warehouse);
+      const r = await resolveLoadoutOf(o.playerId, o.loadout, o.warehouse, ai);
       if (!r.ok) return fail('loadout_invalid', '出战配置含无效物品引用（物品必须来自本人仓库）', r.details);
       const resolvedLoadout = r.loadout;
       // D-172 ④：草稿 AI 不得被配置引用（保存与出战两条路径都拦）
       const draftDetails = draftAiDetails(archive, resolvedLoadout);
       if (draftDetails.length > 0) return fail('ai_is_draft', '草稿 AI 不能被出战配置引用', draftDetails);
-      const dup = exclusivityDetails(archive, slot.slotId, resolvedLoadout);
+      const dup = exclusivityDetails(archive, slot.slotId, resolvedLoadout, ai);
       if (dup.length > 0) return fail('item_in_use', '物品已被其它配置使用', dup);
       const missing = archiveMod.loadoutMissingOf(resolvedLoadout);
       let warehouseVerified = false;
@@ -537,12 +551,12 @@ function createAccount(options) {
             archiveMod.loadoutMissingDetails(missing));
         }
         // 非出战槽：结构上允许不完整，但**引用类**错误仍必须拒绝（修前整段校验被跳过 → 悬挂插件引用可落盘）
-        const vInc = validateLoadoutOf(resolvedLoadout, { warehouse: r.warehouse, tier: tierFor(archive, o) });
+        const vInc = validateLoadoutOf(resolvedLoadout, { warehouse: r.warehouse, tier: tierFor(archive, o), allowDuplicateRefs: ai });
         const hardInc = hardErrorsOf(vInc.errors, missing);
         if (hardInc.length > 0) return fail('loadout_invalid', '出战配置不合法', hardInc);
       } else {
         const v = validateLoadoutOf(resolvedLoadout, {
-          warehouse: r.warehouse, tier: tierFor(archive, o),
+          warehouse: r.warehouse, tier: tierFor(archive, o), allowDuplicateRefs: ai,
         });
         if (!v.ok) return fail('loadout_invalid', '出战配置不合法', v.errors);
         warehouseVerified = v.warehouseVerified;
@@ -584,13 +598,14 @@ function createAccount(options) {
     const o = input || {};
     try {
       const archive = await requireArchive(o.playerId);
+      const ai = aiPlayerOf(archive); // 2026-11-21：AI 号出战时不判跨配置独占
       const slot = archiveMod.findSlot(archive, o.slotId);
       if (!slot) return fail('slot_not_found', `槽 ${o.slotId} 不存在`);
       // D-172 ④：出战前再判一次"引用了草稿 AI"（历史数据可能是在草稿态之前存下的）
       const draftDetails = draftAiDetails(archive, slot.loadout);
       if (draftDetails.length > 0) return fail('ai_is_draft', '草稿 AI 不能被设为出战', draftDetails);
       // D-163：出战前再判一次跨配置独占（历史数据可能是在独占规则生效前存下的）
-      const dup = exclusivityDetails(archive, slot.slotId, slot.loadout);
+      const dup = exclusivityDetails(archive, slot.slotId, slot.loadout, ai);
       if (dup.length > 0) return fail('item_in_use', '物品已被其它配置使用', dup);
       const res = await store.activateConfigSlot({ playerId: o.playerId, slotId: o.slotId });
       logWrite('activateConfig', { playerId: o.playerId, slotId: o.slotId, snapshotHash: res.archive.configs.activeSnapshotHash });
@@ -662,8 +677,11 @@ function createAccount(options) {
     try {
       const archive = await requireArchive(o.playerId);
       const view = await store.getWarehouse(o.playerId);
+      // allowMultiSlot（2026-11-21，AI 号专用）：同一件插件可以同时装进多个槽 —— 跳过 `plugin_equipped`。
+      //   普通玩家（false）行为不变；`slot_type_mismatch`/`slot_occupied`/`points_exceeded` 仍照旧拦。
       const res = itemsMod.assemble(view.warehouse, {
         targetUid: o.targetUid, pluginUid: o.pluginUid, slotIndex: o.slotIndex, tier: tierFor(archive, o),
+        allowMultiSlot: aiPlayerOf(archive),
       });
       if (!res.ok) {
         return fail(res.code, pluginRejectMessageOf(res), [

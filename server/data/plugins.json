@@ -1,6 +1,7 @@
 {
   "_note": "插件表（2026-09-28 内容设计 v3）。角色插件见 docs/content-design.md §5；技能插件见 §6：slot:exclusive = 专属插件（声明式 overrides/specials/hitEffects/castEffects，forTypes 绑定类型，每个技能至多 1 个，name/animKey/sfxKey 覆盖展示），slot:general = 通用插件（纯词条加成、零消耗代价）。全部数值为绿品质标准值，随品质浮动（专属插件的覆盖型字段不浮动；连射的弹幕数按 qualityOverrides 逐品质给值）。",
   "_pending": "① sp/mp 相关（pct/flat/回复）的标准值依赖资源等价权重，待 §8-T2（技能设计）校准；② `rp_critdmg` 按'假设角色暴击率 50%'给值、`rp_lowhp` 按'阈值期占 1/3 战斗时长'给值，待 §8-T8 标定；③ 上述条目标 `_pending` 字段，机制已完整实现，仅数值待定。",
+  "_tiers_field": "可选字段 `tiers`（允许的档位序号数组，元素 1..3；缺省 = 全部 3 档）。2026-11-21 用户口径：『那几个特殊插件就别做档位了，可以有些只有一档/二档/三档』→ 再生类（rp_regen / rp_sp_regen / rp_mp_regen）只保留 1 档（原三档数值相同 = 没差异，故不用『数值恰好相同』凑）。消费方：server/dev/grant.js（发装按 tiers 生成档位）、server/core/items.js（掉落时把系数夹进允许档位段，保证只出该档）。",
   "_contract": "docs/content-design.md §5/§6/§7；docs/items-data.md",
   "plugins": [
     {
@@ -564,6 +565,9 @@
       "name": "再生",
       "desc": "每 tick 生命 +1（基准场次 T=20 时 EP ≈ 21%；随品质浮动）",
       "pointCost": 3,
+      "tiers": [
+        1
+      ],
       "affixes": [
         {
           "id": "hp_regen",
@@ -585,6 +589,9 @@
       "desc": "每 tick SP +1（价值 ∝ 战斗时长与资源模型）",
       "pointCost": 3,
       "_pending": "T2",
+      "tiers": [
+        1
+      ],
       "affixes": [
         {
           "id": "sp_regen",
@@ -606,6 +613,9 @@
       "desc": "每 tick MP +1（价值 ∝ 战斗时长与资源模型）",
       "pointCost": 3,
       "_pending": "T2",
+      "tiers": [
+        1
+      ],
       "affixes": [
         {
           "id": "mp_regen",
@@ -982,9 +992,9 @@
           "cost": {
             "hp": 0,
             "mp": 0,
-            "sp": 24
+            "sp": 33
           },
-          "cooldown": 4
+          "cooldown": 5
         }
       },
       "animKey": "ex_longsword",
@@ -1016,9 +1026,9 @@
           "cost": {
             "hp": 0,
             "mp": 0,
-            "sp": 8
+            "sp": 13
           },
-          "cooldown": 1
+          "cooldown": 2
         },
         "specials": {
           "critChance": 0.25,
@@ -1053,9 +1063,9 @@
           "cost": {
             "hp": 0,
             "mp": 0,
-            "sp": 12
+            "sp": 17
           },
-          "cooldown": 2
+          "cooldown": 3
         }
       },
       "animKey": "ex_whirl",
@@ -1086,9 +1096,9 @@
           "cost": {
             "hp": 0,
             "mp": 0,
-            "sp": 32
+            "sp": 39
           },
-          "cooldown": 4
+          "cooldown": 5
         },
         "hitEffects": [
           {
@@ -1120,13 +1130,13 @@
         ],
         "overrides": {
           "bulletLevel": 1,
-          "multiplier": 1.4,
+          "multiplier": 1.1,
           "cost": {
             "hp": 0,
-            "mp": 3,
-            "sp": 2
+            "mp": 10,
+            "sp": 8
           },
-          "cooldown": 2
+          "cooldown": 5
         }
       },
       "animKey": "ex_pierce",
@@ -1155,10 +1165,10 @@
           "multiplier": 0.45,
           "cost": {
             "hp": 0,
-            "mp": 6,
-            "sp": 2
+            "mp": 10,
+            "sp": 4
           },
-          "cooldown": 1
+          "cooldown": 2
         },
         "qualityOverrides": {
           "common": {
@@ -1205,10 +1215,10 @@
           "multiplier": 0.5,
           "cost": {
             "hp": 0,
-            "mp": 13,
-            "sp": 6
+            "mp": 18,
+            "sp": 10
           },
-          "cooldown": 4
+          "cooldown": 5
         },
         "hitEffects": [
           {
@@ -1248,10 +1258,10 @@
           "multiplier": 1,
           "cost": {
             "hp": 0,
-            "mp": 9,
-            "sp": 4
+            "mp": 15,
+            "sp": 7
           },
-          "cooldown": 2
+          "cooldown": 3
         },
         "specials": {
           "critChance": 0.3,
@@ -1288,10 +1298,10 @@
           "multiplier": 1,
           "cost": {
             "hp": 0,
-            "mp": 32,
+            "mp": 39,
             "sp": 0
           },
-          "cooldown": 5
+          "cooldown": 6
         },
         "hitEffects": [
           {
@@ -1335,10 +1345,10 @@
           "multiplier": 0.5,
           "cost": {
             "hp": 0,
-            "mp": 24,
+            "mp": 33,
             "sp": 0
           },
-          "cooldown": 4
+          "cooldown": 5
         }
       },
       "animKey": "ex_rain",
@@ -1371,10 +1381,10 @@
           "multiplier": 1,
           "cost": {
             "hp": 0,
-            "mp": 30,
+            "mp": 36,
             "sp": 0
           },
-          "cooldown": 5
+          "cooldown": 6
         },
         "hitEffects": [
           {
@@ -1414,10 +1424,10 @@
           "multiplier": 1,
           "cost": {
             "hp": 0,
-            "mp": 27,
+            "mp": 33,
             "sp": 0
           },
-          "cooldown": 4
+          "cooldown": 5
         },
         "hitEffects": [
           {
@@ -1455,9 +1465,9 @@
           "cost": {
             "hp": 0,
             "mp": 0,
-            "sp": 33
+            "sp": 40
           },
-          "cooldown": 4
+          "cooldown": 5
         },
         "castEffects": [
           {
@@ -1506,9 +1516,9 @@
           "cost": {
             "hp": 0,
             "mp": 0,
-            "sp": 35
+            "sp": 42
           },
-          "cooldown": 7
+          "cooldown": 8
         }
       },
       "animKey": "ex_blink",
@@ -1539,9 +1549,9 @@
           "cost": {
             "hp": 0,
             "mp": 0,
-            "sp": 19
+            "sp": 26
           },
-          "cooldown": 4
+          "cooldown": 5
         },
         "specials": {
           "critChance": 0.25,
@@ -1574,9 +1584,9 @@
           "cost": {
             "hp": 0,
             "mp": 0,
-            "sp": 11
+            "sp": 15
           },
-          "cooldown": 3
+          "cooldown": 4
         },
         "castEffects": [
           {
