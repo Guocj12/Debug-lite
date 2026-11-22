@@ -755,8 +755,24 @@ function crestEdges(Pp, role, hov) {
   var rightI = 0, best = -1e9;
   edge.forEach(function (e, k) { if (e.mx > best) { best = e.mx; rightI = k; } });
 
-  /* 右竖边：**不写名字**（改造前这里竖排 role.name + 一条 60px 竖线 + 空槽的「＋」，
-     全部删除）。槽位仍占住这一条边（used[rightI]），五维条的边映射不变。 */
+  /* 右竖边：模板名（竖排，落在六边形**内侧**，与五维条同一档内缩）
+     2026-11-22 二次裁定：用户要的是这一份（六边形右边的竖排字），
+     方框下方那份重复的名字已删 → 全页只此一处。 */
+  var chars = (role && role.name ? String(role.name) : '').split('');
+  var lh = 13;
+  var ly = Math.round(cy - (chars.length * lh) / 2);
+  var nx = Math.round(edge[rightI].mx) - STAT_IN;
+  R(nx + 9, cy - 30, 1, 60, A(Pal.cyan, 0.14 + hov * 0.18));
+  if (!chars.length) {
+    cjk('＋', nx, cy - 9, 13, A(Pal.steel, 0.45), 'center');
+  } else {
+    chars.forEach(function (ch, k) {
+      cjk(ch, nx, ly + k * lh, 12, A(Pal.cyanl, 0.88 + hov * 0.12), 'center');
+    });
+    /* 调试口：竖排也算"名字落笔"，记一笔（整帧仍应只有 1 笔） */
+    NAME_SITES.push({ site: 'crest_role_side', text: String(role.name), x: nx, y: ly,
+      w: 0, h: chars.length * lh, size: 12, vertical: true });
+  }
 
   /* 其余五条边：固定映射（左右镜像对称），一条边一条数值条 */
   var used = {}; used[rightI] = 1;
@@ -1325,8 +1341,10 @@ function drawCrest(el) {
      5 字名字（「特化·HP」约 60px）一定压到菱形边框。所以名字留在框内下沿，
      技能名/插件名则各自在自己的框**下方**（见 drawSkillLabel / slots.js）。
      空槽不写任何字（模型区自己画＋）。 */
-  if (!ringSelf && role) drawName('crest_role', c[0], Math.round(c[1] + 86), role.name, 110, hov, 12);
-  else if (!role) NAME_DEBUG['crest_role'] = { text: '', x: 0, y: 0, w: 0, h: 0, empty: true };
+  /* 角色名：**只在六边形右竖边竖排一份**（crestEdges 里画）。
+     2026-11-22 二次裁定：用户要的是侧边竖排那份，方框下方这份是重复的 → 删除。
+     空槽由 crestEdges 画「＋」，这里不再写任何字。 */
+  NAME_DEBUG['crest_role'] = { text: '', x: 0, y: 0, w: 0, h: 0, empty: true, side: 'right-edge' };
 
   if (hov > 0.15) P.polySheen(Pp, (st.t * 0.0009) % 1, Pal.cyanl);
   if (s2.pulse >= 0) {
