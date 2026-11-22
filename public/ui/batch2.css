@@ -293,10 +293,11 @@
 }
 .spophead .x {
   width:18px; height:18px; display:flex; align-items:center; justify-content:center;
-  font-size:9px; color:var(--dim); cursor:pointer; box-shadow:inset 0 0 0 1px var(--line2);
+  /* 关闭（第二档）：与 .modal-x 同一档，不再用 --dim 藏在深底里 */
+  font-size:9px; color:var(--lv2-text); cursor:pointer; box-shadow:inset 0 0 0 1px var(--lv2-edge);
   transition:background .09s linear, color .09s linear;
 }
-.spophead .x:hover { color:#fff; background:#112436; }
+.spophead .x:hover { color:#fff; background:var(--lv2-fill-hover); box-shadow:inset 0 0 0 1px var(--cyan); }
 
 .spopbody { padding:8px 10px; display:flex; flex-direction:column; gap:5px; min-height:0; overflow-y:auto; }
 .spopcap { font-size:10px; letter-spacing:1px; color:var(--dim); padding:0 2px 1px; }
@@ -358,5 +359,11 @@
 .spopitem .m .q { font-size:9px; letter-spacing:2px; margin-top:1px; }
 .spopitem .m .af { font-size:10px; letter-spacing:1px; color:var(--steel); margin-top:3px;
   white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+/* 模板弹窗头部那句「装配中」标记：与配置卡上的「出战」角标同一套酸绿，但贴在名字右边、
+   更小一档（这里只是标明"这一行就是当前装着的那件"，不是主状态）。 */
+.spopitem .m .nm .on {
+  margin-left:6px; padding:0 4px; font-size:9px; line-height:14px; height:14px;
+  letter-spacing:1px; color:#0c1503; background:var(--acid); font-weight:700;
+}
 
 .spopfoot { display:flex; gap:6px; justify-content:flex-end; padding:7px 10px 9px; border-top:1px solid var(--line); }

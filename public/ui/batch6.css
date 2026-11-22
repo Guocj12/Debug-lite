@@ -39,15 +39,17 @@
 .ai-badge.bad  { color:var(--red);  border-color:var(--red); }
 .ai-badge.wait { color:var(--dim);  border-color:var(--line2); }
 
+/* 新建 / 重新校验 / 存为草稿 = 次行动（第二档）；保存 = 主行动（第一档，实心） */
 .ai-btn {
   padding:5px 10px; cursor:pointer;
-  background:var(--panel); color:var(--txt);
-  border:1px solid var(--line2);
+  background:var(--lv2-fill); color:var(--lv2-text);
+  border:1px solid var(--lv2-edge);
   letter-spacing:1px;
 }
-.ai-btn:hover:not(:disabled) { border-color:var(--cyan); color:var(--cyanl); }
-.ai-btn.primary { color:var(--ink); background:var(--cyan); border-color:var(--cyan); }
-.ai-btn.primary:hover:not(:disabled) { background:var(--cyanl); }
+.ai-btn:hover:not(:disabled) { border-color:var(--cyan); color:#eaf6ff; background:var(--lv2-fill-hover); }
+.ai-btn.primary { color:var(--ink); background:var(--cyan); border-color:var(--cyanl); font-weight:700;
+  box-shadow:0 0 16px rgba(62,242,255,.22); }
+.ai-btn.primary:hover:not(:disabled) { background:var(--cyanl); box-shadow:0 0 22px rgba(62,242,255,.34); }
 .ai-btn:disabled { opacity:.45; cursor:not-allowed; }
 
 .ai-main { flex:1 1 auto; display:flex; min-height:0; }
@@ -74,11 +76,14 @@
   display:flex; align-items:center; gap:6px;
 }
 .pal-item:hover { border-color:var(--cyan); color:var(--cyanl); }
-.pal-item.stmt { border-left:4px solid var(--cyan); }
+/* 语句类积木的左缘小条同样是**装饰（第三档）**：它是"这块是语句积木"的类型标记，
+   不是可点目标，亮度和积木树里的槽位竖线同档（悬停时由 --cyan 描边接管"我被选中"）。 */
+.pal-item.stmt { border-left:4px solid var(--lv3-accent); }
 .pal-item.stmt::after {
   content:""; position:absolute; left:10px; top:-1px;
-  width:14px; height:4px; background:var(--cyan); border-radius:0 0 3px 3px;
+  width:14px; height:4px; background:var(--lv3-accent); border-radius:0 0 3px 3px;
 }
+.pal-item:hover.stmt { border-left-color:var(--cyan); }
 .pal-item.cond { border-radius:999px; border-color:var(--mag); }
 .pal-item.cond .pal-t { color:var(--magl); }
 .pal-t { font-size:12px; }
@@ -172,32 +177,36 @@
 .blk-x {
   margin-left:auto; padding:0 4px;
   background:transparent; border:1px solid transparent;
-  color:var(--dim); cursor:pointer; font-size:10px; line-height:14px;
+  /* 删除积木（次行动）：原来 --dim 几乎看不见，提到 steel，悬停才转红 */
+  color:var(--steel); cursor:pointer; font-size:10px; line-height:14px;
 }
 .blk-x:hover { color:var(--red); border-color:var(--red); }
 
-/* C 型开口槽：左缘竖线 + 内容缩进 */
+/* C 型开口槽：左缘竖线 + 内容缩进
+   2026-11-21 视觉层级：这条竖线是**装饰（第三档）**——它只说明"这里是槽"，
+   原来用满亮 --cyan（#3ef2ff）比页面上任何按钮都亮，抢视线。现在落到参考线亮度
+   （20% 青色叠在面板上 ≈ #14383f），与分隔线同档。 */
 .blk-body {
   margin-left:14px; padding:3px 0 3px 4px;
-  border-left:4px solid var(--cyan);
+  border-left:4px solid var(--lv3-accent);
   min-height:18px;
 }
 .blk-body.slot { display:block; }
 .blk-mid {
   margin-left:14px; padding:1px 4px;
-  border-left:4px solid var(--cyan);
+  border-left:4px solid var(--lv3-accent);
   color:var(--dim); font-size:11px;
 }
 .blk-tail {
   height:7px; margin-top:2px;
-  border-left:4px solid var(--cyan);
+  border-left:4px solid var(--lv3-accent);
   border-top:1px solid var(--line2);
   background:var(--panel);
 }
 .blk.blk-skill { border-color:var(--acidD); }
 .blk.blk-skill > .blk-h { background:rgba(166,255,46,.06); }
-.blk.blk-skill .blk-body { border-left-color:var(--acid); }
-.blk.blk-skill .blk-tail { border-left-color:var(--acid); }
+.blk.blk-skill .blk-body { border-left-color:var(--lv3-accent-acid); }
+.blk.blk-skill .blk-tail { border-left-color:var(--lv3-accent-acid); }
 
 .slot-empty {
   color:var(--dim); font-size:11px;
@@ -377,7 +386,8 @@
 .ai-item-x {
   flex:0 0 auto; padding:0 4px;
   background:transparent; border:1px solid transparent;
-  color:var(--dim); cursor:pointer; font-size:10px; line-height:14px;
+  /* 删除 AI（次行动）：与 .blk-x 同档，不再用 --dim */
+  color:var(--steel); cursor:pointer; font-size:10px; line-height:14px;
 }
 .ai-item-x:hover:not(:disabled) { color:var(--red); border-color:var(--red); }
 /* 出战中的 AI：按钮禁用 + 明确"不可删除" */

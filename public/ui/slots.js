@@ -197,6 +197,21 @@ function viewedCfgNo() {
   for (var i = 0; i < list.length; i++) if (list[i].slotId === d.viewed) return i + 1;
   return 1;
 }
+/* 当前在看的那份配置是不是**正在出战**那份（出战标记只有一个真源：Hub.data.battle，
+   兜底 configs.activeSlotId / me.battleSlot —— 与 hub.applyMe/applyConfigs 同口径）。
+   用途：出战配置里的模板可以换、但不能卸（卸完就不完整了，服务端 loadout_invalid 会拒）。 */
+function viewedIsBattle() {
+  var d = hubData();
+  var cfg = viewedCfg();
+  if (!cfg) return false;
+  var act = d.battle || (d.configs && d.configs.activeSlotId) || (d.me && d.me.battleSlot) || '';
+  return !!act && cfg.slotId === act;
+}
+/* 角色/技能模板的"槽位说明"（装配中那一行与候选行共用同一句） */
+function tplSlotLine(it) {
+  var sl = (it && it.slots) || [];
+  return sl.length + ' 插槽 · ' + (sl.map(function (s) { return slotCN(s && s.type); }).join(' / ') || '无插槽');
+}
 
 function slotCN(t) { return SLOT_CN[t] || t || ''; }
 function shortName(s) {
@@ -355,10 +370,7 @@ function rebuild() {
 function loadWarehouse() {
   return DL.fetchWarehouse({ force: true, silent: true }).then(function (r) {
     if (r.ok) { S.wh = r.data; rebuild(); }
-    else {
-      var m = r.error ? (r.error.message || r.error.code) : ('HTTP ' + r.status);
-      DL.toast('读取仓库失败：' + m, 'err', 3600);
-    }
+    else DL.toast('读取仓库失败', 'err', 3600);
   });
 }
 
@@ -367,6 +379,29 @@ function tile(item, px) {
   var H = window.Hub;
   if (!H || !H.icon) return null;
   return H.icon(item, px);
+}
+
+/* 空槽的**唯一**外观（外围插件空槽 + 中心空模板槽共用，2026-11-21 用户要求）：
+   闭合方框（像素矩形，硬边不糊）+ 中央＋，低对比但一眼可辨；
+   hover 时边框提亮 + 外发光，手感与已装槽一致。
+   旧版中心模板槽只画一个孤零零的＋、外围空槽是方框+加号 → 同一层里两种观感，
+   现在统一成"方框里带加号"。
+   尺寸/端点不变：方框半边长 r*0.94（与插件图标方块 r*2.0 同档），位置仍是槽心。 */
+function paintEmptyBox(cx, cy, r, hov) {
+  var h2 = r * 0.94;
+  var bx0 = Math.round(cx - h2), by0 = Math.round(cy - h2);
+  var bw = Math.max(3, Math.round(h2 * 2)), bh = bw;
+  var bc = mixC('#5b8dad', '#eafeff', hov);
+  var ba = 0.50 + hov * 0.38;
+  R(bx0, by0, bw, bh, A('#0a1725', 0.74 + hov * 0.08));                 /* 背景（暗，但不是透明） */
+  R(bx0, by0, bw, 1, A(bc, ba));                                        /* 上边 */
+  R(bx0, by0 + bh - 1, bw, 1, A(bc, ba));                               /* 下边 */
+  R(bx0, by0, 1, bh, A(bc, ba));                                        /* 左边 */
+  R(bx0 + bw - 1, by0, 1, bh, A(bc, ba));                               /* 右边 */
+  if (hov) glow(cx, cy, r * 1.6, Pal.cyanl, 0.10);
+  var ec = mixC('#a3c4d6', '#eafeff', hov);
+  /* ＋ 的字号与基线跟着半径走（放大 ×ZOOM 后不会变成"小加号 + 大方框"） */
+  cjk('＋', cx, cy - r * 0.375, Math.max(11, Math.round(r * 0.708)), A(ec, 0.72 + hov * 0.26), 'center');
 }
 
 function paintTpl(ctx, q, alpha, hov, scale) {
@@ -390,13 +425,10 @@ function paintTpl(ctx, q, alpha, hov, scale) {
       var tl = tile(item, px);
       if (tl) ctx.drawImage(tl.c, Math.round((cx - px / 2) * scale), Math.round((cy - px / 2) * scale), tl.px, tl.px);
     } else {
-      cjk('＋', cx, cy - 11 * ZOOM, Math.round((isRole ? 22 : 18) * ZOOM), A(Pal.steel, 0.55), 'center');
+      /* 没装角色/技能：与外围空插槽同一套观感（方框 + 加号），占位不再是裸＋ */
+      paintEmptyBox(cx, cy, r, hov);
     }
-    /* 唯一一处文字：hover 时才出现的"这一格是换模板"，静止态只有图标 */
-    if (hov) {
-      var hint = isRole ? '换角色模板' : '换技能模板';
-      cjk(hint, cx, cy + r + 10 * ZOOM, Math.round(9 * ZOOM), A(Pal.cyanl, 0.9), 'center');
-    }
+    /* 没有任何引导文字：hover 只提亮，不写字 */
   }
   ctx.restore();
 }
@@ -429,24 +461,9 @@ function paintPlug(ctx, card, q, alpha, hov, scale) {
       }
     } else {
       /* 空槽（2026-11-16 需求「空白槽位只有一个加号和周围四个角，太难辨识」）：
-         **有背景 + 有边框**（低对比但一眼可辨），中间一个＋。
-         旧版的"四个角"是把人看糊的元凶，已换成闭合 1px 边框（四边用像素矩形画，
-         硬边不糊）；hover 时边框提亮 + 外发光，手感与已装槽一致。
-         尺寸/端点不变：方框半边长 r*0.94（与插件图标方块 r*2.0 同档），位置仍是 card 的心。 */
-      var h2 = r * 0.94;
-      var bx0 = Math.round(cx - h2), by0 = Math.round(cy - h2);
-      var bw = Math.max(3, Math.round(h2 * 2)), bh = bw;
-      var bc = mixC('#5b8dad', '#eafeff', hov);
-      var ba = 0.50 + hov * 0.38;
-      R(bx0, by0, bw, bh, A('#0a1725', 0.74 + hov * 0.08));                 /* 背景（暗，但不是透明） */
-      R(bx0, by0, bw, 1, A(bc, ba));                                        /* 上边 */
-      R(bx0, by0 + bh - 1, bw, 1, A(bc, ba));                               /* 下边 */
-      R(bx0, by0, 1, bh, A(bc, ba));                                        /* 左边 */
-      R(bx0 + bw - 1, by0, 1, bh, A(bc, ba));                               /* 右边 */
-      if (hov) glow(cx, cy, r * 1.6, Pal.cyanl, 0.10);
-      var ec = mixC('#a3c4d6', '#eafeff', hov);
-      /* ＋ 的字号与基线跟着槽半径走（放大 ×ZOOM 后不会变成"小加号 + 大方框"） */
-      cjk('＋', cx, cy - r * 0.375, Math.max(11, Math.round(r * 0.708)), A(ec, 0.72 + hov * 0.26), 'center');
+         **有背景 + 有边框**，中间一个＋；与中心空模板槽共用 paintEmptyBox
+         （2026-11-21：两条路径合成一处，样式不再分叉）。 */
+      paintEmptyBox(cx, cy, r, hov);
     }
   }
   ctx.restore();
@@ -709,8 +726,7 @@ function doAssemble(slotIndex, plugin) {
   pre.then(function (r0) {
     if (!r0.ok) {
       S.busy = false; POP.busy = false;
-      var m0 = r0.error ? (r0.error.message || r0.error.code) : ('HTTP ' + r0.status);
-      DL.toast('卸下原插件失败：' + m0, 'err', 3600);
+      DL.toast('卸不下原来的插件', 'err', 3600);
       return null;
     }
     return DL.post('/api/v1/me/warehouse/assemble',
@@ -718,9 +734,7 @@ function doAssemble(slotIndex, plugin) {
       .then(function (r) {
         if (!r.ok) {
           S.busy = false; POP.busy = false;
-          var m = r.error ? (r.error.message || r.error.code) : ('HTTP ' + r.status);
-          var d = r.error && r.error.details && r.error.details[0];
-          DL.toast('装配失败：' + m + (d && d.message && d.message !== m ? '（' + d.message + '）' : ''), 'err', 3600);
+          DL.toast('装不上这件插件', 'err', 3600);
           return;
         }
         afterWrite('已装配 ' + (plugin.name || ''));
@@ -739,11 +753,10 @@ function doClear(slotIndex) {
     .then(function (r) {
       if (!r.ok) {
         S.busy = false; POP.busy = false;
-        var m = r.error ? (r.error.message || r.error.code) : ('HTTP ' + r.status);
-        DL.toast('卸下失败：' + m, 'err', 3600);
+        DL.toast('卸不下这件插件', 'err', 3600);
         return;
       }
-      afterWrite('已卸下插槽 ' + (slotIndex + 1) + ' 的插件');
+      afterWrite('已卸下');
     });
 }
 
@@ -790,62 +803,16 @@ function tplConflict(kind, idx, cand, cfg) {
   /* ① 这份配置自己就写不进去：换成这一件之后仍有别处两两重复 */
   var dup = tplDup(tplCells(cfg, kind, idx, uid));
   if (dup) {
-    if (uid && dup.uid === uid) {
-      /* 候选自己已经占着这份配置的另一个位置（截图里那条的真实原因） */
-      var other = dup.heldBy === mine ? dup.hits : dup.heldBy;
-      return { ok: false, why: '该物品已被' + other + '使用（同一配置内一件物品只能占一个位置）' };
-    }
-    return {
-      ok: false,
-      why: '这份配置里' + dup.heldBy + '与' + dup.hits + '已经共用同一件物品（' + dup.uid +
-        '），换任何一件都写不进去：先把其中一个槽换成别的' + KIND_TXT[kind]
-    };
+    if (uid && dup.uid === uid) return { ok: false, why: '这件物品已经被占用' };
+    return { ok: false, why: '这份配置里已经有这件物品' };
   }
   /* ② 候选被别的配置占着（跨配置独占） */
   var cur = viewedCfgNo();
   var others = cfgNums(uid).filter(function (n) { return n !== cur; });
   if (others.length) {
-    return {
-      ok: false,
-      why: '已装配于配置 ' + others.map(romanOf).join('、') +
-        '（一件物品同时只能进一份配置）：先去那份配置里把它换掉'
-    };
+    return { ok: false, why: '这件物品在别的配置里' };
   }
   return { ok: true, why: '' };
-}
-/* 真失败时补一句人话（服务端原文保持原样，放在上一行）：说清为什么 + 接下来怎么做。
-   依据 = 同一份 tplCells/tplDup（GET /me/configs 的 loadout）以及服务端返回的 code/message。 */
-function tplFailHint(kind, idx, item, detail) {
-  var cfg = viewedCfg();
-  var uid = (item && item.uid) || '';
-  var mine = kind === 'role' ? '角色' : ('技能 ' + (idx + 1));
-  var dup = tplDup(tplCells(cfg, kind, idx, uid));
-  var msg = (detail && detail.message) || '';
-  if (dup && uid && dup.uid === uid) {
-    var other = dup.heldBy === mine ? dup.hits : dup.heldBy;
-    return '说明：' + ((item && item.name) || uid) + ' 正被' + other +
-      '占用，同一份配置里一件物品只能占一个位置。做法：换一件这份配置还没用到的' + KIND_TXT[kind] + '。';
-  }
-  if (dup) {
-    return '说明：这份配置里' + dup.heldBy + '与' + dup.hits + '共用同一件物品（' + dup.uid +
-      '），换任何' + KIND_TXT[kind] + '都会写不进去。做法：先把其中一个槽换成别的' + KIND_TXT[kind] + '，再回来换这里。';
-  }
-  /* 服务端原文里就写着冲突的 uid（"同一物品被多处引用: <uid>（一件物品同时只能占一个位置）"）
-     → 把它翻译成"被哪几个位置同时引用"，比笼统的"写不进去"有用 */
-  var m2 = /同一物品被多处引用[：:]?\s*([A-Za-z0-9_\-]+)/.exec(msg) ||
-    /同一插件被双处引用[：:]?\s*([A-Za-z0-9_\-]+)/.exec(msg);
-  if (m2) {
-    var cells = tplCells(cfg, kind, idx, uid);
-    var who = cells.filter(function (c) { return c.uid === m2[1]; }).map(function (c) { return c.who; });
-    var whoTxt = who.length === 1 ? (who[0] + ' 占用')
-      : (who.length > 1 ? (who.join('、') + ' 同时引用') : '多个位置同时引用');
-    return '说明：' + m2[1] + ' 已被' + whoTxt + '，一件物品同时只能占一个位置。' +
-      '做法：先把其中一个槽换成别的' + KIND_TXT[kind] + '，再回来换这里。';
-  }
-  if (/item_in_use/.test(msg) || /已被配置|已被其它配置使用/.test(msg)) {
-    return '说明：这件物品已经装配在别的配置里，一件物品同时只能进一份配置。做法：先去那份配置里把它换掉，或改选别的物品。';
-  }
-  return '说明：这件物品当前写不进这份配置。做法：改选一件没被占用的' + KIND_TXT[kind] + '；若都不行，先卸下该物品插槽里的插件再试。';
 }
 
 function doSetTemplate(kind, item) {
@@ -868,17 +835,57 @@ function doSetTemplate(kind, item) {
     { method: 'PUT', body: { name: name, loadout: loadout }, silent: true }).then(function (r) {
       S.busy = false;
       if (!r.ok) {
-        var m = r.error ? (r.error.message || r.error.code) : ('HTTP ' + r.status);
-        var d = r.error && r.error.details && r.error.details[0];
-        /* 服务端原文原样保留（第一行），下面补一句人话：为什么 + 怎么改 */
-        DL.toast('替换模板失败：' + m + (d && d.message && d.message !== m ? '（' + d.message + '）' : '') +
-          '\n' + tplFailHint(kind, S.idx, item, d), 'err two-line', 7600);
+        DL.toast('这件物品换不上去', 'err', 4200);
         return;
       }
       S.uid = item.uid;
       closePopup();
       DL.invalidate(['warehouse', 'configs', 'me']);
       DL.toast('已换上 ' + (item.name || ''), 'ok');
+      var p = (window.Hub && Hub.reload) ? Hub.reload() : Promise.resolve();
+      Promise.resolve(p).then(function () {
+        return DL.fetchWarehouse({ force: true, silent: true });
+      }).then(function (w) {
+        if (w && w.ok) S.wh = w.data;
+        rebuild();
+      });
+      DL.bus.emit('configs:changed');
+    });
+}
+
+/* 卸下角色 / 技能模板：与 doSetTemplate 同一条 PUT，只把这一格写成 null。
+   · 非出战配置：正常卸下（服务端 D-160 起允许非出战槽不完整）。
+   · 出战配置：**不可卸**（服务端会以 loadout_invalid 拒绝不完整的出战配置）。
+     按钮已经是 disabled（natives 吞掉 click），这里再判一次 —— 保证"点了也什么都不发生"：
+     不发请求、不弹提示、数据不动。 */
+function doClearTemplate(kind, idx) {
+  if (viewedIsBattle()) return;
+  var cfg = viewedCfg();
+  if (!cfg) { DL.toast('还没有配置数据', 'warn'); return; }
+  var lo = cfg.loadout || {};
+  var curSkills = lo.skills || [];
+  var loadout = {
+    role: kind === 'role' ? null : (lo.role && lo.role.uid ? { uid: lo.role.uid } : null),
+    skills: [0, 1, 2].map(function (i) {
+      if (kind === 'skill' && i === idx) return null;
+      var sk = curSkills[i];
+      return sk && sk.uid ? { uid: sk.uid } : null;
+    }),
+    ai: lo.ai || null
+  };
+  var name = cfg.name || cfg.slotId;
+  S.busy = true;
+  DL.api('/api/v1/me/configs/' + encodeURIComponent(cfg.slotId),
+    { method: 'PUT', body: { name: name, loadout: loadout }, silent: true }).then(function (r) {
+      S.busy = false;
+      if (!r.ok) {
+        DL.toast('这件模板卸不下来', 'err', 4200);
+        return;
+      }
+      S.uid = '';
+      closePopup();
+      DL.invalidate(['warehouse', 'configs', 'me']);
+      DL.toast('已卸下', 'ok');
       var p = (window.Hub && Hub.reload) ? Hub.reload() : Promise.resolve();
       Promise.resolve(p).then(function () {
         return DL.fetchWarehouse({ force: true, silent: true });
@@ -906,12 +913,12 @@ function candidates(target, slotIndex) {
          点一下把原因说清楚："已装配于配置 2"。 */
       var nums = cfgNums(p.uid);
       row.ok = false;
-      row.why = nums.length ? cfgWhy(nums) : '已装配在别处（先卸下才能装这里）';
+      row.why = nums.length ? cfgWhy(nums) : '这件物品已被占用';
     } else if (p.slot === 'exclusive' && target.kind === 'skill') {
       var types = (p.forTypes && p.forTypes.length ? p.forTypes
         : ((p.exclusive && p.exclusive.forTypes) || []));
       if (types.length && tplType && types.indexOf(tplType) < 0) {
-        row.ok = false; row.why = '专属插件不适用于「' + (target.name || '') + '」这类技能';
+        row.ok = false; row.why = '这件插件不适用于这个技能';
       }
     }
     if (row.ok && budget !== null) {
@@ -919,7 +926,7 @@ function candidates(target, slotIndex) {
       var already = (slot.pluginUid === p.uid);
       if (!already && used + cost > budget) {
         row.ok = false;
-        row.why = '点数不足：需要 ' + cost + ' 点，剩余 ' + Math.max(0, budget - used) + ' 点';
+        row.why = '点数不够';
       }
     }
     list.push(row);
@@ -1119,6 +1126,7 @@ function popRow(it, o) {
   r.type = 'button';
   r.className = 'sprow' + (o.cls ? ' ' + o.cls : '') + (mark.length ? ' equip' : '');
   if (mark.length) r.dataset.cfg = cfgText(mark);
+  r.dataset.uid = it.uid || '';            /* 只给验收脚本认行用，不显示 */
   r.appendChild(iconCanvas(it, 34, mark));
   var t = document.createElement('span');
   t.className = 't';
@@ -1156,6 +1164,9 @@ function popFoot(el, btns) {
     btn.type = 'button';
     btn.className = 'btn sm' + (b.cls ? ' ' + b.cls : '');
     btn.textContent = b.label;
+    /* 禁用态（出战配置的「卸下」）：只变暗 + 点不动，不隐藏、不换文案。
+       native disabled 已经吞掉 click；handler 里再判一次，双保险。 */
+    if (b.disabled) { btn.disabled = true; btn.setAttribute('aria-disabled', 'true'); }
     btn.addEventListener('click', b.onClick);
     f.appendChild(btn);
   });
@@ -1190,14 +1201,12 @@ function popPick(title, sub, i) {
   var body = el.querySelector('.spopbody');
   var cap = document.createElement('div');
   cap.className = 'spopcap';
-  var offN = rows.filter(function (r) { return !r.ok; }).length;
-  cap.textContent = '可装入「' + slotCN(slot.type) + '」的插件 ' + rows.length + ' 个' +
-    (offN ? ' · ' + offN + ' 个装不上' : '') + ' · 点一下装备';
+  cap.textContent = '插件 ' + rows.length;
   body.appendChild(cap);
   if (!rows.length) {
     var e = document.createElement('div');
     e.className = 'spopempty';
-    e.textContent = '仓库里没有匹配这个插槽的插件（去开箱能拿到新的）';
+    e.textContent = '没有可用的插件';
     body.appendChild(e);
   }
   rows.forEach(function (row) {
@@ -1245,53 +1254,75 @@ function popMenu(title, sub, slot, plug, i) {
   popFinish(el, anchorOfCard(i));
 }
 
-/* --------------------------------------------------- 弹层：换角色/技能模板 */
+/* --------------------------------------------------- 弹层：换角色/技能模板
+   2026-11-22（用户报：模板弹窗看不到已装配项，只剩一句"没有可用的模板"）：
+     根因——候选池把"这一格自己装着的那件"用 `it.uid !== cur.uid` 滤掉了。
+            而一件物品在一份配置里只能占一个位置（服务端 loadout.js resolveItems 的去重），
+            仓库里只有那一件模板时池子直接空掉 → 弹窗只剩空态。
+            插件弹窗没这个毛病，因为 popMenu 把当前装配项**单独**取出来渲染成头部。
+     现在与插件弹窗同一个结构：
+       ① 头部 = 装配中那一行（图标 + 名字 + 品质 + 槽位说明，.spopitem 与插件同款）
+       ② 下面 = 可替换的候选（只列换上去真能成的：同配置两两不同 + 跨配置独占，
+          判据仍用 tplConflict；被别的槽位占着的不再列出来）
+       ③ 底部 = [卸下] [关闭]：替换 = 直接点候选行（**永远可点**，出战配置也一样）；
+          卸下在"正在出战"的配置里 disabled（变暗 + 点不动，不隐藏、不弹提示）。 */
 function openTplPopup() {
   var kind = S.kind;
   var cfg = viewedCfg();
   var el = popShell(kind === 'role' ? '角色模板' : ('技能模板 · 技能' + (S.idx + 1)),
     (cfg && cfg.name) || '');
   var body = el.querySelector('.spopbody');
-  var cur = loadoutItem(kind, S.idx) || {};
-  var pool = bucket(S.wh, kind).filter(function (it) { return it.uid !== cur.uid; });
-  /* 逐件预判：会不会撞引用（tplConflict）。
-     能换的排前面；换不上的照样列出来、照样可点，行里直接写明原因（不等到点了才报错）。 */
-  var rows = pool.map(function (it) {
-    var c = tplConflict(kind, S.idx, it, cfg);
-    return { it: it, ok: c.ok, why: c.why, mark: cfgNums(it.uid) };
-  });
-  rows.sort(function (a, b) {
-    if (a.ok !== b.ok) return a.ok ? -1 : 1;
-    return 0;
-  });
-  var badN = rows.filter(function (r) { return !r.ok; }).length;
-  var cap = document.createElement('div');
-  cap.className = 'spopcap';
-  cap.textContent = '当前：' + (cur.name || '未装配') + ' · 点一件换上（立即写入服务端）' +
-    (badN ? ' · ' + badN + ' 件会引用冲突' : '');
-  body.appendChild(cap);
-  if (!pool.length) {
-    var e = document.createElement('div');
-    e.className = 'spopempty';
-    e.textContent = '仓库里没有别的' + KIND_CN[kind] + '模板（去开箱能拿到新的）';
-    body.appendChild(e);
+  var cur = loadoutItem(kind, S.idx) || null;
+  var curItem = (cur && cur.uid) ? (findItem(S.wh, cur.uid) || cur) : null;
+
+  /* ① 装配中那一行（这一格自己装着的那件；先在仓库翻全文，翻不到就用配置里的引用） */
+  if (curItem) {
+    var head = document.createElement('div');
+    head.className = 'spopitem';
+    head.setAttribute('data-tpl', 'on');       /* 验收脚本用它定位"装配中" */
+    head.dataset.uid = curItem.uid || '';      /* 同上，认 uid 用，不显示 */
+    head.appendChild(iconCanvas(curItem, 56, cfgNums(curItem.uid)));
+    var meta = document.createElement('div');
+    meta.className = 'm';
+    meta.innerHTML =
+      '<div class="nm">' + DL.esc(curItem.name || '') + '<span class="on">装配中</span></div>' +
+      '<div class="q" style="color:var(--q-' + DL.esc(curItem.quality || 'common') + ')">' +
+        DL.esc(QNAME[curItem.quality] || curItem.quality || '') + ' · ' + DL.esc(KIND_CN[kind] || '') + '模板</div>' +
+      '<div class="af">' + DL.esc(tplSlotLine(curItem)) + '</div>';
+    head.appendChild(meta);
+    body.appendChild(head);
   }
-  rows.forEach(function (row) {
-    var it = row.it;
-    var slotsN = (it.slots || []).length;
+
+  /* ② 候选：既排除它自己那件（已经在头部），也排除被其它槽位 / 其它配置占着的（唯一性规则） */
+  var pool = bucket(S.wh, kind).filter(function (it) { return !curItem || it.uid !== curItem.uid; });
+  var rows = pool.filter(function (it) { return tplConflict(kind, S.idx, it, cfg).ok; });
+  rows.forEach(function (it) {
     body.appendChild(popRow(it, {
-      cls: row.ok ? '' : 'off conflict',
-      mark: row.mark,                          /* 右上角角标：I / II / III（与仓库网格同一套） */
+      mark: cfgNums(it.uid),                    /* 理论上恒为空（被占用的一律不列），保留同源角标写法 */
       cost: QNAME[it.quality] || it.quality || '',
-      line: slotsN + ' 插槽 · ' + ((it.slots || []).map(function (s) { return slotCN(s.type); }).join(' / ') || '无插槽'),
-      why: row.ok ? '' : row.why,
-      onClick: function () {
-        if (!row.ok) { DL.toast(row.why, 'warn', 3400); return; }
-        doSetTemplate(kind, it);
-      }
+      line: tplSlotLine(it),
+      onClick: function () { doSetTemplate(kind, it); }
     }));
   });
-  popFoot(el, [{ label: '关闭', cls: 'ghost', onClick: function () { closePopup(); } }]);
+  /* 真的什么都没有（这一格空着、仓库里也没有能换的）：只留最短那行状态，
+     与文本清理后的既有写法一致；**装了东西的时候不出现**（那正是本次修掉的那句话）。 */
+  if (!curItem && !rows.length) {
+    var e = document.createElement('div');
+    e.className = 'spopempty';
+    e.textContent = '没有可用的' + (KIND_CN[kind] || '') + '模板';
+    body.appendChild(e);
+  }
+
+  /* ③ 底部按钮 */
+  var btns = [];
+  if (curItem) {
+    btns.push({
+      label: '卸下', cls: 'danger', disabled: viewedIsBattle(),
+      onClick: function () { doClearTemplate(kind, S.idx); }
+    });
+  }
+  btns.push({ label: '关闭', cls: 'ghost', onClick: function () { closePopup(); } });
+  popFoot(el, btns);
   startRowTick();
   popFinish(el, S.tpl ? anchorOfTpl() : { x: 540, y: 240, w: 200, h: 80, cx: 640 });
 }

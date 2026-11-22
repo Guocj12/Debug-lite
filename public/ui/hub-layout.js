@@ -2,6 +2,7 @@
    hub-layout.js —— 主界面权威布局表
    ---------------------------------------------------------------------
    逐字节来自 F:\Game\debug-lite-frontend\hub-demo\layout.json（22 个元素）。
+   +1：btn_wiki（百科 / CODEX 入口，本轮新增，layout.json 里没有，其余 22 条一字未改）。
    字段原样保留：id / kind / rect / hit / action / target / label / desc / press / z / pathPointsPx
      · rect  = 相对画布左上（px，画布 1280×720）
      · hit='path' → 绘制与点击都必须用 pathPointsPx 多边形（相对 rect 左上）
@@ -23,11 +24,11 @@ window.HUB_LAYOUT = {
 
     { id: 'btn_warehouse', kind: 'button', action: 'warehouse-open', hit: 'alpha', cut: 8,
       rect: [36, 256, 64, 64], z: null, label: '仓库', target: 'modal_warehouse', press: 'tap',
-      desc: '打开仓库弹窗。上面 6 个选项卡切分类，下方网格按格子尺寸自动排布、超出可滚；点物品弹出详情。' },
+      desc: null },
 
     { id: 'btn_ai', kind: 'button', action: 'goto-ai-editor', hit: 'alpha', cut: 12,
       rect: [36, 456, 256, 96], z: null, label: 'AI 编辑', target: 'ai_list', press: null,
-      desc: '本轮不实现编辑功能，点击给「施工中」提示。' },
+      desc: null },
 
     { id: 'btn_settings', kind: 'button', action: 'goto-settings', hit: 'alpha', cut: 12,
       rect: [36, 588, 256, 96], z: null, label: '设置', target: null, press: null, desc: null },
@@ -63,24 +64,31 @@ window.HUB_LAYOUT = {
 
     { id: 'slot_1', kind: 'button', action: 'config-select', hit: 'rect',
       rect: [520, 564, 48, 48], z: null, label: '1', target: null, press: 'state',
-      desc: '切换主界面显示哪份配置（不改出战）。当前显示的那一份保持按下态，并把选择持久化到服务端 POST /me/configs/:slotId/select。' },
+      desc: null },
 
     { id: 'slot_2', kind: 'button', action: 'config-select', hit: 'rect',
       rect: [616, 564, 48, 48], z: null, label: '2', target: null, press: 'state',
-      desc: '切换主界面显示哪份配置（不改出战）。当前显示的那一份保持按下态，并把选择持久化到服务端 POST /me/configs/:slotId/select。' },
+      desc: null },
 
     { id: 'slot_3', kind: 'button', action: 'config-select', hit: 'rect',
       rect: [712, 564, 48, 48], z: null, label: '3', target: null, press: 'state',
-      desc: '切换主界面显示哪份配置（不改出战）。当前显示的那一份保持按下态，并把选择持久化到服务端 POST /me/configs/:slotId/select。' },
+      desc: null },
 
-    { id: '设为出战（将当前配置设为出战）', key: 'battle', kind: 'button', action: 'config-activate', hit: 'rect',
+    { id: '设为出战', key: 'battle', kind: 'button', action: 'config-activate', hit: 'rect',
       rect: [576, 648, 128, 36], z: null, label: '设为出战', target: null, press: 'state',
-      desc: '把当前显示的配置设为出战（会触发服务端完整性校验）。当前显示的这份就是出战那份时显示为按下态。' },
+      desc: null },
 
     /* 对战历史：整块可点（第四批）——点它进 #/records，不再额外挂一个小按钮。
        画法与坐标不变（drawHistory 只看 key），只是从 deco 变成 button 才吃点击。 */
     { id: '对战历史', kind: 'button', action: 'goto-records', hit: 'rect',
       rect: [1052, 36, 192, 64], z: null, label: null, desc: null, target: null, press: 'tap' },
+
+    /* 百科（CODEX）：第六批之后新增的**第三枚次入口**，位置按用户口径放在战绩表左边。
+       64×64 + cut 8 = 与「仓库 / 排行」同一档（尺寸、描边、字号、hover 手感全部共用
+       drawMini），不抢四个主行动按钮的注意力。点击 → 全屏浮层（ui/wiki.js）。 */
+    { id: 'btn_wiki', kind: 'button', action: 'wiki-open', hit: 'alpha', cut: 8,
+      rect: [974, 36, 64, 64], z: null, label: '百科', target: 'modal_wiki', press: 'tap',
+      desc: null },
 
     { id: '段位名', kind: 'deco', action: '', hit: 'rect',
       rect: [144, 76, 64, 24], z: 2, label: '{tierName}', desc: null, target: null, press: null },

@@ -23,7 +23,7 @@
           对不上就自动降级成原始节点 ⇒ "打开 → 保存"永不悄悄改语义，也不再产出占位条件。
    ---------------------------------------------------------------------
    服务端硬约束（照抄 ast.js / runtime.js，必须遵守，否则程序校验不过）：
-     · 根 body 必须是 seq（隐式主循环，D-100）；
+     · 根 body 必须是 seq（隐式主循环）；
      · 循环体内每个 if（语句位 random 同规则）的 then 与 else **各自**至少含一个 action；
      · 循环体必须至少含一个 action；break 只能出现在循环体内；
      · 表达式位只能放 literal/get/getVar/arith/cmp/logic/random；
@@ -345,36 +345,36 @@ function validateLocal(rootList) {
 
   function scanNode(n, inLoop) {
     var d = TYPES[n.t];
-    if (!d) { push(n.id, 'unknown', '未知积木 ' + n.t); return; }
+    if (!d) { push(n.id, 'unknown', '这块认不出来'); return; }
     if (d.kind === 'cond' || d.kind === 'special') {
-      push(n.id, 'cond_in_stmt', '条件只能放在『如果』/『如果…则循环』的椭圆槽里');
+      push(n.id, 'cond_in_stmt', '条件放错地方了');
       return;
     }
-    if (n.t === 'brk' && !inLoop) push(n.id, 'break_outside_loop', '『跳出逻辑块』必须在某个循环内部（一次跳出一层）');
+    if (n.t === 'brk' && !inLoop) push(n.id, 'break_outside_loop', '「跳出」要放在循环里');
     if (d.cond) {
-      if (!n.cond || n.cond.items.length === 0) push(n.id, 'empty_cond', '『' + d.name + '』的条件槽是空的：请拖一个条件进来');
+      if (!n.cond || n.cond.items.length === 0) push(n.id, 'empty_cond', '条件槽是空的');
       /* 注：『技能可用』不再算错误 —— 反编译 DSL 程序的 canCast 条件时会合法地产生它
          （调色板里不提供，所以用户拖不出来；它编译成 ready+资源 的普通表达式，服务端接受） */
     }
     if (n.t === 'loop') {
       var body = n.slots.body;
-      if (!body.length) push(n.id, 'empty_body', '循环体是空的：至少要放一个动作（否则循环空转）');
-      else if (!hasActionStmts(body)) push(n.id, 'branch_without_action', '循环体里没有任何能产生行动的动作（服务端会判定"分支缺少动作"）');
+      if (!body.length) push(n.id, 'empty_body', '循环体是空的');
+      else if (!hasActionStmts(body)) push(n.id, 'branch_without_action', '循环体里没有动作');
       scanBlock(body, true);
       return;
     }
     if (n.t === 'ifloop') {
-      if (!n.slots.body.length) push(n.id, 'empty_body', '循环体是空的：至少要放一个动作');
-      else if (!hasActionStmts(n.slots.body)) push(n.id, 'branch_without_action', '循环体里没有任何能产生行动的动作');
+      if (!n.slots.body.length) push(n.id, 'empty_body', '循环体是空的');
+      else if (!hasActionStmts(n.slots.body)) push(n.id, 'branch_without_action', '循环体里没有动作');
       scanBlock(n.slots.body, true);
       return;
     }
     if (n.t === 'if') {
       if (inLoop) {
-        if (!n.slots.then.length) push(n.id, 'empty_branch_then', '循环里的『如果』：『则』分支是空的，必须先放一个动作');
-        else if (!hasActionStmts(n.slots.then)) push(n.id, 'branch_without_action', '『则』分支里没有任何能产生行动的动作');
-        if (!n.slots.else.length) push(n.id, 'empty_branch_else', '循环里的『如果』：『否则』分支是空的（服务端把缺 else 视作空分支）');
-        else if (!hasActionStmts(n.slots.else)) push(n.id, 'branch_without_action', '『否则』分支里没有任何能产生行动的动作');
+        if (!n.slots.then.length) push(n.id, 'empty_branch_then', '「则」分支是空的');
+        else if (!hasActionStmts(n.slots.then)) push(n.id, 'branch_without_action', '「则」分支里没有动作');
+        if (!n.slots.else.length) push(n.id, 'empty_branch_else', '「否则」分支是空的');
+        else if (!hasActionStmts(n.slots.else)) push(n.id, 'branch_without_action', '「否则」分支里没有动作');
       }
       scanBlock(n.slots.then, inLoop);
       scanBlock(n.slots.else, inLoop);
@@ -393,14 +393,14 @@ function validateLocal(rootList) {
   /* 标记/跳转配对（与编译期同一套作用域解析） */
   var flow = analyzeFlow(rootList || []);
   flow.unresolved.forEach(function (n) {
-    push(n.id, 'jump_without_mark', '跳转到 ' + ROMAN[n.p.label] + '，但没有哪个外层逻辑块定义了『标记 ' + ROMAN[n.p.label] + '』');
+    push(n.id, 'jump_without_mark', '跳转的标记没有定义');
   });
   flow.dups.forEach(function (n) {
-    push(n.id, 'dup_mark', '标记 ' + ROMAN[n.p.label] + ' 在同一个逻辑块里重复了（每种标记最多一个）');
+    push(n.id, 'dup_mark', '标记重复了');
   });
 
   if (countNodes(rootList) > 128) {
-    push(null, 'too_many', '积木超过 128 个（当前 ' + countNodes(rootList) + ' 个）');
+    push(null, 'too_many', '积木太多了');
   }
   return errors;
 }
@@ -570,9 +570,9 @@ function compile(rootList) {
 
   function err(uid, message) { errors.push({ uid: uid || null, message: message }); }
 
-  flow.dups.forEach(function (n) { err(n.id, '标记 ' + ROMAN[n.p.label] + ' 在同一个逻辑块里重复了（每种标记最多一个）'); });
+  flow.dups.forEach(function (n) { err(n.id, '标记重复了'); });
   flow.unresolved.forEach(function (n) {
-    err(n.id, '跳转到 ' + ROMAN[n.p.label] + '，但没有哪个外层逻辑块定义了『标记 ' + ROMAN[n.p.label] + '』');
+    err(n.id, '跳转的标记没有定义');
   });
 
   /* 分支（seq）：ownerUid 用于把"分支缺少动作"这类错误挂回所属积木；
@@ -732,7 +732,7 @@ function compile(rootList) {
         return rawOf(n);
       case 'if': {
         var cond = condGroupExpr(n.cond);
-        if (!cond) { err(n.id, '『如果』的条件槽是空的'); cond = lit(true); }
+        if (!cond) { err(n.id, '条件槽是空的'); cond = lit(true); }
         map[path + '.expr'] = n.id;
         var bs = n.bs || {};
         return {
@@ -743,7 +743,7 @@ function compile(rootList) {
       }
       case 'ifloop': {
         var c2 = condGroupExpr(n.cond);
-        if (!c2) { err(n.id, '『如果…则循环』的条件槽是空的'); c2 = lit(true); }
+        if (!c2) { err(n.id, '条件槽是空的'); c2 = lit(true); }
         map[path + '.expr'] = n.id;
         return { type: 'loop', kind: 'while', cond: c2, body: blockSeq(n.slots.body, path + '.body', true, n.id) };
       }
@@ -860,7 +860,7 @@ function lockedRootUid(rootList) {
 function fromProgram(program) {
   var warnings = [];
   if (!program || program.type !== 'program' || !program.body) {
-    warnings.push('程序形状不认识，已载入默认程序');
+    warnings.push('程序认不出来，已载入默认程序');
     return { root: defaultTree(), warnings: warnings };
   }
   var root = [];
@@ -1202,7 +1202,7 @@ function astStmtText(st) {
 
 /* 原始节点 → 供 UI 显示的一行文本（过长截断） */
 function rawText(node) {
-  if (!node || node.raw === null || node.raw === undefined) return '（空）';
+  if (!node || node.raw === null || node.raw === undefined) return '';
   var raw = node.t === 'rawcond' ? astPart(node.raw).t : astStmtText(node.raw);
   return raw.length > 220 ? raw.slice(0, 219) + '…' : raw;
 }

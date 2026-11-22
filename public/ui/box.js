@@ -250,7 +250,7 @@ function renderResult() {
   if (S.openBtn) S.openBtn.textContent = '再开一个';
   box.innerHTML = '';
   if (!S.items.length) {
-    box.appendChild(el('div', 'empty', '<div>这一箱是空的</div><div class="cap">再开一个试试</div>'));
+    box.appendChild(el('div', 'empty', '<div>这一箱是空的</div>'));
     return;
   }
   /* 品质最高的一件说了算：给整组一个"最高档"的描边色 */
@@ -264,12 +264,6 @@ function renderResult() {
   var list = el('div', 'drops' + (S.items.length >= 4 ? ' many' : ''));
   S.items.forEach(function (it, i) { list.appendChild(itemCard(it, i)); });
   box.appendChild(list);
-  /* 包是在仓库「包」分类里打开的：结果面板只说这一句，入口仍只有仓库那一处 */
-  if (pkgN) {
-    var tip = el('div', 'cap', '包在仓库「包」分类里打开');
-    tip.style.cssText = 'margin-top:8px;letter-spacing:1px;';
-    box.appendChild(tip);
-  }
 }
 
 /* --------------------------------------------------------------- 请求 */
@@ -289,12 +283,10 @@ function doOpen() {
     S.busy = false;
     if (S.openBtn) S.openBtn.disabled = false;   /* 文案等演出走完再变（避免"再开一个"抢在动画前） */
     if (!r.ok) {
-      /* 服务端文案原样透出（点数不足 / 冷却中 / 段位未解锁…），然后回到合拢状态 */
-      var m = r.error ? (r.error.message || r.error.code) : ('HTTP ' + r.status);
       S.phase = 'idle';
       if (S.openBtn) S.openBtn.textContent = '开箱';
-      setErr('开箱失败：' + m);
-      DL.toast(m, 'err', 3600);
+      setErr('这一箱开不了');
+      DL.toast('这一箱开不了', 'err', 3600);
       return;
     }
     var items = (r.data && r.data.items) || [];

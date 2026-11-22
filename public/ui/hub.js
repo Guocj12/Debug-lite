@@ -106,14 +106,6 @@ function prepare() {
     };
     return o;
   });
-  /* 配置页入口：不是布局表里的按钮（表不能动），是状态行右侧的文字链接，
-     所以以"虚拟元素"的形式登记，只为复用 hover/press 手感与命中判定。 */
-  ELEMS.push({
-    id: 'link_configs', key: 'link_configs', kind: 'button', hit: 'rect',
-    cut: 5, action: 'goto-configs', target: null, label: '配置', desc: '',
-    press: null, z: 6, x: 648, y: 688, w: 78, h: 26, pp: null, noOutline: true,
-    hov: 0, held: false, relT: 2, pulse: -1, flash: 0
-  });
   byId = {};
   ELEMS.forEach(function (e) { byId[e.id] = e; });
   ELEMS.sort(function (a, b) { return (a.z || 0) - (b.z || 0); });
@@ -243,6 +235,31 @@ function ripple(x, y, col) { st.miss = { x:x, y:y, col:col, t:0 }; }
 function logLine(s) { /* 只在左下角留一行最近动作，够用即可；不做滚动日志墙 */ st.note = { s:s, t:st.t }; }
 
 /* ---------------------------------------------------------------- 绘制 */
+/* ======================= 游戏标题（顶部中间原来那条空线/空位） =======================
+   用户口径：「主界面最上面中间有一根空线/空位 → 在那儿写 DEBUG-LITE 当游戏标题」。
+   做法：原来那条居中的装饰横线（y=58）让位给标题，横线整体下移到 y=78 当标题基线；
+     · 字：5×7 像素字放大 4 倍（28px 高；正文的中文描边字约 18px）→ 大一号
+     · 重：像素字本身满格笔画，再叠一层青色 glow → 字重高于正文
+     · 位置：画布水平中心 x=640，字形顶 y=34（左边用户块在 x≤230、右边战绩块在 x=974 起，都碰不到）
+     · 不加副标题 / 不加中文解释 / 不加装饰符号，只有这一行字 + 下面那条基线
+   TITLE_DEBUG 只给验收读（证明确实画了、画在哪、多宽）。 */
+var TITLE_TXT = 'DEBUG-LITE';
+var TITLE_SC = 4, TITLE_TRACK = 4, TITLE_Y = 34;
+var TITLE_DEBUG = { text: TITLE_TXT, x: 0, y: TITLE_Y, w: 0, h: 7 * TITLE_SC, size: 7 * TITLE_SC, color: Pal.white };
+function titleWidth() {
+  var n = TITLE_TXT.length;
+  return n * 6 * TITLE_SC - TITLE_SC + TITLE_TRACK * (n - 1);
+}
+function drawTitle() {
+  var w = titleWidth();
+  var x = Math.round(640 - w / 2);
+  TITLE_DEBUG.x = x; TITLE_DEBUG.w = w;
+  for (var i = 0; i < TITLE_TXT.length; i++) {
+    Pix.text(TITLE_TXT.charAt(i), x, TITLE_Y, TITLE_SC, Pal.white, Pal.cyan);
+    x += 6 * TITLE_SC + TITLE_TRACK;
+  }
+}
+
 function drawBackdrop() {
   ctx.drawImage(bg, 0, 0);
 
@@ -308,15 +325,17 @@ function drawBackdrop() {
   R(420, 506, 1, 6, A(Pal.mag, 0.3));
   R(859, 506, 1, 6, A(Pal.mag, 0.3));
 
-  /* 顶栏：段位 + 积分，一行说清"我是谁、什么段、多少分" */
-  var rt = rating();
-  Pix.textC('OPERATOR LOADOUT  //  ' + nickname().toUpperCase().slice(0, 16), 640, 46, 1, A(Pal.steel, 0.34));
-  R(640 - 118, 58, 236, 1, 'rgba(120,170,210,0.14)');
-  R(640 - 118, 58, 40, 1, A(Pal.cyan, 0.5));
-  R(640 + 78, 58, 40, 1, A(Pal.mag, 0.5));
+  /* 顶栏：游戏标题（原来这里是一根空线）。标题下方的基线跟着标题宽度走，
+     两头各压一段亮色（左青 / 右洋红各一半），刻度也一起下移，
+     这样"空线"的位置被标题占住，观感上标题是被这条基线托住的。 */
+  drawTitle();
+  var tw = titleWidth();
+  R(640 - tw / 2 - 10, 78, tw + 20, 1, 'rgba(120,170,210,0.30)');
+  R(640 - tw / 2 - 10, 78, 46, 1, A(Pal.cyan, 0.62));
+  R(640 + tw / 2 - 36, 78, 46, 1, A(Pal.mag, 0.62));
   for (var i5 = 0; i5 < 2; i5++) {
-    R(640 - 132 + i5 * 6, 54, 3, 1, A(Pal.cyan, 0.4));
-    R(640 + 122 - i5 * 6, 54, 3, 1, A(Pal.mag, 0.4));
+    R(640 - tw / 2 - 16 + i5 * 6, 73, 3, 1, A(Pal.cyan, 0.45));
+    R(640 + tw / 2 + 10 - i5 * 6, 73, 3, 1, A(Pal.mag, 0.45));
   }
   /* 星尘 */
   ctx.globalCompositeOperation = 'lighter';
@@ -327,22 +346,7 @@ function drawBackdrop() {
   }
   ctx.globalCompositeOperation = 'source-over';
 
-  /* 底部只留当前状态一句话（当前显示第几份 / 是否已出战），不做操作教学 */
-  var vi = viewedIndex(), bi = battleIndex();
-  var footTxt = 'CONFIG ' + (vi + 1) + (bi === vi ? '  ·  DEPLOYED' : '  ·  NOT DEPLOYED');
-  Pix.textR(footTxt, 640 + 4, 702, 1, A(Pal.steel, bi === vi ? 0.36 : 0.24));
-  /* 配置页入口就挂在状态行右侧（同一件事只有一个入口，不再单开按钮） */
-  var cl = byId['link_configs'];
-  if (cl) {
-    var hov = cl.hov > 0.5;
-    var cc = hov ? Pal.cyanl : Pal.cyan;
-    chamferFill(cl.x, cl.y, cl.w, cl.h, 5, hov ? 'rgba(18,50,74,0.95)' : 'rgba(7,13,21,0.9)');
-    chamfer(cl.x, cl.y, cl.w, cl.h, 5, A(cc, 0.30 + cl.hov * 0.5), 1);
-    cjk('配置', cl.x + 9, cl.y + 4, 11, hov ? '#eafeff' : A(Pal.steel, 0.95), 'left');
-    var ax = cl.x + cl.w - 16;
-    line(ax, cl.y + 9, ax + 5, cl.y + 13, A(cc, 0.9));
-    line(ax + 5, cl.y + 13, ax, cl.y + 17, A(cc, 0.9));
-  }
+  /* 底部不写任何状态说明 */
 }
 function chCorner(x, y, dx, dy, col) {
   R(dx > 0 ? x : x - 26, y, 27, 1, col);
@@ -390,6 +394,18 @@ function iconGear(x, y, s, col, rot) {
   ring(cx, cy, r, A(col, 0.9));
   ring(cx, cy, r - 3, A(col, 0.35));
   disc(cx, cy, 2, A(col, 1));
+}
+function iconCodex(x, y, s, col) {
+  /* 百科：两页摊开的书 + 书脊 */
+  R(x, y + 3, s * 0.46, s - 6, A(col, 0.22));
+  R(x + s * 0.54, y + 3, s * 0.46, s - 6, A(col, 0.22));
+  chamfer(x, y + 3, s * 0.46, s - 6, 2, A(col, 0.9));
+  chamfer(x + s * 0.54, y + 3, s * 0.46, s - 6, 2, A(col, 0.9));
+  R(x + s * 0.5 - 1, y + 3, 2, s - 6, A(col, 0.95));
+  R(x + 3, y + 7, s * 0.34, 1, A(col, 0.55));
+  R(x + 3, y + 11, s * 0.34, 1, A(col, 0.55));
+  R(x + s * 0.57, y + 7, s * 0.34, 1, A(col, 0.55));
+  R(x + s * 0.57, y + 11, s * 0.34, 1, A(col, 0.55));
 }
 function iconBars(x, y, s, col) {
   R(x + 1, y + s * 0.55, s * 0.22, s * 0.42, A(col, 0.55));
@@ -485,42 +501,61 @@ function drawMini(el, cn, color, icon) {
   }
 }
 function drawWarehouse(el) { drawMini(el, '仓库', Pal.cyan, iconCrate); }
+function drawCodex(el) { drawMini(el, '百科', Pal.violet || Pal.mag, iconCodex); }
+
 function drawBoard(el) { drawMini(el, '排行', Pal.mag, iconBars); }
 
 /* 宽按钮：四个（AI 编辑 / 设置 / 锦标赛 / 快速对战）**同一档**——
      描边亮度、字号 18、图标 34、填充、内分隔线、箭头全部一致；
      主次只靠 hover 表达（hover：描边到满亮 + 抬起 1px + 扫光），不靠常驻高亮。
-     左右两列只保留色相差异（左青 / 右洋红，快速对战保留酸绿），亮度参数完全相同。 */
+     左右两列只保留色相差异（左青 / 右洋红，快速对战保留酸绿），亮度参数完全相同。
+     2026-11-22 亮度参数整体上调一档（主行动档）：
+       外描边 .38→.78   内描边 .10→.22   左亮条 .24→.64
+       上线 .34→.70     下线 .12→.44     刻度 .13→.34
+       填充 → rgba(13,28,41,.94)（比背景面板亮一档，按钮形状先立起来）
+       标题 #9db4c4→#e6f6ff（hover #ffffff） 图标混色 .45→.16  箭头 .22→.55
+       外发光 .055→.10   hover 一律比常驻再亮一档 */
+/* 四个宽按钮的英文副标题（D 组：上几轮当"啰嗦提示"删掉的英文标题，现在按用户给的
+   四个标签补回来：AI 编辑→AI EDITOR / 设置→SETTINGS / 锦标赛→TOURNAMENT /
+   快速对战→QUICK MATCH。只有英文标签本体，没有中文解释、没有符号装饰）。
+   SUB_DEBUG 只给验收读：本帧每个按钮画了哪一行英文、画在哪。 */
+var SUB_TEXT = { ai: 'AI EDITOR', settings: 'SETTINGS', tour: 'TOURNAMENT', quick: 'QUICK MATCH' };
+var SUB_DEBUG = {};
 function drawWide(el, kind) {
   var s2 = stateOf(el);
   var x = el.x, y = el.y + s2.dy, w = el.w, h = el.h;
   var right = x > 640;
   var base = kind === 'quick' ? Pal.acid : (right ? Pal.mag : Pal.cyan);
   var lit = kind === 'quick' ? Pal.acidl : (right ? Pal.magl : Pal.cyanl);
+  /* 三个色相的固有亮度差很多（青 #3ef2ff L=.72 / 酸 #a6ff2e L=.80 / 洋红 #ff2ad4 L=.28）：
+     只调 alpha 的话，同一档参数下洋红那一列会明显暗一截。
+     所以结构线（描边/亮条/刻度/内描边）取"同亮度"的色相：洋红用洋红混白 (255,184,241)，
+     色相仍是洋红，只把亮度补到与青/酸同档；光晕与图标仍用饱和洋红，色相辨识不受影响。 */
+  var hue = kind === 'tour' ? mixC(Pal.mag, '#ffffff', 0.6667) : base;
   var on = s2.hov > 0.5;
-  var edgeA = 0.38 + s2.hov * 0.58;      /* 四键共用 */
-  var lineA = 0.34 + s2.hov * 0.54;
-  var edgeCol = on ? lit : base;
-  glow(x + w / 2, y + h / 2, 92, base, 0.055 + s2.hov * 0.13);
+  var edgeA = 0.78 + s2.hov * 0.22;      /* 四键共用：主行动档，常驻就要看得见 */
+  var lineA = 0.70 + s2.hov * 0.28;
+  var edgeCol = on ? lit : hue;
+  glow(x + w / 2, y + h / 2, 92, base, 0.10 + s2.hov * 0.14);
 
-  chamferFill(x, y, w, h, 12, 'rgba(6,10,17,0.9)');
-  R(x + 14, y + 1, w - 28, 1, A(base, lineA));
-  R(x + 14, y + h - 2, w - 28, 1, A(base, 0.12 + s2.hov * 0.34));
-  R(right ? x + w - 6 : x + 4, y + 12, 2, h - 24, A(base, 0.24 + s2.hov * 0.52));
-  for (var i = 0; i < 4; i++) R(right ? x + w - 9 : x + 1, y + 18 + i * 16, 8, 1, A(base, 0.13 + s2.hov * 0.2));
+  chamferFill(x, y, w, h, 12, 'rgba(13,28,41,0.94)');
+  R(x + 14, y + 1, w - 28, 1, A(hue, lineA));
+  R(x + 14, y + h - 2, w - 28, 1, A(hue, 0.44 + s2.hov * 0.34));
+  R(right ? x + w - 6 : x + 4, y + 12, 2, h - 24, A(hue, 0.64 + s2.hov * 0.30));
+  for (var i = 0; i < 4; i++) R(right ? x + w - 9 : x + 1, y + 18 + i * 16, 8, 1, A(hue, 0.34 + s2.hov * 0.24));
   chamfer(x, y, w, h, 12, A(edgeCol, edgeA), 1);
-  chamfer(x + 3, y + 3, w - 6, h - 6, 10, A(base, 0.10 + s2.hov * 0.10), 1);
+  chamfer(x + 3, y + 3, w - 6, h - 6, 10, A(hue, 0.22 + s2.hov * 0.14), 1);
 
   var ix = right ? x + w - 64 : x + 30;
   var iy = y + h / 2 - 17;
   /* 图标函数内部会自己调 A(hex, alpha)，所以这里必须传 hex，不能传 rgba */
-  var ic = mixC(base, '#0b1220', 0.45 - s2.hov * 0.35);
+  var ic = mixC(base, '#0b1220', 0.16 - s2.hov * 0.10);
   if (kind === 'ai') {
     var pts = [[ix + 4, iy + 10], [ix + 18, iy + 3], [ix + 18, iy + 24], [ix + 32, iy + 14]];
     for (var a1 = 0; a1 < pts.length; a1++) {
       for (var b1 = a1 + 1; b1 < pts.length; b1++) {
         if (a1 === 0 || b1 === 3 || (a1 === 1 && b1 === 2)) {
-          line(pts[a1][0], pts[a1][1], pts[b1][0], pts[b1][1], A(base, 0.30 + s2.hov * 0.45));
+          line(pts[a1][0], pts[a1][1], pts[b1][0], pts[b1][1], A(base, 0.55 + s2.hov * 0.40));
         }
       }
     }
@@ -537,18 +572,35 @@ function drawWide(el, kind) {
   var lx = right ? x + w - 88 : x + 86;
   var align = right ? 'right' : 'left';
   var lsz = 18;                                    /* 四键共用字号 */
-  var lcol = on ? lit : '#9db4c4';
-  cjk(el.label, lx, y + h / 2 - 22, lsz, lcol, align);
-  var caps = kind === 'ai' ? 'NEURAL LOADOUT' : kind === 'settings' ? 'SYSTEM / AUDIO' :
-    kind === 'tour' ? 'BRACKET SEASON 04' : 'INSTANT MATCH';
-  var capsCol = A(base, 0.30 + s2.hov * 0.40);
-  if (right) Pix.textR(caps, lx, y + h / 2 + 14, 1, capsCol);
-  else Pix.text(caps, lx, y + h / 2 + 14, 1, capsCol);
+  var lcol = on ? '#ffffff' : '#e6f6ff';           /* 标题：主行动档（原来的 #9db4c4 发灰） */
+  cjk(el.label, lx, y + h / 2 - 16, lsz, lcol, align);
+
+  /* 英文副标题（D 组）：按钮标题下面一行小号英文，只写标签本体。
+     亮度取 palette.css 三档里的**次行动档** --lv2-text:#b6d3e2 —— 比标题（#e6f6ff / hover #fff）
+     低一档，不抢标题。
+     2026-11-22 字号回退：上一版把它放大到 5×7 像素字的 **2 倍（14px 高）**，用户口径
+     「比之前大了，调回之前那档」→ 回到 git 历史里 SUB_TEXT 未改动前的那一档：**1 倍**
+     （5×7 字高 7px，再乘设备缩放 S 落像素）。整行高度 14px → 7px，位置仍在标题正下方
+     （标题底 506 → 本行 512..519，与 18px 标题同一条竖轴、同一侧对齐）。
+     验收只读：SUB_DEBUG[id] = 文本，'@pos' = 落点 + 字高（h），'@sz' = 像素倍率。 */
+  SUB_DEBUG[el.key] = '';
+  var sub = SUB_TEXT[kind];
+  if (sub) {
+    var SUB_SC = 1;                                  /* 1× 像素字（= 改动前那一档） */
+    var sy = Math.round(y + h / 2 + 8);
+    var scol = on ? '#d5ecf8' : NAME_COL;
+    if (right) Pix.textR(sub, lx, sy, SUB_SC, scol);
+    else Pix.text(sub, lx, sy, SUB_SC, scol);
+    var subW = Pix.textW(sub, SUB_SC);
+    SUB_DEBUG[el.key] = sub;
+    SUB_DEBUG[el.key + '@pos'] = { x: right ? lx - subW : lx, y: sy, w: subW, h: 7 * SUB_SC };
+    SUB_DEBUG[el.key + '@sz'] = { sc: SUB_SC, h: 7 * SUB_SC, prevSc: 2, prevH: 14 };
+  }
 
   var chx = right ? x + 22 : x + w - 40;
   for (var i2 = 0; i2 < 2; i2++) {
     var bx = chx + i2 * 7 * (right ? -1 : 1);
-    var a2 = 0.22 + s2.hov * 0.58;
+    var a2 = 0.55 + s2.hov * 0.45;
     line(bx, y + h / 2 - 6, bx + (right ? -6 : 6), y + h / 2, A(edgeCol, a2));
     line(bx + (right ? -6 : 6), y + h / 2, bx, y + h / 2 + 6, A(edgeCol, a2));
   }
@@ -688,7 +740,8 @@ function statBar(a, b, cen, key, role, hov) {
   }
 }
 
-/* 六条边：右竖边 = 角色模板名（竖排字，不旋转 → 像素字保持硬边），
+/* 六条边：**右竖边空着**（原来在这里竖排角色模板名 → 与方框下方的名字重复，
+   2026-11-22 按用户口径删掉；六边形里/侧边不再写任何名字），
    其余五条 = 五维条；左右成对镜像，围绕中心对称 */
 function crestEdges(Pp, role, hov) {
   BAR_DEBUG.length = 0;
@@ -702,19 +755,9 @@ function crestEdges(Pp, role, hov) {
   var rightI = 0, best = -1e9;
   edge.forEach(function (e, k) { if (e.mx > best) { best = e.mx; rightI = k; } });
 
-  /* 右竖边：模板名（竖排，落在六边形**内侧**，与五维条同一档内缩） */
-  var chars = (role && role.name ? String(role.name) : '').split('');
-  var lh = 13;
-  var ly = Math.round(cy - (chars.length * lh) / 2);
-  var nx = Math.round(edge[rightI].mx) - STAT_IN;
-  R(nx + 9, cy - 30, 1, 60, A(Pal.cyan, 0.14 + hov * 0.18));
-  if (!chars.length) {
-    cjk('＋', nx, cy - 9, 13, A(Pal.steel, 0.45), 'center');
-  } else {
-    chars.forEach(function (ch, k) {
-      cjk(ch, nx, ly + k * lh, 12, A(Pal.cyanl, 0.88 + hov * 0.12), 'center');
-    });
-  }
+  /* 右竖边：**不写名字**（改造前这里竖排 role.name + 一条 60px 竖线 + 空槽的「＋」，
+     全部删除）。槽位仍占住这一条边（used[rightI]），五维条的边映射不变。 */
+
   /* 其余五条边：固定映射（左右镜像对称），一条边一条数值条 */
   var used = {}; used[rightI] = 1;
   var byPos = {};
@@ -1274,6 +1317,17 @@ function drawCrest(el) {
   if (!ringSelf) crestEdges(Pp, role, hov);
   roleModel(c[0], c[1], role, hov);
 
+  /* 角色名：**全页只这一处**，居中在六边形下沿那一块空横格里（用户口径「只留方框
+     下方居中的名字」）。2026-11-22：框内右竖边原来还竖排了一份（crestEdges），
+     两处重复 → 侧边那份已删，这里保留。
+     为什么没把名字挪到框外（六边形底尖 434 之下）：那一段被技能 II 卡顶部的 V 形凹口
+     压住——凹口在 y=446 只有 36px 净宽、y=450 只剩 20px，2 字名字（约 24px 宽）勉强，
+     5 字名字（「特化·HP」约 60px）一定压到菱形边框。所以名字留在框内下沿，
+     技能名/插件名则各自在自己的框**下方**（见 drawSkillLabel / slots.js）。
+     空槽不写任何字（模型区自己画＋）。 */
+  if (!ringSelf && role) drawName('crest_role', c[0], Math.round(c[1] + 86), role.name, 110, hov, 12);
+  else if (!role) NAME_DEBUG['crest_role'] = { text: '', x: 0, y: 0, w: 0, h: 0, empty: true };
+
   if (hov > 0.15) P.polySheen(Pp, (st.t * 0.0009) % 1, Pal.cyanl);
   if (s2.pulse >= 0) {
     var p4 = s2.pulse / 0.42;
@@ -1284,9 +1338,9 @@ function drawCrest(el) {
 
 /* 技能卡：外框就是 layout 多边形；卡内不再画图标，只画固定文本「技能 I/II/III」，
    文本沿该多边形的主轴斜排（斜置平行四边形/菱形 → 字跟着那条走向躺下去）。
-   卡下方仍保留一行真实数据标签（技能名 / 专属插件），那不是图标、也不在卡内。 */
-var SKILL_LABEL_Y = 510;
-var SKILL_EX_Y = 528;
+   卡下方只保留一行真实数据标签（技能名），不再是"技能名 / 专属插件"两行：
+   插件行于 2026-11-22 按用户口径整行删除。 */
+var SKILL_LABEL_Y = 510;           /* 技能名那一行（唯一一行）；已删的插件行旧基线是 528 */
 var SKILL_TXT = ['技能 I', '技能 II', '技能 III'];
 var SKILL_TXT_MAX = 15;            /* 字号上限（设计像素）：再大就塞不进斜条 */
 var SKILL_TXT_MIN = 9;
@@ -1466,14 +1520,63 @@ function drawSkill(el, idx) {
   if (!ringSelf) drawSkillLabel(el, idx, sk, base, lit);
 }
 
-/* 技能标签带：两行
-     行 1（512）：序号 + 真实技能名 + 弹道等级点阵
-     行 2（525）：专属插件名（真实仓库物品）/ "＋ 专属插槽空" / "＋ 未装配" */
+/* ======================= 装配名字（方框正下方那一行小字） =======================
+   用户口径：装配区每个**已装配**的方框下面都要有名字（角色→角色名 / 技能→技能名 /
+   插件→插件名），空槽一个字都不写，长名字截断，别溢出到相邻方框。
+   亮度：palette.css 三档里的**次行动档** —— canvas 读不到 CSS 变量，这里取同值
+         --lv2-text:#b6d3e2（标题档是 --lv1-text:#ffffff，按钮标题用的是 #e6f6ff），
+         所以名字永远比标题暗一档，不抢标题。
+   字号：技能名 13 / 角色名 12 / 插件名 10，都比按钮标题（18）小。 */
+var NAME_COL = '#b6d3e2';
+var NAME_HI = '#d9eefb';
+var NAME_SIZE = 11;
+var NAME_DEBUG = {};                    /* 本帧画出来的名字：{方框 id: {text,x,y,w}}，验收只读 */
+/* 本帧**所有**"名字"的落笔点（含已删掉的六边形右竖边竖排名，改造前它也会 push）：
+   { site, text, x, y, size, vertical }。验收用它在画布层面数「均衡」出现了几次。 */
+var NAME_SITES = [];
+function fitName(s, maxW, size) {
+  s = String(s == null ? '' : s);
+  if (!s) return '';
+  if (cjkW(s, size) <= maxW) return s;
+  while (s.length > 1 && cjkW(s + '…', size) > maxW) s = s.slice(0, -1);
+  return s + '…';
+}
+/* 居中一行名字；返回实际画出去的字符串（'' = 没画） */
+function drawName(key, cx, y, text, maxW, hov, size) {
+  var sz = size || NAME_SIZE;
+  var t = fitName(text, maxW, sz);
+  if (!t) return '';
+  cjk(t, cx, y, sz, hov > 0.5 ? NAME_HI : NAME_COL, 'center');
+  var w = cjkW(t, sz);
+  NAME_DEBUG[key] = { text: t, x: Math.round(cx - w / 2), y: Math.round(y), w: Math.round(w), h: cjkH(sz), maxW: maxW };
+  NAME_SITES.push({ site: key, text: t, x: Math.round(cx - w / 2), y: Math.round(y),
+                    w: Math.round(w), size: sz, vertical: false });
+  return t;
+}
+/* 这件技能上已装的全部插件（专属 / 通用 …），名字以仓库那一件为准 */
+function skillPlugins(sk) {
+  var src = whEquipped(sk);
+  var out = [];
+  ((src && src.slots) || []).forEach(function (s) {
+    if (!s || !s.pluginUid) return;
+    var it = whItem(s.pluginUid);
+    out.push({ type: s.type || '', name: (it && it.name) || '', uid: s.pluginUid });
+  });
+  return out;
+}
+
+/* 技能标签带：只有一行
+      行 1（510）：序号 + 真实技能名 + 弹道等级点阵
+    2026-11-22 按用户口径删掉原来的行 2（528：这件技能上所有已装插件的名字），
+    技能块下方只显示技能自己的名字，一个插件名都不画。
+    空槽（没装技能）一个字都不写。 */
 function drawSkillLabel(el, idx, sk, base, lit) {
+  var key = 'skill_' + (idx + 1);
+  if (!sk) { NAME_DEBUG[key] = { text: '', x: 0, y: 0, w: 0, h: 0, empty: true }; return; }
   var cx = el.x + el.w / 2;
   var hov = el.hov > 0.5;
-  var name = sk ? sk.name : '未装';
-  var lvl = sk && sk.params ? (sk.params.bulletLevel || 0) : 0;
+  var name = sk.name || '';
+  var lvl = sk.params ? (sk.params.bulletLevel || 0) : 0;
   var numTxt = '0' + (idx + 1);
   var wNum = Pix.textW(numTxt, 1);
   var sz = 13;
@@ -1484,7 +1587,10 @@ function drawSkillLabel(el, idx, sk, base, lit) {
   var y = SKILL_LABEL_Y;
 
   Pix.text(numTxt, x, y + 4, 1, A(base, hov ? 0.95 : 0.62));
-  cjk(name, x + wNum + 7, y, sz, hov ? lit : (sk ? '#e8f3fb' : A(Pal.steel, 0.6)), 'left');
+  /* 技能名：次行动档（原来 #e8f3fb，和按钮标题一样亮 → 抢标题） */
+  cjk(name, x + wNum + 7, y, sz, hov ? NAME_HI : NAME_COL, 'left');
+  NAME_DEBUG[key] = { text: name, x: Math.round(x + wNum + 7), y: y,
+                      w: Math.round(wName), h: cjkH(sz), maxW: el.w - 40 };
   var px0 = x + wNum + 7 + wName + 8;
   for (var i = 0; i < 4; i++) {
     R(px0 + i * 8, y + 10, 4, 4, i < lvl ? A(base, 0.9) : 'rgba(255,255,255,0.10)');
@@ -1492,13 +1598,11 @@ function drawSkillLabel(el, idx, sk, base, lit) {
   }
   R(cx - el.w / 2 + 22, y - 6, el.w - 44, 1, A(base, hov ? 0.26 : 0.12));
 
-  var ex = sk ? skillExclusive(sk) : null;
-  var exTxt = ex ? ('专属 · ' + (ex.name || '')) : (sk ? '＋ 专属插槽空' : '＋ 未装配');
-  var exSize = 9;
-  var shown = exTxt;
-  while (shown.length > 2 && cjkW(shown, exSize) > el.w - 14) shown = shown.slice(0, -1);
-  if (shown !== exTxt) shown += '…';
-  cjk(shown, cx, SKILL_EX_Y, exSize, ex ? A(Pal.cyanl, 0.92) : A(Pal.steel, 0.5), 'center');
+  /* 2026-11-22 删掉技能块下方的插件行（用户口径：技能名下**不要**显示插件，
+     「专属 · 旋风斩   通用 · 暴击率」那一行整行不要）。
+     技能块下方只留技能自己的名字（上面那一行），插件信息不再落到画布；
+     装配数据本身没删（Hub.debug().assembled.skills[].plugins 仍然给验收读）。 */
+  NAME_DEBUG['skillplug_' + (idx + 1)] = { text: '', x: 0, y: 0, w: 0, h: 0, empty: true };
 }
 
 /* 配置槽：press:state —— 当前"显示"的那份保持按下（次操作：默认低对比，hover 才提亮） */
@@ -1557,10 +1661,9 @@ function drawHistory(el) {
   var x = el.x, y = el.y, w = el.w, h = el.h;
   panel(x, y, w, h, { cut: 10, fill: 'rgba(6,10,18,0.82)', border: 'rgba(120,170,210,0.28)' });
   var r = rating();
-  Pix.text('MATCH LOG', x + 12, y + 8, 1, A(Pal.cyan, 0.7));
   var un = unreadCount();
   if (un > 0) {
-    var dx = x + 12 + Pix.textW('MATCH LOG', 1) + 6;
+    var dx = x + 12;
     var on3 = 0.6 + 0.4 * Math.sin(st.t * 0.006);
     R(dx, y + 9, 4, 4, A(Pal.red, 0.75 + 0.25 * on3));
     glow(dx + 2, y + 11, 7, Pal.red, 0.18 + 0.14 * on3);
@@ -1572,7 +1675,6 @@ function drawHistory(el) {
   if (!recs.length) {
     /* 空状态：一句话说清现在没有战绩（"打一局才会有"由 快速对战 入口自己表达） */
     cjk('还没有战绩', x + 12, y + 24, 12, A(Pal.steel, 0.55), 'left');
-    Pix.textR(r.points + ' PTS', x + w - 12, y + h - 14, 1, A(Pal.cyan, 0.55));
     return;
   }
   var n = Math.min(10, recs.length);
@@ -1589,7 +1691,6 @@ function drawHistory(el) {
     else if (dr) { R(px2 + 3, y + 30, 6, 1, A(Pal.amber, 0.9)); }
     else { line(px2 + 4, y + 27, px2 + 8, y + 31, A(Pal.red, 0.8)); line(px2 + 8, y + 27, px2 + 4, y + 31, A(Pal.red, 0.8)); }
   }
-  Pix.textR(r.points + ' PTS', x + w - 12, y + h - 14, 1, A(Pal.cyan, 0.7));
 }
 
 /* 未读战绩条数：GET /me/records 的 unread{attack,defense}
@@ -1600,13 +1701,14 @@ function unreadCount() {
   return DL.num(u.attack, 0) + DL.num(u.defense, 0);
 }
 
+/* 段位徽记：五档六边形（绿/蓝/紫/橙/青），越高越华丽。
+   绘制实现集中在 ui/tier-badge.js（一个参数化函数），这里只做接入。 */
 function drawTierIcon(el) {
   var x = el.x, y = el.y, s = el.w;
-  var rank = TIER_ORDER.indexOf(tierOf());
-  iconChevrons(x, y + 3, s, Pal.amber, clamp(rank + 1, 1, 3));
-  glow(x + s / 2, y + s / 2, 14, Pal.amber, 0.16);
+  var lv = TierBadge.levelOfKey(tierOf());
+  var pulse = 0.5 + 0.5 * Math.sin(st.t * 0.0016);
+  TierBadge.draw(ctx, x + s / 2, y + s / 2, s, lv, { scale: S, pulse: pulse });
 }
-
 function drawTierName(el) {
   var x = el.x, y = el.y, w = el.w, h = el.h;
   /* 段位名：在 24px 高里居中放（10 号字 ink 高 ≈ 11px），下划线放到字形之下，
@@ -1637,10 +1739,8 @@ function drawUser(el) {
   /* 分隔线固定在第 1 行与第 2 行之间（y+18），不参与文字高度计算 */
   R(x, y + 18, w + 6, 1, A(Pal.cyan, 0.30));
   R(x, y + 18, 46, 1, A(Pal.cyanl, 0.85));
-  var idTxt = 'ID ' + (data.me ? String(data.me.publicId || '') : '');
-  Pix.text(idTxt, x, y + 22, 1, A(Pal.steel, 0.65));
   var on = 0.5 + 0.5 * Math.sin(st.t * 0.005);
-  var dx = x + Pix.textW(idTxt, 1) + 8;
+  var dx = x + 6;
   disc(dx, y + 25, 2, A(Pal.acid, 0.55 + 0.45 * on));
   glow(dx, y + 25, 8, Pal.acid, 0.10 + 0.12 * on);
 }
@@ -1664,6 +1764,7 @@ function drawElement(el) {
     case '用户头像': drawAvatar(el); break;
     case 'btn_warehouse': drawWarehouse(el); break;
     case 'btn_board': drawBoard(el); break;
+    case 'btn_wiki': drawCodex(el); break;
     case 'btn_ai': drawWide(el, 'ai'); break;
     case 'btn_settings': drawWide(el, 'settings'); break;
     case 'btn_tournament': drawWide(el, 'tour'); break;
@@ -1683,7 +1784,6 @@ function drawElement(el) {
     case 'battle_badge_1': drawBadge(el, 0); break;
     case 'battle_badge_2': drawBadge(el, 1); break;
     case 'battle_badge_3': drawBadge(el, 2); break;
-    case 'link_configs': break;               /* 由 drawBackdrop 负责画（在状态行右侧） */
   }
 }
 
@@ -1746,8 +1846,8 @@ function fire(el) {
     case 'goto-records': DL.Router.go('records'); break;
     case 'goto-tournament': DL.Router.go('tournament'); break;
     case 'goto-quick': DL.Router.go('quick'); break;
-    case 'goto-configs': DL.Router.go('configs'); break;
     case 'warehouse-open': openWarehouse(); break;
+    case 'wiki-open': if (window.Wiki && Wiki.open) Wiki.open(); break;
     case 'goto-ai-editor': DL.Router.go('ai'); break;
     /* 角色 / 技能点击 = 主界面原地展开环绕插槽层（不是弹窗），见 ui/slots.js。
        没装角色/技能时也**照常展开**：中间就是那个"＋"模板槽，点它选模板装上
@@ -1791,35 +1891,26 @@ function selectSlot(idx) {
   var sid = slotIdAt(idx);
   if (sid === data.viewed) return;
   DL.post('/api/v1/me/configs/' + encodeURIComponent(sid) + '/select', {}, { silent: true }).then(function (r) {
-    if (!r.ok) {
-      var m = r.error ? (r.error.message || r.error.code) : ('HTTP ' + r.status);
-      DL.toast('切换失败：' + m, 'err');
-      return;
-    }
+    if (!r.ok) { DL.toast('切换失败', 'err'); return; }
     data.viewed = (r.data && r.data.viewedSlot) || sid;
     DL.Session.setViewedSlot(data.viewed);
     if (data.me) data.me.viewedSlotId = data.viewed;
     DL.invalidate('me');
-    DL.toast('显示：第 ' + (idx + 1) + ' 份配置', 'ok', 1400);
     DL.bus.emit('configs:changed');
   });
 }
 
-/* 设为出战：POST /api/v1/me/configs/:slotId/activate（服务端完整性校验，失败原样透出服务端文案） */
+/* 设为出战：POST /api/v1/me/configs/:slotId/activate（服务端完整性校验，失败只给一句自解释的报错） */
 function activateSlot() {
   var vi = viewedIndex();
   var sid = slotIdAt(vi);
   if (sid === data.battle) return;
   DL.post('/api/v1/me/configs/' + encodeURIComponent(sid) + '/activate', {}, { silent: true }).then(function (r) {
-    if (!r.ok) {
-      var m = r.error ? (r.error.message || r.error.code) : ('HTTP ' + r.status);
-      DL.toast('设为出战失败：' + m, 'err', 4200);
-      return;
-    }
+    if (!r.ok) { DL.toast('配置不完整，无法设为出战', 'err', 4200); return; }
     data.battle = (r.data && r.data.activeSlotId) || sid;
     if (data.me) data.me.battleSlot = data.battle;
     DL.invalidate(['me', 'configs']);
-    DL.toast('已设为出战：第 ' + (vi + 1) + ' 份', 'ok');
+    DL.toast('已设为出战', 'ok');
     load(true);
     DL.bus.emit('config:activate', data.battle);
     DL.bus.emit('configs:changed');
@@ -1949,7 +2040,7 @@ function load(force) {
     DL.fetchMe({ force: !!force, silent: true }),
     DL.fetchConfigs({ force: !!force, silent: true }),
     /* since=0：不带 since 时服务端会用**未读游标**当起点（server/account.js records()），
-       在战绩页读过一次之后这里就会返回空数组 → MATCH LOG 会误显示"还没有战绩"。
+       在战绩页读过一次之后这里就会返回空数组 → 战绩卡会误显示"还没有战绩"。
        游标只管未读红点（unread），不该管"最近 10 局"这份展示数据。 */
     DL.get('/api/v1/me/records?limit=10&since=0', { silent: true }),
     /* 仓库：主界面要显示"真实装配"——插件名/品质/点数都在这里，配置里只有 uid。
@@ -2069,6 +2160,7 @@ function frame(now) {
   if (dt < 0) dt = 0;
   if (!st.mounted) return;
   st.t += dt;
+  NAME_SITES.length = 0;        /* 本帧名字落笔记录清空：整帧画完后就是这一帧的全部名字 */
 
   /* 业务锁（第三道）：装配/环绕层开着、或刚关掉的静默期内，主界面按钮不保持
      hover / 按下态 —— 用户实测的那张"排行被粉色高亮"的截图就出在这里：
@@ -2119,7 +2211,7 @@ function frame(now) {
   ctx.save();
   ELEMS.forEach(function (el) {
     drawElement(el);
-    if (el.kind === 'button' && el.hov > 0.02 && !el.noOutline) {
+    if (el.kind === 'button' && el.hov > 0.02) {
       var hc = el.key === 'btn_quick' ? Pal.acid : (el.x >= 640 ? Pal.magl : Pal.cyanl);
       if (el.hit === 'path') {
         P.polyStroke(absPts(el), A(hc, 0.75 * el.hov), 1);
@@ -2278,7 +2370,56 @@ function roleDebug() {
         cost: pl.pointCost || 0,
         slot: (p.slot && p.slot.type) || ''
       };
-    })
+    }),
+    /* ---- 本轮三条改动的只读快照（验收直接比对数字） ---- */
+    /* 1) 顶部标题：文本 + 落点 + 字号（字高 == 7*4 = 28，比正文 18 大） */
+    title: (function () { var t = TITLE_DEBUG; return { text: t.text, x: t.x, y: t.y, w: t.w, h: t.h, size: t.size, color: t.color }; })(),
+    /* 2) 四个宽按钮的英文副标题：文本 + 落点（空串 = 没画） + 像素倍率/字高（改前 2×/14px） */
+    subs: (function () {
+      var o = {};
+      ['btn_ai', 'btn_settings', 'btn_tournament', 'btn_quick'].forEach(function (id) {
+        o[id] = { key: id, text: SUB_DEBUG[id] || '', pos: SUB_DEBUG[id + '@pos'] || null,
+                  sz: SUB_DEBUG[id + '@sz'] || null };
+      });
+      return o;
+    })(),
+    /* 3) 装配名字：每个方框画出来的名字（text=='' 即空槽没写任何字） */
+    names: (function () {
+      var o = {};
+      for (var k in NAME_DEBUG) {
+        if (k.indexOf('@') >= 0) continue;
+        var v = NAME_DEBUG[k];
+        o[k] = { text: v.text || '', x: v.x, y: v.y, w: v.w, h: v.h, empty: !!v.empty };
+      }
+      return o;
+    })(),
+    /* 3b) 名字落笔点（**整帧**，含已删除的六边形侧边竖排名）：
+       数「角色名」在画布上到底落了几笔 —— 1 笔 = 不重复；vertical:true = 竖排（已不该出现） */
+    nameSites: NAME_SITES.slice(),
+    roleNameDraws: (function () {
+      var rl = cfg && cfg.loadout ? cfg.loadout.role : null;
+      var rn = rl ? rl.name : null;
+      if (!rn) return [];
+      return NAME_SITES.filter(function (s) { return s.text === rn; }).map(function (s) {
+        return { site: s.site, x: s.x, y: s.y, w: s.w, size: s.size, vertical: !!s.vertical };
+      });
+    })(),
+    /* 名字计数用：装配区四个方框（角色 + 3 技能）里的物品 / 插件 */
+    assembled: (function () {
+      var ld = (cfg && cfg.loadout) || {};
+      var rl = ld.role || null;
+      var sks = ld.skills || [];
+      var out = {
+        role: rl ? { name: rl.name || '' } : null,
+        skills: sks.map(function (s, i) {
+          return s ? { idx: i, name: s.name || '', plugins: skillPlugins(s).map(function (p) { return p.name; }) } : null;
+        }),
+        rolePlugins: rl ? installedPlugins(rl).map(function (p) { return (p.plugin && p.plugin.name) || ''; }) : []
+      };
+      out.itemCount = (rl ? 1 : 0) + sks.filter(Boolean).length;
+      out.pluginCount = sks.reduce(function (a, s) { return a + (s ? skillPlugins(s).length : 0); }, 0);
+      return out;
+    })()
   };
 }
 
@@ -2298,7 +2439,7 @@ window.Hub = {
   canvas: function () { return cv; },
   canvasPt: canvasPt,                /* 与内部同一套换算：clientX/Y → 1280×720 设计坐标 */
   input: function () { return { hover: st.hover, down: st.down, locked: uiLocked() }; },
-  /* 每个按钮的设计坐标中心（含虚拟元素 link_configs），测试里再乘 stage 缩放 */
+  /* 每个按钮的设计坐标中心（测试里再乘 stage 缩放） */
   elems: function () {
     return ELEMS.map(function (e) {
       return { id: e.id, key: e.key, action: e.action, kind: e.kind,

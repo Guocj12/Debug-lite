@@ -98,7 +98,22 @@
 .settle-drops .drop { width:158px; padding:10px 8px 8px; }
 .drops-empty { color:var(--dim); letter-spacing:2px; font-size:11px; padding:10px 0; }
 
-.settle-acts { display:flex; gap:12px; align-items:center; margin-top:2px; }
+/* 两个动作**同级**（2026-11-21）：同一尺寸规格 + 同一亮度档位，
+   只留色相差异（主=青，次=蓝灰）—— 原来「再打一场」又大又亮、 「← 回主界面」几乎看不见。
+   档位取 palette.css 的 --lv1-* / --lv2-*（三档亮度唯一真源）。 */
+.settle-acts { display:flex; gap:14px; align-items:center; margin-top:2px; }
+.settle-acts .btn {
+  min-width:232px; padding:13px 26px; --cut:10px;
+  font-size:14px; letter-spacing:3px; font-weight:700;
+}
+.settle-acts .btn.ghost {
+  color:#dff6ff; background:#0e2735;
+  box-shadow:inset 0 0 0 1px #4f8fae, inset 0 0 14px rgba(120,200,230,.14), 0 0 14px rgba(120,200,230,.08);
+}
+.settle-acts .btn.ghost:hover:not(:disabled) {
+  color:#ffffff; background:#143a4c;
+  box-shadow:inset 0 0 0 1px #9fdcf2, inset 0 0 20px rgba(62,242,255,.24), 0 0 20px rgba(62,242,255,.16);
+}
 
 /* ------------------------------------------------------------ 锦标赛 */
 /* 竖直居中但允许滚动：auto 外边距居中，内容超高时自动退化为普通滚动列（顶部不会被裁） */
@@ -107,42 +122,10 @@
 }
 .page-body.tour-body > :first-child { margin-top:auto; }
 .page-body.tour-body > :last-child { margin-bottom:auto; }
-.tour-panel {
-  --cut:14px; --line:#2f6f92; width:720px; flex:0 0 auto;
-  padding:14px 20px 14px; display:flex; flex-direction:column; gap:10px;
-}
-.tp-line { display:flex; align-items:baseline; gap:8px; }
-.tp-line .spacer { flex:1 1 auto; }
+/* 结果面板沿用的小件（段位/积分/对手不足/加载中/错误） */
 .tp-tier { font-size:15px; letter-spacing:4px; color:#eafeff; }
 .tp-pts { font-size:15px; color:var(--acid); letter-spacing:1px; }
-
-.tp-prog { display:flex; flex-direction:column; gap:7px; }
-.tp-bar { display:flex; gap:4px; }
-.tp-bar i {
-  flex:1 1 0; height:10px; display:block; background:#0c1622;
-  box-shadow:inset 0 0 0 1px rgba(120,170,210,.20);
-}
-.tp-bar i.on { background:var(--cyan); box-shadow:0 0 10px rgba(62,242,255,.35), inset 0 0 0 1px var(--cyanl); }
-/* 进行中：一条扫光，不假造进度 */
-.tp-bar i.run {
-  background:linear-gradient(to right, #0c1622, var(--cyan), #0c1622);
-  animation:tpSweep 1.0s linear infinite; background-size:200% 100%;
-}
-@keyframes tpSweep { from { background-position:120% 0; } to { background-position:-20% 0; } }
-.tp-progline { display:flex; align-items:baseline; gap:8px; }
-.tp-progline b { color:#eafeff; font-size:13px; letter-spacing:1px; }
-.tp-progline .cap.warn { color:var(--amber); }
-.tp-tally { display:flex; gap:16px; font-size:12px; letter-spacing:1px; }
-.tp-tally .w b { color:#8dffbe; }
-.tp-tally .d b { color:#ffd070; }
-.tp-tally .l b { color:#ff8ea2; }
-.tp-tally b { font-weight:400; }
-.tp-tally.idle { color:var(--dim); font-size:11px; letter-spacing:2px; }
-/* 口径说明：排位不改积分（D-133）—— 不写这一行，明细里的 0 会被当成 bug */
 .tp-note { letter-spacing:1px; opacity:.85; }
-
-.tp-acts { display:flex; justify-content:center; padding-top:2px; }
-.tp-acts .btn { min-width:200px; }
 .tp-running { display:flex; align-items:baseline; gap:12px; color:var(--dim); letter-spacing:2px; }
 .tp-running b { color:var(--cyan); font-weight:400; font-size:12px; }
 .tp-err {
@@ -207,64 +190,47 @@
 .page-body.tour-body.tour-done { justify-content:center; overflow:hidden; }
 
 /* =====================================================================
-   逐场播放层（锦标赛 10 场一场接一场）
+   入口页 = 段位排行榜（2026-11-21 用户第 9 条）
    ---------------------------------------------------------------------
-   挂在 body 上、z-index 76：压住 .be(70) 的战斗承载 iframe，但整层
-   pointer-events:none —— 只有场次条能点，战斗屏照常可交互
-   （暂停 / 退出 / 倍速 / 拖动进度条都不受影响）。
-   单场结果**不再用居中卡片**（用户第 7 条：不要阻断式弹窗，自动连播），
-   改成场次条上闪 1.2s 的小结果条 + 一条走完就自动进下一场。
+   段位名 + 表头（排名 / 玩家 / 胜率 / 胜-负-平）+ 当前段位下全部玩家
+   + 底部「开始对战」（原「开始本轮」的位置）。列表自身滚动，面板占满可用高度，
+   所以选手再多也不会把「开始对战」挤出屏幕。
+   人少的段位：`margin-top:auto` 让面板贴底、按钮贴在最下（与原布局观感一致）。
    ===================================================================== */
-.tp-play { position:fixed; inset:0; z-index:76; pointer-events:none; }
-
-.tpp-bar {
-  position:absolute; top:10px; left:50%; transform:translateX(-50%);
-  display:flex; align-items:center; gap:10px; padding:7px 12px;
-  pointer-events:auto; white-space:nowrap; letter-spacing:1px;
-  background:linear-gradient(180deg, rgba(8,13,21,.95), rgba(5,8,14,.95));
-  box-shadow:inset 0 0 0 1px #2f6f92, 0 6px 22px rgba(0,0,0,.55);
-  --cut:9px;
-  clip-path:polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut),
-    100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%,
-    var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut));
+.page-body.tour-body { align-items:center; gap:10px; padding-bottom:22px; }
+.tour-rank {
+  --cut:14px; --line:#2f6f92; width:720px; flex:0 1 auto; min-height:0;
+  margin-top:auto;
+  padding:12px 18px 10px; display:flex; flex-direction:column; gap:8px;
 }
-.tpp-bar .spacer { flex:1 1 auto; min-width:12px; }
-.tpp-idx { color:#dff6ff; letter-spacing:3px; font-size:12px; }
-.tpp-idx b { color:var(--cyan); font-size:15px; font-weight:700; letter-spacing:0; }
-.tpp-dots { display:flex; gap:3px; align-items:center; }
-.tpp-dots i {
-  display:block; width:13px; height:6px; background:#0c1622;
-  box-shadow:inset 0 0 0 1px rgba(120,170,210,.25);
+.tkr-title { color:var(--dim); font-size:11px; letter-spacing:3px; }
+.tkr-title b { color:#eafeff; font-size:15px; letter-spacing:4px; font-weight:700; }
+.tkr-head, .tkr-row {
+  display:grid; grid-template-columns:64px 1fr 84px 96px;
+  align-items:center; gap:10px; padding:4px 6px;
 }
-.tpp-dots i.done { background:var(--cyan); box-shadow:inset 0 0 0 1px var(--cyanl); }
-.tpp-dots i.cur { background:#fff; box-shadow:0 0 8px rgba(62,242,255,.75); }
-.tpp-vs { color:var(--steel); font-size:11px; }
-.tpp-vs b { color:#eafeff; font-weight:400; }
-.tpp-bar .btn { padding:4px 10px; font-size:11px; letter-spacing:1px; }
-
-/* 单场结果条（非阻断）：场次条里闪一下 —— 小色块图标 + 胜/负/平 + 累计，
-   底边那条 1.2s 走的细线就是"自动进下一场"的倒计时（JS 的 AUTO_NEXT_MS 同值） */
-.tpp-res {
-  position:relative; display:inline-flex; align-items:center; gap:6px;
-  padding:2px 9px 3px; font-size:12px; letter-spacing:3px; line-height:1.2;
-  box-shadow:inset 0 0 0 1px currentColor; background:rgba(4,7,12,.55);
+.tkr-head {
+  color:var(--dim); font-size:10px; letter-spacing:2px;
+  border-bottom:1px solid rgba(29,54,72,.7); padding-bottom:5px;
 }
-.tpp-res::before { content:""; display:block; width:6px; height:6px; background:currentColor; }
-.tpp-res.win  { color:#8dffbe; }
-.tpp-res.loss { color:#ff8ea2; }
-.tpp-res.draw { color:#ffd070; }
-.tpp-res::after {
-  content:""; position:absolute; left:0; bottom:0; width:100%; height:2px;
-  background:currentColor; transform-origin:left center;
-  animation:tppNextBar 1.2s linear forwards;
+.tkr-head .num, .tkr-wr, .tkr-wl { text-align:right; }
+.tkr-list { display:flex; flex-direction:column; flex:1 1 auto; min-height:0; overflow-y:auto; }
+.tkr-row { border-bottom:1px solid rgba(29,54,72,.35); }
+.tkr-row:last-child { border-bottom:0; }
+.tkr-row.me { background:rgba(62,242,255,.07); box-shadow:inset 0 0 0 1px rgba(62,242,255,.22); }
+.tkr-rk { color:var(--dim); font-size:11px; letter-spacing:1px; font-variant-numeric:tabular-nums; }
+.tkr-row:nth-child(-n+3) .tkr-rk { color:var(--cyan); }
+.tkr-nm {
+  color:#dff6ff; font-size:12px; letter-spacing:1px;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
 }
-@keyframes tppNextBar { from { transform:scaleX(1); } to { transform:scaleX(0); } }
-.tpp-cd { color:var(--dim); letter-spacing:1px; font-size:11px; font-variant-numeric:tabular-nums; }
-.tpp-tally2 { color:var(--dim); font-size:11px; letter-spacing:1px; }
-.tpp-tally2 b { color:var(--txt); font-weight:400; font-variant-numeric:tabular-nums; }
-.tpp-tally2 b.w { color:#8dffbe; }
-.tpp-tally2 b.d { color:#ffd070; }
-.tpp-tally2 b.l { color:#ff8ea2; }
+.tkr-wr { color:var(--acid); font-size:12px; font-variant-numeric:tabular-nums; }
+.tkr-wl { color:#9fc4d6; font-size:12px; letter-spacing:1px; font-variant-numeric:tabular-nums; }
+.tkr-wr.none, .tkr-wl.none { color:var(--dim); }
+.tkr-empty { color:var(--dim); font-size:11px; letter-spacing:2px; padding:10px 6px; }
+.tkr-list::-webkit-scrollbar { width:6px; }
+.tkr-list::-webkit-scrollbar-thumb { background:#123246; }
+.tkr-list::-webkit-scrollbar-track { background:#060b12; }
 
 /* =====================================================================
    遮罩必须"整块吃掉"这次指针事件（用户第 4 条）

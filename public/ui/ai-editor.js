@@ -68,7 +68,7 @@ function renderShell() {
   p.innerHTML =
     '<div class="ai-top">' +
       /* 需求 3：AI 屏也能回主界面。位置/样式与仓库/战绩/配置页的「← 主界面」同一套 */
-      '<button class="btn ghost sm ai-back" data-act="back" title="回到主界面">← 主界面</button>' +
+      '<button class="btn ghost sm ai-back" data-act="back">← 主界面</button>' +
       '<span class="ai-title">AI 编辑器</span>' +
       '<input class="ai-name" data-hook="name" maxlength="24" spellcheck="false" placeholder="AI 名称">' +
       '<span class="ai-badge wait" data-hook="badge">…</span>' +
@@ -84,7 +84,7 @@ function renderShell() {
       '<div class="ai-side">' +
         '<div class="ai-side-h">我的 AI</div>' +
         '<div class="ai-list" data-hook="list"><div class="ai-tip">读取中…</div></div>' +
-        '<div class="ai-side-h">问题 / 提示</div>' +
+        '<div class="ai-side-h">问题</div>' +
         '<div class="ai-problems" data-hook="problems"></div>' +
       '</div>' +
     '</div>';
@@ -169,7 +169,6 @@ function renderPalette() {
       if (it.preset) item.setAttribute('data-preset', JSON.stringify(it.preset));
       item.setAttribute('data-label', label);
       item.appendChild(el('span', 'pal-t', label));
-      if (it.t === 'if' || it.t === 'ifloop') item.appendChild(el('span', 'pal-sub', '带条件槽'));
       box.appendChild(item);
     });
     pal.appendChild(box);
@@ -188,7 +187,6 @@ function dropBtn(node, spec) {
   var b = el('button', 'pdrop');
   b.setAttribute('type', 'button');
   b.setAttribute('data-p', spec.k);
-  b.setAttribute('title', (spec.label || '参数') + '：点开选择');
   b.textContent = M.paramText(node.t, spec.k, node.p[spec.k]);
   return b;
 }
@@ -235,10 +233,7 @@ function blockEl(node) {
 
   var wrap = el('div', 'blk blk-' + node.t + (locked ? ' blk-locked' : ''));
   wrap.setAttribute('data-uid', node.id);
-  if (locked) {
-    wrap.setAttribute('data-locked', '1');
-    wrap.setAttribute('title', '最外层的「无限循环」是 AI 的入口：不能删除 / 拖动 / 改类型，只能往它里面的槽放节点');
-  }
+  if (locked) wrap.setAttribute('data-locked', '1');
 
   /* 头部（拖动手柄）—— 锁定的根没有手柄，样式也是"不可拖" */
   var head = el('div', 'blk-h');
@@ -246,7 +241,7 @@ function blockEl(node) {
   var title = el('span', 'blk-t');
   if (node.t === 'if') title.textContent = '如果';
   else if (node.t === 'ifloop') title.textContent = '如果';
-  else if (node.t === 'loop') title.textContent = locked ? '循环（无限循环）' : '循环';
+  else if (node.t === 'loop') title.textContent = '循环';
   else title.textContent = M.titleOf(node);
   head.appendChild(title);
 
@@ -257,9 +252,7 @@ function blockEl(node) {
   if (node.t === 'loop') {
     if (locked) {
       /* 模式写成静态文字：既不能被切到「次数」，也不给任何可点的参数入口 */
-      var lockChip = el('span', 'blk-lock', '🔒 固定入口');
-      lockChip.title = '最外层循环固定为「无限循环」：不可删除 / 拖动 / 改类型';
-      head.appendChild(lockChip);
+      head.appendChild(el('span', 'blk-lock', '🔒'));
     } else {
       /* 循环：模式下拉 + （次数模式下）内联数字框；标题只说「循环」，避免和模式下拉重复 */
       var modeSpec = specOf(node, 'mode');
@@ -277,7 +270,6 @@ function blockEl(node) {
   if (!locked) {
     var x = el('button', 'blk-x', '✕');
     x.setAttribute('data-del', node.id);
-    x.title = '删除这个积木';
     head.appendChild(x);
   }
   wrap.appendChild(head);
@@ -309,8 +301,7 @@ function bodySlot(node, key, isSkillSlot) {
   var list = (node.slots && node.slots[key]) || [];
   list.forEach(function (c) { s.appendChild(blockEl(c)); });
   if (!list.length) {
-    var hint = el('div', 'slot-empty', isSkillSlot ? '（空 → 等待）' : '拖积木到这里');
-    s.appendChild(hint);
+    s.appendChild(el('div', 'slot-empty', ''));
   }
   return s;
 }
@@ -319,7 +310,7 @@ function condSlot(node) {
   var s = el('span', 'cond-slot');
   s.setAttribute('data-condslot', node.id);
   var items = (node.cond && node.cond.items) || [];
-  if (!items.length) s.appendChild(el('span', 'cond-empty', '拖条件'));
+  if (!items.length) s.appendChild(el('span', 'cond-empty', ''));
   items.forEach(function (it, i) {
     /* 「条件 + 紧跟它的 且/或」= 一个折行单元：条件链折行时，运算符跟着**前一个条件**
        留在行尾，不会孤零零掉到下一行行首（运算符的视觉归属永远清楚）。 */
@@ -336,7 +327,6 @@ function opDrop(index, op) {
   var b = el('button', 'opdrop', op === 'or' ? '或' : '且');
   b.setAttribute('type', 'button');
   b.setAttribute('data-op', String(index));
-  b.title = '点开选择「且」还是「或」';
   return b;
 }
 
@@ -365,25 +355,22 @@ function reporterEl(node) {
 
 /* 「原始条件」只读芯片 */
 function rawCondEl(node) {
-  var full = M.rawText ? M.rawText(node) : '（结构）';
+  var full = M.rawText ? M.rawText(node) : '';
   var r = el('span', 'rp rp-raw');
   r.setAttribute('data-uid', node.id);
   r.setAttribute('data-grip', '1');
   r.setAttribute('data-raw', '1');
-  r.title = '这条条件是程序里原样保留的结构（编辑器暂时认不出它的写法）：\n' + full
-    + '\n\n只读，不可编辑；编译/保存时原样写回，语义不变。';
   r.appendChild(el('span', 'rp-t', '⧉ 原始条件'));
   r.appendChild(el('span', 'rp-raw-t', full));
   var x = el('button', 'blk-x', '✕');
   x.setAttribute('data-del', node.id);
-  x.title = '删除这条条件（整棵子树一起删掉，不会改写程序）';
   r.appendChild(x);
   return r;
 }
 
 /* 「原始语句」只读块 */
 function rawStmtEl(node) {
-  var full = M.rawText ? M.rawText(node) : '（结构）';
+  var full = M.rawText ? M.rawText(node) : '';
   var wrap = el('div', 'blk blk-raw');
   wrap.setAttribute('data-uid', node.id);
   wrap.setAttribute('data-raw', '1');
@@ -394,11 +381,8 @@ function rawStmtEl(node) {
   head.appendChild(t);
   var x = el('button', 'blk-x', '✕');
   x.setAttribute('data-del', node.id);
-  x.title = '删除这段语句（整棵子树一起删掉，不会改写程序）';
   head.appendChild(x);
   wrap.appendChild(head);
-  wrap.title = '这段语句是程序里原样保留的结构（编辑器暂时认不出它的写法）：\n' + full
-    + '\n\n只读，不可编辑；编译/保存时原样写回，语义不变。';
   return wrap;
 }
 
@@ -412,7 +396,7 @@ function renderProgram() {
   slot.setAttribute('data-slot', 'root');
   slot.setAttribute('data-owner', '');
   S.root.forEach(function (n) { slot.appendChild(blockEl(n)); });
-  if (!S.root.length) slot.appendChild(el('div', 'slot-empty', '把积木拖到这里'));
+  if (!S.root.length) slot.appendChild(el('div', 'slot-empty', ''));
   holder.appendChild(slot);
   cv.appendChild(holder);
   cv.scrollTop = keep;
@@ -478,7 +462,7 @@ function dropSource(anchor) {
     if (!onode || !onode.cond || !onode.cond.items[i]) return null;
     return {
       node: onode, kind: 'op', key: i, cur: onode.cond.items[i].op,
-      items: [{ v: 'and', s: '且（同时满足）' }, { v: 'or', s: '或（满足一个）' }]
+      items: [{ v: 'and', s: '且' }, { v: 'or', s: '或' }]
     };
   }
   var box = anchor.closest('[data-uid]');
@@ -567,7 +551,7 @@ function findNode(list, uid) {
 
 function removeByUid(uid) {
   if (!uid) return;
-  if (uid === S.lockedUid) { feedbackLocked(null, '最外层的「无限循环」不能删除：它是 AI 的入口，只能往它里面的槽放节点'); return; }
+  if (uid === S.lockedUid) { feedbackLocked(null, '这一块不能删除'); return; }
   M.removeNode(S.root, uid);
   renderProgram();
   scheduleValidate();
@@ -576,7 +560,7 @@ function removeByUid(uid) {
 /* 需求 2 的**明确反馈**：锁定的根被拖动/删除时 toast + 抖动，绝不静默失败 */
 var lockTimer = 0;
 function feedbackLocked(nodeEl, msg) {
-  DL.toast(msg || '最外层的「无限循环」不能拖动/删除/改类型：只能往它里面的槽放节点', 'warn', 3600);
+  DL.toast(msg || '这一块不能改动', 'warn', 2400);
   if (!nodeEl) return;
   nodeEl.classList.remove('blk-nope');
   void nodeEl.offsetWidth;             /* 重启动画 */
@@ -682,7 +666,7 @@ function onUp(e) {
       renderProgram();
       scheduleValidate();
     } else {
-      DL.toast('要把积木放进最外层的「无限循环」里面（它不可删除 / 拖动 / 改类型）', 'warn', 3400);
+      DL.toast('要放进循环里面', 'warn', 2400);
     }
     return;
   }
@@ -690,7 +674,7 @@ function onUp(e) {
   if (hit.type === 'cond') {
     var owner = findNode(S.root, hit.owner);
     if (!owner || !owner.cond) return;
-    if (!d.cond) { DL.toast('语句积木不能放进条件槽', 'warn'); return; }
+    if (!d.cond) { DL.toast('这里要放条件', 'warn'); return; }
     var cnode = d.kind === 'tpl' ? M.newNode(d.tpl, d.preset) : M.removeNode(S.root, d.uid);
     if (!cnode) return;
     owner.cond.items.push({ op: 'and', node: cnode });
@@ -700,9 +684,9 @@ function onUp(e) {
   }
 
   /* 语句槽：需求 2 —— 最外层的循环是**唯一入口**，根层不再接受任何节点 */
-  if (d.cond) { DL.toast('条件要插在『如果』的椭圆槽里', 'warn'); return; }
+  if (d.cond) { DL.toast('条件要放进「如果」里', 'warn'); return; }
   if (hit.key === 'root') {
-    DL.toast('只能把节点放进最外层的「无限循环」里面（它不可删除 / 拖动 / 改类型）', 'warn', 3600);
+    DL.toast('要放进循环里面', 'warn', 2400);
     renderProgram();
     scheduleValidate();
     return;
@@ -822,9 +806,9 @@ function runRemote() {
       var details = Array.isArray(e.details) ? e.details : [];
       S.server = {
         ok: false,
-        message: e.message || e.code || ('HTTP ' + r.status),
+        message: '校验没通过',
         errors: details.length ? M.mapServerErrors(built.map, details)
-          : [{ uid: null, message: e.message || '服务端校验未通过' }]
+          : [{ uid: null, message: '校验没通过' }]
       };
     }
     applyErrors();
@@ -851,15 +835,14 @@ function updateBadge() {
   var btn = S.els.savebtn;
   var why = saveBlockedReason();
   btn.disabled = !!why || S.busy;
-  btn.title = why || '保存为正式 AI';
 }
 
 function saveBlockedReason() {
   if (!S.name || !String(S.name).trim()) return '先给 AI 起个名字';
-  if (S.local.length) return '还有 ' + S.local.length + ' 个本地问题没修（见右侧「问题」列表）';
-  if (S.busy) return '正在校验，请稍候';
-  if (S.server && !S.server.ok) return '服务端校验未通过：[' + S.server.message + ']';
-  if (!S.server || !S.server.ok) return '还没有拿到服务端校验结果';
+  if (S.local.length) return '还有 ' + S.local.length + ' 个问题';
+  if (S.busy) return '正在校验';
+  if (S.server && !S.server.ok) return '校验没通过';
+  if (!S.server || !S.server.ok) return '还没校验';
   return '';
 }
 
@@ -870,24 +853,24 @@ function renderProblems() {
   var any = false;
   S.local.forEach(function (e) {
     any = true;
-    box.appendChild(problemRow(e.uid, e.message, '本地'));
+    box.appendChild(problemRow(e.uid, e.message, ''));
   });
   if (S.server && !S.server.ok) {
     (S.server.errors || []).forEach(function (e) {
       any = true;
-      box.appendChild(problemRow(e.uid, e.message, e.path ? ('服务端 ' + e.path) : '服务端'));
+      box.appendChild(problemRow(e.uid, e.message, ''));
     });
     if (!(S.server.errors || []).length) {
       any = true;
-      box.appendChild(problemRow(null, S.server.message || '服务端校验未通过', '服务端'));
+      box.appendChild(problemRow(null, S.server.message || '校验没通过', ''));
     }
   }
   if (!any) {
-    var ok = el('div', 'ai-ok', S.server && S.server.ok ? '✓ 服务端校验通过，可以保存' : '✓ 本地检查通过');
+    var ok = el('div', 'ai-ok', '✓ 没有发现问题');
     box.appendChild(ok);
     if (S.server && S.server.ok && (S.server.warnings || []).length) {
       S.server.warnings.forEach(function (w) {
-        box.appendChild(el('div', 'ai-warn', '提醒：' + (w.message || w.code)));
+        box.appendChild(el('div', 'ai-warn', w.message || '有需要注意的地方'));
       });
     }
   }
@@ -898,9 +881,8 @@ function problemRow(uid, msg, tag) {
   var row = el('div', 'ai-prob');
   if (uid) {
     row.setAttribute('data-problemuid', uid);
-    row.title = '点击定位到这个积木';
   }
-  row.appendChild(el('span', 'ai-prob-tag', tag));
+  if (tag) row.appendChild(el('span', 'ai-prob-tag', tag));
   row.appendChild(el('span', 'ai-prob-txt', msg));
   return row;
 }
@@ -935,7 +917,7 @@ function loadAi(aiId) {
   renderProgram();
   renderList();
   if (t.warnings && t.warnings.length) DL.toast(t.warnings[0], 'warn', 4200);
-  else DL.toast('已打开「' + S.name + '」' + (item.status === 'draft' ? '（草稿）' : ''), 'ok');
+  else DL.toast('已打开「' + S.name + '」', 'ok');
   scheduleValidate(true);
 }
 
@@ -1009,14 +991,12 @@ function renderList() {
       /* 右上角角标：被哪几份配置引用（I / II / III） */
       var mk = el('span', 'cfgmark', cfgTextOf(uses));
       mk.setAttribute('data-cfgmark', '1');
-      mk.setAttribute('title', '被配置 ' + uses.map(romanOf).join('、') + ' 引用'
-        + (dep ? '（配置 ' + romanOf(dep) + ' 正在出战）' : ''));
       b.appendChild(mk);
     }
 
     var main = el('div', 'ai-item-main');
     main.appendChild(el('span', 'ai-item-n', it.name || it.aiId));
-    if (dep) main.appendChild(el('span', 'ai-item-why', '出战于配置 ' + romanOf(dep) + '，不可删除'));
+    if (dep) main.appendChild(el('span', 'ai-item-why', '出战于配置 ' + romanOf(dep)));
     b.appendChild(main);
 
     b.appendChild(el('span', 'ai-item-s ' + (it.status === 'draft' ? 'draft' : 'ready'),
@@ -1028,9 +1008,6 @@ function renderList() {
     if (dep) {
       x.disabled = true;
       x.classList.add('off');
-      x.title = '该 AI 正用于配置 ' + romanOf(dep) + '，无法删除';
-    } else {
-      x.title = '删除这个 AI';
     }
     b.appendChild(x);
 
@@ -1079,14 +1056,14 @@ function askDeleteAi(aiId) {
   var name = (item && item.name) || aiId;
   var dep = deployedIn(aiId);
   if (dep) {
-    DL.toast('该 AI 正用于配置 ' + romanOf(dep) + '，无法删除', 'warn', 3600);
+    DL.toast('这个 AI 正在出战，删不掉', 'warn', 2400);
     return;
   }
   var m = DL.openModal({
     id: 'ai-del', title: '删除 AI', sub: name, width: 420,
     build: function (body) {
       body.innerHTML =
-        '<div class="ai-del-q">确定删除「' + DL.esc(name) + '」？<br>删除后不能恢复，用到它的配置需要重新指定 AI。</div>' +
+        '<div class="ai-del-q">确定删除「' + DL.esc(name) + '」？</div>' +
         '<div class="ai-del-acts">' +
           '<button class="btn ghost" data-no>取消</button>' +
           '<button class="btn danger" data-yes>删除</button>' +
@@ -1110,11 +1087,7 @@ function doDeleteAi(aiId, name) {
       return;
     }
     var e = r.error || {};
-    var d0 = (e.details && e.details[0]) ? e.details[0].message : '';
-    var why = e.code === 'ai_in_use'
-      ? ('该 AI 正在出战，无法删除' + (d0 ? '（' + d0 + '）' : ''))
-      : ('删除失败 [' + (e.code || r.status) + '] ' + (e.message || ''));
-    DL.toast(why, 'err', 5200);
+    DL.toast(e.code === 'ai_in_use' ? '这个 AI 正在出战，删不掉' : '删除失败', 'err', 3200);
   });
 }
 
@@ -1124,7 +1097,7 @@ function save(status) {
   if (!name) { DL.toast('先给 AI 起个名字', 'warn'); return; }
   if (status === 'ready') {
     var why = saveBlockedReason();
-    if (why) { DL.toast('不能保存：' + why, 'err', 4200); return; }
+    if (why) { DL.toast('保存不了：' + why, 'err', 3200); return; }
   }
   S.name = name;
   var built = M.buildProgram(S.root);
@@ -1141,14 +1114,12 @@ function save(status) {
     S.busy = false;
     if (r.ok) {
       S.aiId = (r.data && r.data.aiId) || S.aiId;
-      DL.toast(status === 'draft' ? '已存为草稿' : '已保存（正式 AI）', 'ok');
+      DL.toast(status === 'draft' ? '已存为草稿' : '已保存', 'ok');
       refresh();
       updateBadge();
       return;
     }
-    var e = r.error || {};
-    var det = (e.details && e.details[0]) ? ('：' + e.details[0].message) : '';
-    DL.toast('保存失败 [' + (e.code || r.status) + '] ' + (e.message || '') + det, 'err', 5200);
+    DL.toast('保存失败', 'err', 3200);
     updateBadge();
   });
 }
@@ -1159,7 +1130,7 @@ function mount(host) {
   S.host = host;
   S.active = true;
   if (!M) {
-    host.innerHTML = '<div class="ai-page"><div class="ai-fatal">积木模型没加载（public/ui/ai-model.js）</div></div>';
+    host.innerHTML = '<div class="ai-page"><div class="ai-fatal">编辑器没加载出来</div></div>';
     return;
   }
   /* 顺序要紧：先建骨架（S.els 才有值），再灌默认程序 → 否则渲染会读到 null */

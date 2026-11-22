@@ -14,7 +14,7 @@
 
    接口契约（2026-11-15 用真实请求逐条核对）：
      GET  /api/v1/replay/:id               → {id, seed, tier?, winner, phase, ticks, frames[]}
-                                             ⚠ 参与者鉴权（D-135）：必须带 Bearer，否则 401 unauthorized
+                                             ⚠ 参与者鉴权：必须带 Bearer，否则 401 unauthorized
      POST /api/v1/quick/run {seed?}        → 见 quick.js 文件头（字段清单在那边）
    ===================================================================== */
 'use strict';
@@ -92,19 +92,25 @@ function open(opt) {
 
   wrapEl = DL.h('div', 'be');
   wrapEl.innerHTML =
-    '<div class="be-load"><span class="loading"><i></i>载入战斗屏 …</span>' +
+    '<div class="be-load"><span class="loading"><i></i>载入中 …</span>' +
       '<span class="cap">battle.html?replay=' + DL.esc(opt.replayId || '-') + '</span></div>' +
-    '<iframe class="be-frame" title="战斗屏" scrolling="no" src="battle.html?' + qs.join('&') + '"></iframe>';
+    '<iframe class="be-frame" scrolling="no" src="battle.html?' + qs.join('&') + '"></iframe>';
   frameEl = wrapEl.querySelector('.be-frame');
   endCb = opt.onEnd || null;
   errCb = opt.onError || null;
   exitCb = opt.onExit || null;
   document.body.appendChild(wrapEl);
 
-  /* 载入遮罩：iframe 首帧出来就撤（battle.html 自己也有 BATTLE 开场 banner，不叠两层字） */
+  /* 载入遮罩：iframe 首帧出来就撤（battle.html 自己也有 BATTLE 开场 banner，不叠两层字）。
+     排位回放（锦标赛逐场播放）再顺手做两处用户口径（2026-11-21 第 10 条）：
+       ① 底部进度条（dock 里的 #tl 拖动条）不出现；
+       ② 退出键改叫「跳过」（功能不变：battle:exit → 父页面收承载 → 看本轮结果）。
+     只在调用方显式要"极简承载"时做（`minimal:true`，锦标赛逐场播放传的），
+     单场回放（战绩页/结果行点进来的查看器）保持原样 —— 那种场景反而要能拖进度。 */
   frameEl.addEventListener('load', function () {
     var l = wrapEl && wrapEl.querySelector('.be-load');
     if (l && l.parentNode) l.parentNode.removeChild(l);
+    if (opt.minimal === true) skinRankedReplay(frameEl);
   });
   window.addEventListener('message', onMsg);
   document.addEventListener('keydown', onKey);
@@ -120,6 +126,48 @@ function close() {
 }
 
 function isOpen() { return !!wrapEl; }
+
+/* 排位回放的两处口径（2026-11-21 用户第 10 条）：底部进度条**不存在** + 退出键叫「跳过」。
+   同源 iframe → 直接改它的 DOM，battle.html 本身一个字都不动（那个文件是全站共用的，
+   快速对战/自选对战还要进度条与「✕ 退出战斗」）。
+   幂等：同一支回放重复 open 只会做一次。 */
+function skinRankedReplay(frame) {
+  var doc = null, win = null;
+  try { doc = frame && frame.contentDocument; win = frame && frame.contentWindow; } catch (e) { doc = null; }
+  if (!doc || !doc.head) return;
+
+  /* ① 底部进度条（dock 里的 #tl 拖动条）：整块从 DOM 摘掉。
+     battle.html 里 applyRun()/update() 每场/每帧都会 el('tl') 再写 max/value，
+     节点没了那些写入就会抛错 —— 所以在 iframe 的全局 el() 上做一次按 id 的兜底：
+     它继续返回**同一个已脱离文档**的 input（写入全部照旧生效，只是永远不渲染）。
+     摘不掉（拿不到全局 el）就退化成 display:none，别让回放因此崩掉。 */
+  var bar = doc.getElementById('tl');
+  if (bar) {
+    var swapped = false;
+    try {
+      if (win && typeof win.el === 'function') {
+        var origEl = win.el;
+        win.el = function (id) { return id === 'tl' ? bar : origEl(id); };
+        swapped = true;
+      }
+    } catch (e) { swapped = false; }
+    if (swapped) {
+      if (bar.parentNode) bar.parentNode.removeChild(bar);
+    } else if (!doc.getElementById('be-ranked-skin')) {
+      var st = doc.createElement('style');
+      st.id = 'be-ranked-skin';
+      st.textContent = '#tl{display:none!important}';
+      doc.head.appendChild(st);
+    }
+  }
+
+  /* ② 退出键改名「跳过」（功能不变：battle:exit → 父页面收承载 → 看本轮结果） */
+  var exit = doc.getElementById('btnExit');
+  if (exit) {
+    exit.textContent = '跳过';
+    exit.title = '跳过（Esc）';
+  }
+}
 
 /* --------------------------------------------------------------- 对局数据 */
 /* 结算屏要的是"这一场的业务摘要"，帧数据（几十~上百帧的 diff）不落 sessionStorage。

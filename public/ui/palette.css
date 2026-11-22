@@ -30,6 +30,24 @@
      战斗屏 battle.html 自成一套 HP/MP/SP 条，不读这些变量（见本轮说明）。 */
   --stat-hp:#ff5fb4; --stat-atk:#ff3b54; --stat-def:#c6d2dc;
   --stat-sp:#a6ff2e; --stat-mp:#3f8cff;
+
+  /* ================= 三档亮度（2026-11-21 视觉层级修复，唯一真源） =================
+     症状：该亮的暗、该暗的亮 —— 主按钮融进背景，装饰线反而最扎眼。
+     根因：亮度没有层级，各页面自己拍 alpha。这里一次定档，其余文件只引用变量。
+     ─────────────────────────────────────────────────────────────────
+     档位     用在哪                                     结构色(描边/竖条)  底色                文字
+     主行动   快速对战 / 开始本轮 / 再打一场 / 保存       --lv1-edge          --lv1-fill          --lv1-text
+     次行动   ← 主界面 / 关闭 / 跳过 / 取消 / 重试         --lv2-edge          --lv2-fill          --lv2-text
+     装饰     分隔线 / 参考线 / 网格 / 角标 / 槽位竖线     --lv3-edge/--lv3-accent  —              --dim
+     ─────────────────────────────────────────────────────────────────
+     规则：同档位的视觉重量必须一致（描边 alpha、底色、文字亮度都取这里的值）；
+           主 > 次 > 装饰 的对比度必须严格递减（验收用像素采样比对）。 */
+  --lv1-edge:#3ef2ff;  --lv1-fill:#123d4c;  --lv1-text:#ffffff;
+  --lv1-glow:rgba(62,242,255,.22);
+  --lv2-edge:#4f8fae;  --lv2-fill:rgba(14,32,46,.78); --lv2-text:#b6d3e2;
+  --lv2-fill-hover:rgba(24,54,74,.94);
+  --lv3-edge:#1d3648;  --lv3-accent:rgba(62,242,255,.20); --lv3-accent-acid:rgba(166,255,46,.20);
+  --lv3-text:#5e7f92;
   --cut:8px;
 }
 
@@ -126,15 +144,15 @@ canvas, img { image-rendering:pixelated; image-rendering:crisp-edges; }
 .btn:active:not(:disabled), .btn.held { background:#16324a; color:#fff; box-shadow:inset 0 0 0 1px var(--cyan); }
 .btn:disabled { opacity:.4; cursor:default; }
 .btn.on { background:#12324a; color:#fff; box-shadow:inset 0 0 0 1px #2f6f92; }
-/* 主操作：不铺亮色块（那会变成网页感），用亮边 + 内发光把层级拉开 */
+/* 主操作（第一档）：不铺亮色块（那会变成网页感），用满亮描边 + 内发光把层级拉开 */
 .btn.primary {
-  color:#dffaff; background:#0d2b36;
-  box-shadow:inset 0 0 0 1px var(--cyan), inset 0 0 18px rgba(62,242,255,.16), 0 0 18px rgba(62,242,255,.10);
+  color:var(--lv1-text); background:var(--lv1-fill);
+  box-shadow:inset 0 0 0 1px var(--lv1-edge), inset 0 0 20px var(--lv1-glow), 0 0 22px rgba(62,242,255,.16);
   font-weight:700;
 }
 .btn.primary:hover:not(:disabled) {
-  background:#12414f; color:#ffffff;
-  box-shadow:inset 0 0 0 1px var(--cyanl), inset 0 0 26px rgba(62,242,255,.26), 0 0 26px rgba(62,242,255,.18);
+  background:#17505f; color:#ffffff;
+  box-shadow:inset 0 0 0 1px var(--cyanl), inset 0 0 30px rgba(62,242,255,.34), 0 0 30px rgba(62,242,255,.24);
 }
 .btn.primary:active:not(:disabled) { background:#0a1f28; }
 .btn.danger { color:#ff8ea2; box-shadow:inset 0 0 0 1px #5c1c28; }
@@ -142,8 +160,16 @@ canvas, img { image-rendering:pixelated; image-rendering:crisp-edges; }
 .btn.danger.on { background:#3a0c14; color:#ffd0d8; box-shadow:inset 0 0 0 1px var(--red); }
 .btn.acid { color:var(--acid); box-shadow:inset 0 0 0 1px #2f4a18; }
 .btn.acid:hover:not(:disabled) { background:#1b2e0f; color:var(--acidl); box-shadow:inset 0 0 0 1px var(--acid); }
-.btn.ghost { background:transparent; color:var(--dim); box-shadow:inset 0 0 0 1px #16283a; }
-.btn.ghost:hover:not(:disabled) { color:var(--txt); background:#0a141d; }
+/* 次操作 / 文本按钮（第二档，2026-11-21）：← 主界面 / 关闭 / 跳过 / 取消 / 重试 / 看回放 …
+   用户口径「玩的时候都找不到」→ 文字提到可读亮度、给一层底、描边不再只有一条 1px 暗线。 */
+.btn.ghost {
+  background:var(--lv2-fill); color:var(--lv2-text);
+  box-shadow:inset 0 0 0 1px var(--lv2-edge);
+}
+.btn.ghost:hover:not(:disabled) {
+  color:#eaf6ff; background:var(--lv2-fill-hover);
+  box-shadow:inset 0 0 0 1px var(--cyan), 0 0 14px rgba(62,242,255,.14);
+}
 .btn.sm { padding:5px 10px; --cut:4px; font-size:11px; }
 .btn.lg { padding:13px 26px; --cut:10px; font-size:14px; letter-spacing:3px; }
 
@@ -178,10 +204,11 @@ canvas, img { image-rendering:pixelated; image-rendering:crisp-edges; }
 .modal-body { padding:14px 18px 18px; overflow:hidden; display:flex; flex-direction:column; min-height:0; }
 .modal-x {
   width:26px; height:26px; display:flex; align-items:center; justify-content:center;
-  color:var(--dim); cursor:pointer; --cut:5px; background:#0b141d;
-  box-shadow:inset 0 0 0 1px var(--line2);
+  /* 关闭（第二档）：原来是 --dim + 一条暗线，在深底上等于没有 —— 现在给底 + 亮一档的描边 */
+  color:var(--lv2-text); cursor:pointer; --cut:5px; background:var(--lv2-fill);
+  box-shadow:inset 0 0 0 1px var(--lv2-edge);
 }
-.modal-x:hover { color:#fff; background:#112436; }
+.modal-x:hover { color:#fff; background:var(--lv2-fill-hover); box-shadow:inset 0 0 0 1px var(--cyan); }
 
 /* ------------------------------------------------------------- toast */
 .toasts {
@@ -222,11 +249,12 @@ canvas, img { image-rendering:pixelated; image-rendering:crisp-edges; }
 
 /* ------------------------------------------------------------- tabs */
 .tabs { display:flex; gap:4px; }
+/* 分类页签也是"能点但很暗"的一类（第二档）：文字与描边都提到可读亮度 */
 .tab {
-  --cut:5px; padding:7px 12px; background:#070d15; color:var(--dim); cursor:pointer;
-  box-shadow:inset 0 0 0 1px var(--line2); letter-spacing:1px; white-space:nowrap;
+  --cut:5px; padding:7px 12px; background:var(--lv2-fill); color:var(--lv2-text); cursor:pointer;
+  box-shadow:inset 0 0 0 1px var(--lv2-edge); letter-spacing:1px; white-space:nowrap;
 }
-.tab:hover { color:var(--txt); background:#0c1a26; }
+.tab:hover { color:#eaf6ff; background:var(--lv2-fill-hover); box-shadow:inset 0 0 0 1px var(--cyan); }
 .tab.on { color:#eafeff; background:#12324a; box-shadow:inset 0 0 0 1px #2f6f92; }
 .tab .n { color:var(--steel); font-size:10px; margin-left:6px; }
 .tab.on .n { color:var(--cyanl); }
@@ -244,18 +272,10 @@ canvas, img { image-rendering:pixelated; image-rendering:crisp-edges; }
   content:""; position:absolute; left:3px; top:3px; width:5px; height:5px;
   background:var(--acid); box-shadow:0 0 6px rgba(166,255,46,.8);
 }
-/* 空槽位（仓库网格）：**有底 + 有边**，低对比但一眼能认出"这是一格容器"。
-   2026-11-16：旧版只有一条极弱的 inset 边，在 1920×1080 上几乎看不见 → 改成
-   深底 + 1px 描边 + 极淡的中央＋（点击穿透由 pointer-events:none 保证不变）。 */
-.cell.slot-empty {
-  background:linear-gradient(180deg, rgba(15,26,38,.78), rgba(7,12,19,.78));
-  box-shadow:inset 0 0 0 1px rgba(70,116,146,.72), inset 0 0 12px rgba(62,242,255,.05);
-  pointer-events:none;
-}
-.cell.slot-empty::before {
-  content:"＋"; position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
-  color:rgba(126,168,198,.30); font-size:13px; line-height:1;
-}
+/* 空位：**什么都不画**（2026-11-21 用户要求）。
+   旧版给每个空位补一个"深底 + 1px 描边 + 中央＋"，整屏全是框和加号 → 视觉很脏。
+   现在仓库网格只渲染真实物品格：空位没有底、没有边、没有＋；
+   网格节奏由 .grid 的 gap 与 grid-template-columns 维持，不会塌成一片。 */
 
 /* ------------------------------------------------- 已装配角标（跨页共用） */
 /* 表示"这件物品当前装配于配置几"，放在图标右上角；不改物品图标本身的观感。

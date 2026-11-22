@@ -41,7 +41,7 @@ function modeCn(m) { return MODE_CN[m] || m || '—'; }
 function resCn(r) { return r === 'win' ? '胜' : (r === 'loss' ? '负' : (r === 'draw' ? '平' : '—')); }
 function sign(v) { return (v > 0 ? '+' : '') + v; }
 
-/* publicId → 昵称；查不到就回 publicId 后 6 位（宁可显示 ID，也不编一个名字） */
+/* publicId → 昵称；查不到就回「玩家」（界面上不出现排行 ID） */
 var names = null, namesP = null;
 function loadNames() {
   if (namesP) return namesP;
@@ -60,7 +60,7 @@ function nameOf(publicId) {
   var id = String(publicId === undefined || publicId === null ? '' : publicId);
   if (!id) return '—';
   if (names && names[id]) return names[id];
-  return id.length > 6 ? id.slice(-6) : id;
+  return '玩家';
 }
 
 /* 胜率：只在场次 > 0 时有意义，0 场回 '—'（不显示 0%，那会被读成"输光了"） */

@@ -182,12 +182,8 @@ function attackDetail(rec) {
   var k = rowKey('attack', rec);
   return '<div class="rec-detail">' +
       '<div class="kvs">' +
-        '<div class="kv"><span>结算序号</span><b>#' + DL.num(rec.seq, 0) + '</b></div>' +
-        '<div class="kv"><span>时长</span><b>' + DL.num(rec.ticks, 0) + ' tick</b></div>' +
         '<div class="kv"><span>我的阵营</span><b>' + (rec.mySide === 'p2' ? '防守方' : '进攻方') + '</b></div>' +
         '<div class="kv"><span>段位</span><b>' + esc(BoardKit.tierCn(rec.tierBefore)) + ' → ' + esc(BoardKit.tierCn(rec.tierAfter)) + '</b></div>' +
-        '<div class="kv"><span>战斗 ID</span><b>' + esc(rec.battleId || '—') + '</b></div>' +
-        '<div class="kv"><span>种子</span><b>' + (rec.seed === null || rec.seed === undefined ? '—' : DL.num(rec.seed, 0)) + '</b></div>' +
       '</div>' +
       '<div class="side">' +
         (rec.battleId ? '<button class="btn ghost sm" data-replay="' + esc(k) + '">看回放</button>' : '<span class="cap">无回放</span>') +
@@ -214,9 +210,6 @@ function defenseDetail(rec) {
   var k = rowKey('defense', rec);
   return '<div class="rec-detail">' +
       '<div class="kvs">' +
-        '<div class="kv"><span>结算序号</span><b>#' + DL.num(rec.seq, 0) + '</b></div>' +
-        '<div class="kv"><span>时长</span><b>' + DL.num(rec.ticks, 0) + ' tick</b></div>' +
-        '<div class="kv"><span>战斗 ID</span><b>' + esc(rec.battleId || '—') + '</b></div>' +
         '<div class="kv"><span>防守方</span><b>我的出战配置</b></div>' +
       '</div>' +
       '<div class="side">' +
@@ -228,27 +221,21 @@ function defenseDetail(rec) {
 function listHtml() {
   if (S.tab === 'attack') {
     if (!S.recs.length) {
-      return '<div class="rec-empty"><div class="big">还没有对战战绩</div>' +
-        '<div>打一场快速对战就会有第一条记录</div></div>';
+      return '<div class="rec-empty"><div class="big">还没有对战战绩</div></div>';
     }
     /* 服务端按 seq 升序给最近 20 场 → 倒序显示（最新的在最上面） */
     return S.recs.slice().reverse().map(attackRow).join('');
   }
   var recent = (S.defense && S.defense.recent) || [];
   if (!recent.length) {
-    return '<div class="rec-empty"><div class="big">还没有防守记录</div>' +
-      '<div>别人排到你时，这一场会出现在这里</div></div>';
+    return '<div class="rec-empty"><div class="big">还没有防守记录</div></div>';
   }
   return recent.slice().reverse().map(defenseRow).join('');
 }
 
 function footHtml() {
   var left;
-  if (S.tab === 'attack') {
-    left = '排位单场积分恒为 0（排位只判晋升）；积分由快速对战累计';
-  } else {
-    left = '别人抽到你的出战阵容时，这一场记在防守里';
-  }
+  left = '';
   var n = S.tab === 'attack' ? S.recs.length : ((S.defense && S.defense.recent) || []).length;
   return '<div class="rec-foot">' +
       '<span class="cap">' + esc(left) + '</span>' +
@@ -267,7 +254,7 @@ function render() {
   var page = el('div', 'page');
   var body;
   if (S.err) {
-    body = '<div class="rec-empty"><div class="rec-err">读取失败：' + esc(S.err) + '</div>' +
+    body = '<div class="rec-empty"><div class="rec-err">读取失败</div>' +
       '<button class="btn ghost sm" data-retry>重试</button></div>';
   } else if (S.loading) {
     body = '<div class="rec-empty"><span class="loading"><i></i>读取战绩 …</span></div>';

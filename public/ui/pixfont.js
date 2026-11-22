@@ -107,6 +107,7 @@ function _glyphs(s, x, y, sc, col) {
   }
 }
 function text(s, x, y, sc, col, glowHex) { 
+  if (!ctx) return;
   sc = sc || 1;
   if (glowHex) {
     ctx.globalCompositeOperation = 'lighter';

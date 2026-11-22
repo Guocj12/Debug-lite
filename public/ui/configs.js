@@ -129,7 +129,7 @@ function card(cfg, idx) {
   var rtxt = el('div', 'txt');
   rtxt.innerHTML = '<div class="nm" style="color:' + (role ? 'var(--q-' + (role.quality || 'common') + ')' : 'var(--dim)') + '">' +
     DL.esc(role ? role.name : '没有角色') + '</div>' +
-    '<div class="cap">' + (role ? (QNAME[role.quality] || '') : '这份配置还是空的') + '</div>';
+    '<div class="cap">' + (role ? (QNAME[role.quality] || '') : '') + '</div>';
   rrow.appendChild(rtxt);
   var pbox = el('div', 'pt');
   pbox.innerHTML = '<div class="cap">点数</div><b>' + pts.used + ' / ' + pts.cap + '</b>';
@@ -146,7 +146,7 @@ function card(cfg, idx) {
     var exName = ex ? nameOf(ex, ex) : null;
     var t = el('div', 'txt');
     t.innerHTML = '<div class="nm">' + DL.esc(sk ? sk.name : '空位') + '</div>' +
-      '<div class="ex">' + DL.esc(exName || (sk ? '无专属' : '—')) + '</div>';
+      '<div class="ex">' + DL.esc(exName || '') + '</div>';
     cell.appendChild(t);
     srow.appendChild(cell);
   }
@@ -157,9 +157,7 @@ function card(cfg, idx) {
   var foot = el('div', 'cfg-info');
   var snap = cfg.snapshot;
   foot.innerHTML =
-    '<span class="cap">' + (snap && snap.hash
-      ? '快照 ' + DL.esc(String(snap.hash).slice(7, 15))
-      : (empty ? '空配置 · 还不能出战' : '未冻结快照（非出战槽允许不完整）')) + '</span>';
+    '<span class="cap">' + (snap && snap.hash ? '出战快照' : '') + '</span>';
   c.appendChild(foot);
 
   /* 动作：查看（次）/ 设为出战（主）；已经是出战/已显示时按钮转成"状态"而不是再点一次 */
@@ -215,7 +213,7 @@ function render() {
   page.innerHTML =
     '<div class="page-head">' +
       '<span class="t">出战配置</span>' +
-      '<span class="cap">' + (actName ? ('当前出战：' + DL.esc(actName)) : '还没有出战配置') + '</span>' +
+      '<span class="cap">' + (actName ? DL.esc(actName) : '') + '</span>' +
       '<span class="spacer"></span>' +
       '<button class="btn ghost sm" data-back>← 主界面</button>' +
     '</div>';
@@ -224,7 +222,7 @@ function render() {
   slotsOf(cfg).forEach(function (c, i) { grid.appendChild(card(c, i)); });
   body.appendChild(grid);
   var foot = el('div', 'page-foot');
-  foot.innerHTML = '<span class="cap">查看 = 只换主界面显示的那份；设为出战 = 换真正上场的那份（需完整配置）</span>';
+  foot.innerHTML = '';
   body.appendChild(foot);
   page.appendChild(body);
   host.appendChild(page);
@@ -242,25 +240,21 @@ function reload(force) {
     if (rs[0].ok) S.cfg = rs[0].data;
     if (rs[1].ok) S.me = rs[1].data;
     if (rs[2].ok) S.wh = rs[2].data;
-    if (!rs[0].ok && rs[0].error) S.err._page = rs[0].error.message || rs[0].error.code;
+    if (!rs[0].ok) S.err._page = '读取配置失败';
     render();
   });
 }
 
 function select(sid) {
-  if (sid === viewedId()) { DL.toast('主界面看的就是这一份', 'warn', 1400); return; }
+  if (sid === viewedId()) return;
   S.wait = 'select:' + sid;
   DL.post('/api/v1/me/configs/' + encodeURIComponent(sid) + '/select', {}, { silent: true }).then(function (r) {
     S.wait = '';
-    if (!r.ok) {
-      var m = r.error ? (r.error.message || r.error.code) : ('HTTP ' + r.status);
-      DL.toast('切换失败：' + m, 'err', 3200);
-      return;
-    }
+    if (!r.ok) { DL.toast('切换失败', 'err', 3200); return; }
     if (S.me) S.me.viewedSlotId = (r.data && r.data.viewedSlot) || sid;
     DL.Session.setViewedSlot(S.me ? S.me.viewedSlotId : sid);
     DL.invalidate(['me', 'configs']);
-    DL.toast('主界面已切到「' + (nameOf2(sid)) + '」', 'ok', 1800);
+    DL.toast('主界面已切换', 'ok', 1800);
     DL.bus.emit('configs:changed');
     reload(true);
   });
@@ -273,22 +267,19 @@ function nameOf2(sid) {
 }
 
 function activate(sid) {
-  if (sid === activeId()) { DL.toast('这一份已经在出战', 'warn', 1400); return; }
+  if (sid === activeId()) return;
   S.wait = 'activate:' + sid;
   delete S.err[sid];
   DL.post('/api/v1/me/configs/' + encodeURIComponent(sid) + '/activate', {}, { silent: true }).then(function (r) {
     S.wait = '';
     if (!r.ok) {
-      /* 服务端 409（配置不完整 / 非法）→ 文案原样进卡片，不加工 */
-      var m = r.error ? (r.error.message || r.error.code) : ('HTTP ' + r.status);
-      var det = r.error && r.error.details && r.error.details[0];
-      S.err[sid] = m + (det && det.message && det.message !== m ? '（' + det.message + '）' : '');
-      DL.toast(m, 'err', 4000);
+      S.err[sid] = '配置不完整，无法设为出战';
+      DL.toast(S.err[sid], 'err', 4000);
       render();
       return;
     }
     DL.invalidate(['me', 'configs']);
-    DL.toast('已设为出战：' + nameOf2(sid), 'ok');
+    DL.toast('已设为出战', 'ok');
     DL.bus.emit('configs:changed');
     reload(true);
   });
@@ -305,15 +296,13 @@ function rename(cfg, name) {
   DL.api('/api/v1/me/configs/' + encodeURIComponent(cfg.slotId),
     { method: 'PUT', body: body, silent: true }).then(function (r) {
     if (!r.ok) {
-      var m = r.error ? (r.error.message || r.error.code) : ('HTTP ' + r.status);
-      var det = r.error && r.error.details && r.error.details[0];
-      S.err[cfg.slotId] = '改名失败：' + m + (det && det.message && det.message !== m ? '（' + det.message + '）' : '');
+      S.err[cfg.slotId] = '改名没有保存';
       DL.toast(S.err[cfg.slotId], 'err', 3600);
       render();
       return;
     }
     DL.invalidate(['me', 'configs']);
-    DL.toast('已改名：' + name, 'ok');
+    DL.toast('已改名', 'ok');
     DL.bus.emit('configs:changed');
     reload(true);
   });

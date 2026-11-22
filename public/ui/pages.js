@@ -39,9 +39,6 @@ function loginPage(host) {
         '<button class="btn ghost sm" id="lg-sw">注册</button>' +
         '<span class="cap" style="margin-left:auto;" id="lg-status"></span>' +
       '</div>' +
-      (DL.FILE_MODE
-        ? '<div class="cap" style="margin-top:6px;color:#4c6474;">file:// 直开 · 接口需经 http://127.0.0.1:3000 访问</div>'
-        : '') +
     '</div>';
   wrap.appendChild(card);
   host.appendChild(wrap);
@@ -81,15 +78,14 @@ function loginPage(host) {
       goEl.disabled = false;
       statEl.textContent = '';
       if (!r.ok) {
-        var m = r.error ? (r.error.message || r.error.code) : ('HTTP ' + r.status);
-        errEl.textContent = m;
+        errEl.textContent = (mode === 'register' ? '注册失败' : '登录失败') + '，请检查用户名和密码';
         return;
       }
       DL.Session.set(r.data);
       if (r.data.isAdmin) DL.bus.emit('admin', true);
       /* 会话变了，缓存全清，避免带着上一个人的仓库 */
       DL.invalidate();
-      DL.toast(mode === 'register' ? '账号已创建' : ('欢迎回来 ' + (r.data.publicId || '')), 'ok');
+      DL.toast(mode === 'register' ? '账号已创建' : '欢迎回来', 'ok');
       if (location.hash === '#/hub') DL.Router.render();
       else DL.Router.go('hub');
     });

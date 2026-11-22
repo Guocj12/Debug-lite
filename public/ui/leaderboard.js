@@ -102,7 +102,7 @@ function selfBar() {
   if (!s) {
     return '<div class="lb-self none">' +
       '<span class="k">我的名次</span>' +
-      '<span class="hint">未上榜 · 打几场快速对战就会出现在这里</span>' +
+      '<span class="hint">未上榜</span>' +
     '</div>';
   }
   return '<div class="lb-self">' +
@@ -118,9 +118,7 @@ function selfBar() {
 function rowHtml(r) {
   var me = String(r.publicId) === myPublicId();
   var cls = 'lb-row' + (r.rank <= 3 ? ' top3' : '') + (me ? ' me' : '') + (S.open === keyOf(r) ? ' open' : '');
-  /* 悬停：原生 tooltip 给到达时间 + 排行 ID（点开是同一份信息的展开态） */
-  var tip = '段位到达 ' + BoardKit.fmtFull(r.tierUpdatedAt) + ' · ID ' + (r.publicId || '');
-  return '<div class="' + cls + '" data-row="' + esc(keyOf(r)) + '" title="' + esc(tip) + '">' +
+  return '<div class="' + cls + '" data-row="' + esc(keyOf(r)) + '">' +
       '<span class="rk">' + DL.num(r.rank, 0) + '</span>' +
       '<span class="nm">' + esc(r.nickname || '') + '</span>' +
       '<span class="pt">' + DL.num(r.points, 0) + '</span>' +
@@ -130,18 +128,17 @@ function rowHtml(r) {
 function detailHtml(r) {
   return '<div class="lb-detail">' +
       '<div class="kv"><span>段位到达</span><b>' + esc(BoardKit.fmtFull(r.tierUpdatedAt)) + '</b></div>' +
-      '<div class="kv"><span>排行 ID</span><b>' + esc(r.publicId || '—') + '</b></div>' +
     '</div>';
 }
 
 function footHtml() {
-  var left = '<span class="cap">' + (S.rows.length ? '点一行看段位到达时间' : '') + '</span>';
+  var left = '';
   var right;
   if (S.loading) right = '<span class="loading"><i></i>读取 …</span>';
   else if (S.hasMore) {
-    right = '<span class="cap">已显示 ' + S.rows.length + ' / ' + S.total + '</span>' +
+    right = '<span class="cap">' + S.rows.length + ' / ' + S.total + '</span>' +
       '<button class="btn ghost sm" data-more>加载更多</button>';
-  } else if (S.rows.length) right = '<span class="cap">已到榜尾 · 共 ' + S.total + ' 人</span>';
+  } else if (S.rows.length) right = '<span class="cap">共 ' + S.total + ' 人</span>';
   else right = '';
   return '<div class="lb-foot">' + left + '<span class="spacer"></span>' + right + '</div>';
 }
@@ -157,13 +154,12 @@ function render() {
   var body;
   if (S.err && !S.rows.length) {
     body = '<div class="lb-empty">' +
-        '<div class="lb-err">读取失败：' + esc(S.err) + '</div>' +
+        '<div class="lb-err">读取失败</div>' +
         '<button class="btn ghost sm" data-retry>重试</button>' +
       '</div>';
   } else if (!S.rows.length && !S.loading) {
     body = '<div class="lb-empty">' +
         '<div class="big">这个榜还没有人</div>' +
-        '<div>打几场快速对战就会出现在这里</div>' +
       '</div>';
   } else {
     var list = S.rows.map(function (r) {

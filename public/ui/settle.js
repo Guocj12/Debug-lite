@@ -1,4 +1,4 @@
-/* =====================================================================
+﻿/* =====================================================================
    settle.js —— 结算屏（#/settle）
    ---------------------------------------------------------------------
    什么时候进来：战斗承载（#/battle）收到 battle.html 的 {type:'battle:end'} 之后。
@@ -139,9 +139,7 @@ function mount(host) {
   page.innerHTML =
     '<div class="page-head">' +
       '<span class="t">结算</span>' +
-      '<span class="cap">' + (source === 'ranked' ? 'RANKED · 单场回放' : 'QUICK MATCH') + '</span>' +
       '<span class="spacer"></span>' +
-      '<span class="cap">' + DL.esc(run.replayId ? ('对局 ' + run.replayId) : '') + '</span>' +
     '</div>' +
     '<div class="page-body settle-body">' +
 
@@ -156,10 +154,10 @@ function mount(host) {
       '</div>' +
 
       (source === 'ranked'
-        /* 排位不改积分（D-133 双轨）：这里没有"积分变化"可言，只留一行口径说明 + 战绩，
+        /* 排位不改积分（双轨）：这里没有"积分变化"可言，只留一行口径说明 + 战绩，
            不摆两个 — → — 的空行（那才是堆信息） */
         ? '<div class="settle-points ranked">' +
-            '<div class="sp-note cap" data-rec>排位不改积分 · 胜负只决定晋升</div>' +
+            '<div class="sp-note cap" data-rec></div>' +
           '</div>'
         : '<div class="settle-points">' +
             '<div class="sp-row me">' +
@@ -179,14 +177,8 @@ function mount(host) {
             '<div class="sp-note cap" data-rec></div>' +
           '</div>') +
 
-      '<div class="settle-meta">' +
-        '<span>帧数 <b>' + numOr(run.frames, 0) + '</b></span>' +
-        '<span>tick <b>' + numOr(run.ticks, 0) + '</b></span>' +
-        (run.verdictPhase ? '<span>判定 <b>' + DL.esc(PHASE_CN[run.verdictPhase] || run.verdictPhase) + '</b></span>' : '') +
-      '</div>' +
-
       '<div class="settle-drops">' +
-        '<div class="sd-head cap">' + ((run.drops && run.drops.length) ? '本场掉落' : '本场掉落 · 无') + '</div>' +
+        '<div class="sd-head cap">' + '本场掉落' + '</div>' +
         '<div class="drops" data-drops></div>' +
       '</div>' +
 

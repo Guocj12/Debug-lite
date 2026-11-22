@@ -43,7 +43,7 @@ function tierCn(t) { return BoardKit.tierCn(t); }
 function msgOf(r) {
   if (r && r.error && r.error.message) return r.error.message;      /* 服务端文案原样显示 */
   if (r && r.error && r.error.code) return r.error.code;
-  return '请求失败 HTTP ' + (r ? r.status : '?');
+  return '请求失败';
 }
 
 /* ================================================================ 设置 */
@@ -87,7 +87,7 @@ function saveNickname(input) {
   DL.api('/api/v1/me/nickname', { method: 'PUT', body: { nickname: nick }, silent: true }).then(function (r) {
     S.busy = false;
     if (!r.ok) {
-      setMsg('nickMsg', 'err', msgOf(r));   /* 服务端文案原样显示（如「昵称需 1~16 字符」） */
+      setMsg('nickMsg', 'err', '昵称没有保存');
       renderSettings();                     /* nickVal 仍是用户填的内容 */
       return;
     }
@@ -113,10 +113,9 @@ function changePassword(oldEl, newEl) {
   DL.post('/api/v1/auth/change-password', { oldPassword: oldP, newPassword: newP },
     { silent: true, noAuthRedirect: true }).then(function (r) {
     S.busy = false;
-    if (!r.ok) { setMsg('pwMsg', 'err', msgOf(r)); renderSettings(); return; }
+    if (!r.ok) { setMsg('pwMsg', 'err', '密码没有改成'); renderSettings(); return; }
     S.oldVal = ''; S.newVal = '';          /* 成功了才清空，失败保留输入 */
-    setMsg('pwMsg', 'ok', '密码已修改' + (DL.num(r.data.revokedOthers, 0) > 0
-      ? '（其他 ' + DL.num(r.data.revokedOthers, 0) + ' 个设备已退出）' : ''));
+    setMsg('pwMsg', 'ok', '密码已修改');
     renderSettings();
   });
 }
@@ -152,7 +151,7 @@ function renderSettings() {
   page.innerHTML =
     '<div class="page-head">' +
       '<span class="t">设置</span>' +
-      '<span class="cap">SYSTEM / ACCOUNT</span>' +
+
       '<span class="spacer"></span>' +
       '<button class="btn ghost sm" data-back>← 主界面</button>' +
     '</div>' +
@@ -161,13 +160,13 @@ function renderSettings() {
 
         /* ---------------- 账号 ---------------- */
         '<div class="panel set-panel">' +
-          '<div class="set-h"><span class="t">账号</span><span class="cap">ACCOUNT</span></div>' +
-          '<div class="set-sub">' + esc(me.publicId ? ('ID ' + me.publicId) : '') +
-            (prog.tier ? ' · ' + esc(tierCn(prog.tier)) + ' · ' + DL.num(rating.points, 0) + ' 分' : '') +
+          '<div class="set-h"><span class="t">账号</span></div>' +
+          '<div class="set-sub">' +
+            (prog.tier ? esc(tierCn(prog.tier)) + ' · ' + DL.num(rating.points, 0) + ' 分' : '') +
           '</div>' +
 
           '<div class="set-row">' +
-            '<div class="field"><label>昵称（1~16 字符）</label>' +
+            '<div class="field"><label>昵称</label>' +
               '<input id="set-nick" class="input" maxlength="16" spellcheck="false" value="' + esc(nickVal) + '"></div>' +
             '<button class="btn primary" data-save-nick' + (S.busy ? ' disabled' : '') + '>保存</button>' +
           '</div>' +
@@ -175,8 +174,7 @@ function renderSettings() {
 
           '<div class="rule"></div>' +
 
-          '<div class="set-h"><span class="cap">修改密码</span><span class="spacer"></span>' +
-            '<span class="cap">新密码 8~72 字符</span></div>' +
+          '<div class="set-h"><span class="cap">修改密码</span><span class="spacer"></span></div>' +
           '<div class="set-row">' +
             '<div class="field"><label>原密码</label>' +
               '<input id="set-old" class="input" type="password" autocomplete="current-password" maxlength="72" value="' + esc(S.oldVal) + '"></div>' +
@@ -191,22 +189,20 @@ function renderSettings() {
 
           /* ---------------- 会话 ---------------- */
           '<div class="panel set-panel">' +
-            '<div class="set-h"><span class="t">会话</span><span class="cap">SESSION</span></div>' +
+            '<div class="set-h"><span class="t">会话</span></div>' +
             '<div class="set-kv"><span class="k">当前账号</span>' +
               '<span class="v">' + esc(me.nickname || '—') + '</span>' +
-              '<span class="spacer"></span>' +
-              '<span class="ident">' + esc(me.publicId || '') + '</span></div>' +
+              '<span class="spacer"></span></div>' +
             '<button class="btn danger" data-logout style="width:100%;"' + (S.busy ? ' disabled' : '') + '>退出登录</button>' +
             msgHtml('outMsg') +
           '</div>' +
 
           /* ---------------- 关于 ---------------- */
           '<div class="panel set-panel">' +
-            '<div class="set-h"><span class="t">关于</span><span class="cap">ABOUT</span></div>' +
+            '<div class="set-h"><span class="t">关于</span></div>' +
             '<div class="set-kv"><span class="k">版本</span>' +
               '<span class="v">v' + esc(S.version || '—') + '</span>' +
-              '<span class="spacer"></span><span class="ident">GET /api/v1/health</span></div>' +
-            '<div class="set-sub">客户端与后端同一份构建号，来自 GET /api/v1/health 的 version 字段。</div>' +
+              '<span class="spacer"></span></div>' +
           '</div>' +
 
         '</div>' +
@@ -270,7 +266,6 @@ function renderProfile() {
   page.innerHTML =
     '<div class="page-head">' +
       '<span class="t">个人资料</span>' +
-      '<span class="cap">PROFILE</span>' +
       '<span class="spacer"></span>' +
       '<button class="btn ghost sm" data-back>← 主界面</button>' +
     '</div>' +
@@ -279,11 +274,10 @@ function renderProfile() {
         '<div class="prof-top">' +
           '<div class="prof-av">' + esc(initial) + '</div>' +
           '<div class="prof-id">' +
-            '<div class="nm" title="' + esc(nick) + '">' + esc(nick) + '</div>' +
+            '<div class="nm">' + esc(nick) + '</div>' +
             '<div class="meta">' +
               '<span class="prof-chip">' + esc(tierCn(prog.tier)) + '</span>' +
               '<span class="prof-chip cy">' + DL.num(rating.points, 0) + ' 分</span>' +
-              '<span class="ident">' + esc(me.publicId || '') + '</span>' +
             '</div>' +
           '</div>' +
         '</div>' +
@@ -321,7 +315,7 @@ function mountProfile(host) {
       renderProfile();
       var errEl = P.host.querySelector('.prof-stats');
       if (errEl) errEl.parentNode.insertAdjacentHTML('beforeend',
-        '<div class="set-msg err">读取失败：' + esc(msgOf(r)) + '</div>');
+        '<div class="set-msg err">读取失败</div>');
       return;
     }
     P.me = r.data;

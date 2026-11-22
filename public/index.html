@@ -15,6 +15,8 @@
 <link rel="stylesheet" href="ui/batch4.css">
 <!-- 第六批：AI 编辑器（#/ai）的积木形态，颜色仍只取 palette.css 的变量 -->
 <link rel="stylesheet" href="ui/batch6.css">
+<!-- 第六批之后：百科（CODEX）浮层；只用 palette.css 的变量，不新造色值 -->
+<link rel="stylesheet" href="ui/wiki.css">
 </head>
 <body>
 <!-- 1280×720 设计面。外层只做整数倍最近邻放大（ui/core.js fitStage） -->
@@ -31,6 +33,8 @@
 <script src="ui/pixfont.js"></script>
 <script src="ui/pxdraw.js"></script>
 <script src="ui/iconkit.js"></script>
+<!-- 段位徽记（五档 · 六边形）：hub.js 的「段位图标」直接调 TierBadge.draw -->
+<script src="ui/tier-badge.js"></script>
 <script src="ui/hub-layout.js"></script>
 <script src="ui/warehouse.js"></script>
 <script src="ui/slots.js"></script>
@@ -50,6 +54,28 @@
 <!-- 第六批：AI 编辑器（ai-model = 积木模型/编译器/校验器；ai-editor = 页面）-->
 <script src="ui/ai-model.js"></script>
 <script src="ui/ai-editor.js"></script>
+<!-- 百科（CODEX）：一个大类一个数据文件（可并行写正文；任一文件缺失只是少那个大类） -->
+<script>window.WIKI_SECTIONS = window.WIKI_SECTIONS || [];</script>
+  <script src="wiki/data/intro.js"></script>
+<script src="wiki/data/attributes.js"></script>
+<script src="wiki/data/combat.js"></script>
+<script src="wiki/data/skills.js"></script>
+<script src="wiki/data/items.js"></script>
+<!-- 物品图鉴页的数据：74 条（角色 11 / 角色插件 40 / 技能通用 7 / 专属 16），由 scripts/build-codex.cjs 生成 -->
+<script src="wiki/data/codex.js"></script>
+<script src="wiki/data/ai.js"></script>
+<script src="wiki/data/modes.js"></script>
+<script src="wiki/data/faq.js"></script>
+<!-- 兜底聚合器：把上面的 WIKI_SECTIONS 收成 window.WIKI（必须排在所有 data/*.js 之后、wiki.js 之前） -->
+<script src="wiki/wiki-data.js"></script>
+<!-- 演示块引擎 + 弹窗；必须在 pxdraw/pixfont/iconkit/ai-model 之后 -->
+<!-- 技能演示的美术：由 scripts/build-skillart.cjs 从 battle.html 逐字抽取（当前实装） -->
+<script src="ui/skillart.js"></script>
+<!-- 20 个技能形态的真数值（射程/范围/消耗/冷却/倍率 + 演示场景坐标），由 scripts/build-codex.cjs 生成 -->
+<script src="wiki/data/skill-forms.js"></script>
+<script src="wiki/item-facts.js"></script>
+  <script src="ui/wiki-demos.js"></script>
+<script src="ui/wiki.js"></script>
 <script src="ui/pages.js"></script>
 <script src="ui/app.js"></script>
 </body>

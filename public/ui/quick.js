@@ -86,7 +86,7 @@ function mount(host, query) {
   page.innerHTML =
     '<div class="page-head">' +
       '<span class="t">快速对战</span>' +
-      '<span class="cap">INSTANT MATCH</span>' +
+
       '<span class="spacer"></span>' +
       '<button class="btn ghost sm" data-back>← 主界面</button>' +
     '</div>' +
@@ -126,10 +126,9 @@ function paint() {
   }
   S.slot.innerHTML =
     '<div class="quick-state">' +
-      '<div class="qs-cap cap">POST /api/v1/quick/run</div>' +
       '<div class="qs-title">正在匹配对手</div>' +
       '<div class="qs-bar"><i></i></div>' +
-      '<div class="qs-sub" data-ms>真实对战 · 开局后进入观战</div>' +
+      '<div class="qs-sub" data-ms></div>' +
     '</div>';
 }
 
@@ -144,7 +143,7 @@ function start(seed) {
   var msEl = S.slot ? S.slot.querySelector('[data-ms]') : null;
   var tick = setInterval(function () {
     if (!msEl || !msEl.parentNode) return;
-    msEl.textContent = '真实对战 · 已等待 ' + ((Date.now() - t0) / 1000).toFixed(1) + 's';
+    msEl.textContent = ((Date.now() - t0) / 1000).toFixed(1) + 's';
   }, 120);
 
   var body = {};
@@ -155,13 +154,13 @@ function start(seed) {
     S.busy = false;
     S.attempt++;
     if (!r.ok) {
-      S.err = r.error ? ((r.error.code || '') + ' ' + (r.error.message || '')).trim() : ('HTTP ' + r.status);
+      S.err = '没有匹配到对手';
       paint();
       return;
     }
     var d = r.data || {};
     if (!d.replayId && !d.battleId) {
-      S.err = '返回里没有 replayId，无法进入战斗屏';
+      S.err = '这一场没有开成';
       paint();
       return;
     }

@@ -1,0 +1,481 @@
+/* =====================================================================
+   wiki.css —— 百科（CODEX）唯一新增样式表
+   ---------------------------------------------------------------------
+   规矩（和 palette.css 的第二节一致）：
+     · 颜色**只取** palette.css 的 :root 变量，本文件不新造色值
+     · 亮度分档沿用 --lv1/--lv2/--lv3，不自己拍 alpha 层级
+     · 面板边角沿用 .panel 的切角语言（clip-path + inset 描边），不新造形状
+     · 字体沿用 body 的等宽字族；拉丁小标签 letter-spacing 走 .cap 那套
+   结构：
+     .wg           弹窗内容根（嵌在 core.js 的 .modal-body 里）
+       .wg-head    顶部一行小标签 + 演示块载入计数
+       .wg-body    flex：左目录 232px / 右正文
+         .wg-nav    两级折叠目录
+         .wg-doc    正文容器
+           .wg-scroll 滚动区（复用 palette 的 .scroll 滚动条）
+   演示块：
+     .wd  *     每个 [data-demo] 的外框（标题行 + 内容）
+     .wd-h/.wd-tag/.wd-t/.wd-m/.wd-b
+   ===================================================================== */
+
+/* 弹窗本体：比默认 1080 宽一档，正文才放得下演示块（仍在 max-width 1180 内） */
+.modal-card .wg { height:100%; min-height:0; }
+
+.wg {
+  display:flex; flex-direction:column;
+  height:100%; min-height:0;
+  letter-spacing:.3px;
+}
+
+/* ------------------------------------------------------------------ 头 */
+.wg-head {
+  display:flex; align-items:center; gap:10px;
+  padding:0 0 9px; margin-bottom:10px;
+  border-bottom:1px solid var(--line);
+}
+.wg-cap {
+  font-size:10px; letter-spacing:3px; color:var(--dim); text-transform:uppercase;
+}
+.wg-cap.cy { color:var(--cyand); }
+.wg-cap b { color:var(--cyanl); font-weight:700; }
+.wg-head .wg-sp { flex:1 1 auto; }
+.wg-load {
+  font-size:10px; letter-spacing:2px; color:var(--lv2-text);
+  --cut:5px; padding:1px 7px;
+  background:var(--lv2-fill); box-shadow:inset 0 0 0 1px var(--lv2-edge);
+}
+.wg-load b { color:var(--cyanl); font-weight:700; }
+
+/* ------------------------------------------------------------------ 骨架 */
+.wg-body { flex:1 1 auto; display:flex; gap:12px; min-height:0; }
+
+/* ---------------------------------------------------------------- 目录 */
+.wg-nav {
+  flex:0 0 232px; width:232px; min-height:0; overflow-y:auto; overflow-x:hidden;
+  padding:8px 7px 24px 8px;
+  background:rgba(6,10,18,.62);
+  box-shadow:inset 0 0 0 1px var(--line2);
+}
+.wg-sec { margin:0 0 5px; }
+.wg-sec-h {
+  display:flex; align-items:center; gap:6px; width:100%;
+  padding:5px 6px; margin:0;
+  background:transparent; border:0; cursor:pointer;
+  color:var(--txt); font:inherit; text-align:left;
+}
+.wg-sec-h:hover { color:var(--cyanl); background:rgba(62,242,255,.05); }
+.wg-caret { flex:0 0 auto; width:9px; font-size:9px; color:var(--cyan); letter-spacing:0; }
+.wg-sec-t { font-size:12px; letter-spacing:2px; }
+.wg-sec-en { margin-left:auto; font-size:9px; letter-spacing:2px; color:var(--dim); }
+.wg-sec.closed .wg-caret { color:var(--dim); }
+.wg-sec.closed .wg-list { display:none; }
+/* 2026-11-22（用户第 6 条）：目录默认全收起。收起时给标题一点"可点"的暗示；
+   自己下面有当前词条（.has-on）时左侧亮一条，收着也知道读到哪了 */
+.wg-sec-h { position:relative; }
+.wg-sec.closed .wg-sec-h { color:var(--lv2-text); }
+.wg-sec.closed .wg-sec-h:hover { color:var(--cyanl); }
+.wg-sec.has-on .wg-sec-h { color:var(--cyanl); }
+.wg-sec.has-on .wg-sec-h::before {
+  content:""; position:absolute; left:0; top:3px; bottom:3px; width:2px;
+  background:var(--cyan); box-shadow:0 0 6px var(--cyan);
+}
+.wg-sec.has-on .wg-caret { color:var(--cyan); }
+
+.wg-list { margin:0; padding:0; list-style:none; }
+.wg-item {
+  position:relative; display:flex; align-items:center; gap:6px;
+  width:100%; padding:4px 8px 4px 22px; margin:1px 0;
+  background:transparent; border:0; cursor:pointer;
+  color:var(--lv2-text); font:inherit; font-size:12px; text-align:left;
+}
+.wg-item:hover { color:#eaf6ff; background:rgba(62,242,255,.06); }
+.wg-item .wg-dot {
+  position:absolute; left:12px; top:50%; width:3px; height:3px; margin-top:-1px;
+  background:var(--lv3-edge);
+}
+.wg-item .wg-item-t { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.wg-item.is-empty .wg-item-t { color:var(--dim); }
+.wg-item.on {
+  color:var(--cyanl);
+  background:rgba(62,242,255,.10);
+  box-shadow:inset 2px 0 0 var(--cyan);
+}
+.wg-item.on .wg-dot { background:var(--cyan); box-shadow:0 0 6px var(--cyan); }
+.wg-item:focus-visible, .wg-sec-h:focus-visible { outline:1px solid var(--line2); outline-offset:-2px; }
+
+/* ---------------------------------------------------------------- 正文 */
+.wg-doc {
+  flex:1 1 auto; min-width:0; min-height:0; display:flex; flex-direction:column;
+  background:rgba(5,8,14,.72);
+  box-shadow:inset 0 0 0 1px var(--line2);
+}
+.wg-scroll {
+  flex:1 1 auto; min-height:0;
+  overflow-y:auto; overflow-x:hidden;
+  padding:16px 20px 34px;
+}
+.wg-h1 {
+  margin:0 0 3px; font-size:17px; font-weight:700;
+  letter-spacing:4px; color:#eafeff;
+}
+.wg-sub {
+  font-size:9px; letter-spacing:3px; text-transform:uppercase; color:var(--dim);
+  margin:0 0 10px;
+}
+.wg-rule { height:1px; background:linear-gradient(to right, var(--cyan), rgba(62,242,255,0)); margin:0 0 14px; }
+
+.wg-doc p { margin:0 0 12px; font-size:12px; line-height:1.95; color:#b9d4e2; }
+.wg-doc h3 {
+  margin:20px 0 8px; font-size:12px; letter-spacing:2px; color:var(--cyanl);
+  padding-left:8px; box-shadow:inset 2px 0 0 var(--lv3-edge);
+}
+.wg-doc ul { margin:0 0 12px; padding-left:18px; font-size:12px; line-height:1.95; color:#b9d4e2; }
+.wg-doc li::marker { color:var(--cyand); }
+.wg-doc b { color:#eafeff; font-weight:700; }
+
+/* ---------------------------------------------------- 正文配图（入门口吻）
+   真界面截图：整宽铺开、带 1px 描边与四角取景框；点击可看大图（core 不管，
+   这里只保证版式：不溢出、不被压扁、上下留白一致） */
+.wg-doc img {
+  display:block; width:100%; height:auto;
+  margin:10px 0 4px; padding:0;
+  background:#05070d;
+  box-shadow:inset 0 0 0 1px var(--line2), 0 0 0 1px rgba(62,242,255,.10);
+  image-rendering:auto;
+}
+.wg-doc table.wg-tbl {
+  width:100%; margin:6px 0 14px; border-collapse:collapse;
+  font-size:12px; color:#b9d4e2;
+  box-shadow:inset 0 0 0 1px var(--line2);
+}
+.wg-doc table.wg-tbl th, .wg-doc table.wg-tbl td {
+  padding:6px 10px; text-align:left; vertical-align:top;
+  border-bottom:1px solid rgba(62,242,255,.10);
+}
+.wg-doc table.wg-tbl th {
+  font-size:10px; letter-spacing:2px; color:var(--cyand);
+  background:rgba(62,242,255,.05); font-weight:400;
+}
+.wg-doc table.wg-tbl tr:last-child td { border-bottom:0; }
+.wg-doc table.wg-tbl td:first-child { white-space:nowrap; color:var(--cyanl); letter-spacing:1px; }
+.wg-doc code {
+  font-family:inherit; color:var(--acid);
+  background:rgba(166,255,46,.07); padding:1px 4px;
+}
+
+/* 占位词条 */
+.wg-empty {
+  margin-top:28px; padding:22px 24px;
+  background:rgba(6,10,18,.6); box-shadow:inset 0 0 0 1px var(--line2);
+  display:flex; flex-direction:column; gap:8px;
+}
+.wg-empty .t { font-size:12px; letter-spacing:3px; color:var(--dim); }
+.wg-empty .d { font-size:11px; line-height:1.9; color:var(--lv3-text); }
+.wg-empty code { color:var(--cyand); }
+
+/* ================================================================ 演示块 */
+.wd {
+  position:relative;
+  margin:14px 0 18px; padding:9px 11px 11px;
+  background:rgba(7,12,20,.9);
+  box-shadow:inset 0 0 0 1px var(--line2);
+}
+/* 四角只有两条（左上 / 右下）——和 HUD 的"取景框"同一套 */
+.wd::before, .wd::after {
+  content:""; position:absolute; width:8px; height:8px;
+  border-style:solid; border-color:var(--cyand); pointer-events:none;
+}
+.wd::before { left:0; top:0; border-width:1px 0 0 1px; }
+.wd::after { right:0; bottom:0; border-width:0 1px 1px 0; }
+
+.wd-h { display:flex; align-items:center; gap:8px; margin-bottom:9px; }
+.wd-tag {
+  flex:0 0 auto; padding:0 5px;
+  font-size:9px; line-height:14px; letter-spacing:2px;
+  color:var(--cyand); box-shadow:inset 0 0 0 1px rgba(62,242,255,.22);
+}
+.wd-t { font-size:12px; letter-spacing:1px; color:var(--cyanl); }
+.wd-m { margin-left:auto; font-size:9px; letter-spacing:1.5px; color:var(--dim); }
+.wd-b { position:relative; }
+
+/* 懒加载占位：还没滚到 → 一条虚线底 + 一行小字（初始化后整块被替换）
+   min-height 由 ui/wiki.js 按块类型给（和真块差不多高，初始化时不跳版） */
+.wd[data-state="pending"] .wd-b {
+  min-height:104px;
+  background:
+    repeating-linear-gradient(90deg, rgba(62,242,255,.055) 0 1px, transparent 1px 9px),
+    rgba(3,6,11,.6);
+  box-shadow:inset 0 0 0 1px var(--line);
+  display:flex; align-items:center; justify-content:center;
+}
+.wd-load { font-size:10px; letter-spacing:3px; color:var(--lv3-text); }
+.wd[data-state="ready"] .wd-load { display:none; }
+.wd[data-state="error"] .wd-b { min-height:56px; }
+.wd-err { font-size:11px; letter-spacing:1px; color:var(--red); }
+
+/* -------------------------------------------------- 技能演示（canvas） */
+.wds-cv { line-height:0; }
+.wds-cv canvas { display:block; }
+.wds-cap {
+  margin-top:8px; display:flex; flex-wrap:wrap; gap:6px 14px;
+  font-size:10px; letter-spacing:1.5px; color:var(--dim);
+}
+.wds-cap b { color:var(--lv2-text); font-weight:400; }
+.wds-cap i {
+  font-style:normal; padding:0 5px; line-height:14px;
+  color:var(--cyand); box-shadow:inset 0 0 0 1px rgba(62,242,255,.18);
+}
+
+/* ------------------------------------------------------ 物品卡（图鉴） */
+.wdi { display:flex; gap:14px; align-items:flex-start; }
+.wdi-cv { flex:0 0 auto; line-height:0; }
+.wdi-cv canvas { display:block; }
+.wdi-info { min-width:0; padding-top:2px; }
+.wdi-head { display:flex; align-items:center; gap:8px; }
+.wdi-name { font-size:13px; letter-spacing:1px; color:#eafeff; }
+.wdi-q {
+  font-size:9px; line-height:14px; letter-spacing:2px; padding:0 5px;
+  box-shadow:inset 0 0 0 1px currentColor;
+}
+.wdi-d { margin-top:7px; font-size:11px; line-height:1.85; color:#9fb4c6; }
+.wdi-kv { margin-top:7px; display:flex; flex-wrap:wrap; gap:4px 14px; font-size:10px; letter-spacing:1px; color:var(--dim); }
+.wdi-kv b { color:var(--lv2-text); font-weight:400; }
+
+/* ------------------------------------------------------ AI 积木（batch6） */
+.wgn {
+  padding:10px 12px 12px;
+  background:
+    linear-gradient(180deg, rgba(4,6,12,.94), rgba(4,6,12,.66));
+  box-shadow:inset 0 0 0 1px var(--line);
+}
+/* 演示态：只读（不可拖、不可删），积木本体的样式全部来自 batch6.css */
+.wgn .blk, .wgn .rp { cursor:default; }
+.wgn .blk-h { cursor:default; }
+.wgn .blk-h:active { cursor:default; }
+.wgn .blk-x { display:none; }
+.wgn .pdrop, .wgn .opdrop { cursor:default; pointer-events:none; }
+.wgn-cap { margin-top:10px; display:flex; flex-wrap:wrap; gap:6px 14px; font-size:10px; color:var(--dim); letter-spacing:1px; }
+.wgn-cap b { color:var(--lv2-text); font-weight:400; }
+
+/* ------------------------------------------------------------ 装配沙盒 */
+.wgs { display:flex; gap:18px; align-items:flex-start; flex-wrap:wrap; }
+.wgs-col { min-width:0; }
+.wgs-col.l { flex:0 0 268px; }
+.wgs-col.r { flex:1 1 240px; }
+.wgs-cap { font-size:9px; letter-spacing:3px; color:var(--dim); margin:0 0 7px; text-transform:uppercase; }
+.wgs-row { display:flex; align-items:center; gap:8px; margin:0 0 6px; }
+.wgs-k { flex:0 0 auto; width:28px; font-size:10px; letter-spacing:1px; color:var(--dim); }
+.wgs-bar {
+  position:relative; flex:1 1 auto; height:7px;
+  background:#0a1420; box-shadow:inset 0 0 0 1px var(--line2);
+}
+.wgs-fill {
+  position:absolute; left:0; top:0; bottom:0;
+  transition:width .18s linear;
+}
+.wgs-v { flex:0 0 auto; width:44px; text-align:right; font-size:11px; color:#dff6ff; }
+.wgs-d { flex:0 0 auto; width:38px; font-size:9px; color:var(--acid); }
+.wgs-d.neg { color:var(--red); }
+.wgs-chips { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:12px; }
+.wgs-chip {
+  padding:3px 8px; font:inherit; font-size:11px; letter-spacing:.5px; cursor:pointer;
+  background:var(--lv2-fill); color:var(--lv2-text);
+  border:0; box-shadow:inset 0 0 0 1px var(--lv2-edge);
+}
+.wgs-chip:hover { color:#eaf6ff; background:var(--lv2-fill-hover); box-shadow:inset 0 0 0 1px var(--cyan); }
+.wgs-chip.on { color:var(--ink); background:var(--cyan); box-shadow:0 0 14px rgba(62,242,255,.28); }
+.wgs-note { font-size:10px; line-height:1.8; color:var(--lv3-text); letter-spacing:.5px; }
+
+/* ------------------------------------------------------------ 公式块 */
+.wgf { font-size:12.5px; line-height:2.2; color:#cfe9f5; }
+.wgf .v { color:var(--amber); }
+.wgf .k { color:var(--acid); }
+.wgf .o { color:var(--dim); }
+.wgf .r { color:var(--cyanl); }
+.wg-f-row { display:flex; align-items:center; gap:10px; margin-top:14px; flex-wrap:wrap; }
+.wg-f-k { font-size:10px; letter-spacing:2px; color:var(--dim); flex:0 0 auto; }
+.wg-f-out { display:flex; gap:18px; margin-top:12px; flex-wrap:wrap; }
+.wg-f-num { font-size:20px; letter-spacing:1px; color:var(--acid); }
+.wg-f-lab { font-size:9px; letter-spacing:2px; color:var(--dim); margin-bottom:2px; }
+
+/* 实时读数条：紧贴滑杆右侧，拖动时直接在 input 里改文本（无过渡、不抖宽度） */
+.wg-f-live {
+  display:flex; align-items:baseline; gap:14px; flex-wrap:wrap;
+  padding:5px 10px 4px; min-height:34px; flex:1 1 260px;
+  background:var(--lv2-fill); box-shadow:inset 0 0 0 1px var(--lv2-edge);
+  font-variant-numeric:tabular-nums;
+}
+.wg-f-c { display:flex; align-items:baseline; gap:6px; white-space:nowrap; }
+.wg-f-c .wg-f-lab { margin:0; }
+.wg-f-c .wg-f-num { font-size:17px; line-height:1.1; color:var(--cyanl); }
+.wg-f-c.is-eq .wg-f-num { color:#eaf6ff; }
+.wg-f-c.is-red .wg-f-num { color:var(--amber); }
+.wg-f-c.is-mute .wg-f-num { color:var(--lv2-text); font-size:15px; }
+.wg-f-c.is-out .wg-f-num { color:var(--acid); font-size:21px; }
+.wg-f-trace {
+  display:flex; align-items:flex-start; gap:8px; margin-top:9px;
+  font-size:11px; line-height:1.75; color:var(--lv2-text); font-variant-numeric:tabular-nums;
+}
+.wg-f-ck {
+  flex:0 0 auto; font-size:9px; letter-spacing:2px; color:var(--dim);
+  margin-top:2px; padding:1px 5px; background:var(--lv2-fill); box-shadow:inset 0 0 0 1px var(--lv2-edge);
+}
+.wg-f-note { margin-top:7px; font-size:9.5px; letter-spacing:1px; color:var(--dim); }
+
+/* 滑杆：轨道/滑块都是直角小方块，和整体像素感一致 */
+.wg-range {
+  -webkit-appearance:none; appearance:none;
+  width:210px; height:16px; background:transparent; cursor:pointer;
+}
+.wg-range::-webkit-slider-runnable-track {
+  height:4px; background:#0a1420; box-shadow:inset 0 0 0 1px var(--line2);
+}
+.wg-range::-webkit-slider-thumb {
+  -webkit-appearance:none; width:10px; height:16px; margin-top:-6px;
+  background:var(--cyan); box-shadow:0 0 10px rgba(62,242,255,.6);
+}
+.wg-range::-moz-range-track { height:4px; background:#0a1420; box-shadow:inset 0 0 0 1px var(--line2); }
+.wg-range::-moz-range-thumb {
+  width:10px; height:16px; border:0; background:var(--cyan);
+  box-shadow:0 0 10px rgba(62,242,255,.6);
+}
+
+/* ------------------------------------------------------------ 战斗帧 */
+.wdf {
+  position:relative; width:100%; height:396px; overflow:hidden;
+  background:#04050b; box-shadow:inset 0 0 0 1px var(--line2);
+}
+.wdf iframe { display:block; width:100%; height:100%; border:0; background:#04050b; }
+.wdf-ph {
+  position:absolute; inset:0;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;
+  background:
+    repeating-linear-gradient(90deg, rgba(62,242,255,.05) 0 1px, transparent 1px 11px),
+    rgba(3,6,11,.72);
+}
+.wdf-ph .t { font-size:11px; letter-spacing:3px; color:var(--dim); }
+.wdf-ph .d { font-size:10px; letter-spacing:1px; color:var(--lv3-text); }
+.wdf-ph .b {
+  margin-top:4px; padding:3px 10px; font:inherit; font-size:11px; cursor:pointer;
+  background:var(--lv2-fill); color:var(--lv2-text); border:0;
+  box-shadow:inset 0 0 0 1px var(--lv2-edge);
+}
+.wdf-ph .b:hover { color:#eaf6ff; box-shadow:inset 0 0 0 1px var(--cyan); }
+
+/* ============================================================ 技能演示头 */
+/* 20 个形态共用的标题行：类型徽标 + 中文名 + 英文标签 + 来源（默认形态 / 专属） */
+.wds-hd {
+  display:flex; align-items:center; gap:8px;
+  margin:0 0 8px;
+}
+.wds-tag {
+  flex:0 0 auto; padding:0 5px; line-height:14px;
+  font-size:9px; letter-spacing:2px; color:var(--cyand);
+  box-shadow:inset 0 0 0 1px rgba(62,242,255,.25);
+}
+.wds-t { font-size:12px; letter-spacing:2px; color:#eafeff; }
+.wds-en { font-size:9px; letter-spacing:2px; color:var(--dim); }
+.wds-base {
+  margin-left:auto; font-size:9px; letter-spacing:2px; color:var(--lv3-text);
+  padding:0 5px; line-height:14px; box-shadow:inset 0 0 0 1px var(--line2);
+}
+.wds-ex {
+  margin-left:auto; font-size:9px; letter-spacing:2px; color:var(--magl);
+  padding:0 5px; line-height:14px; box-shadow:inset 0 0 0 1px var(--magd);
+}
+
+/* 中文数值条：射程 / 范围 / 消耗 / 冷却 / 倍率 / 命中效果 */
+.wds-meta {
+  margin-top:8px; display:flex; flex-wrap:wrap; gap:5px 12px;
+  font-size:10px; letter-spacing:1px; color:var(--dim);
+}
+.wds-kv { display:inline-flex; align-items:baseline; gap:5px; }
+.wds-kv i {
+  font-style:normal; color:var(--cyand);
+  padding:0 4px; line-height:13px; box-shadow:inset 0 0 0 1px rgba(62,242,255,.16);
+}
+.wds-kv b { color:var(--lv2-text); font-weight:400; }
+.wds-kv.is-src b { color:var(--lv3-text); }
+
+/* ============================================================ 物品图鉴页 */
+.wcx { display:flex; flex-direction:column; gap:10px; }
+.wcx-bar {
+  display:flex; align-items:baseline; gap:14px; flex-wrap:wrap;
+  padding-bottom:7px; border-bottom:1px solid var(--line);
+}
+.wcx-count { font-size:10px; letter-spacing:1.5px; color:var(--dim); }
+.wcx-count b { color:var(--cyanl); font-weight:700; }
+.wcx-hint { font-size:10px; letter-spacing:1px; color:var(--lv3-text); }
+
+.wcx-tabs { display:flex; gap:6px; flex-wrap:wrap; }
+.wcx-tab {
+  display:inline-flex; align-items:baseline; gap:6px;
+  padding:5px 11px; cursor:pointer; font:inherit; font-size:11px; letter-spacing:2px;
+  color:var(--lv2-text); background:var(--lv1-fill);
+  border:0; box-shadow:inset 0 0 0 1px var(--lv1-edge);
+}
+.wcx-tab i { font-style:normal; font-size:8px; letter-spacing:1.5px; color:var(--dim); }
+.wcx-tab b { margin:0 1px 0 3px; font-weight:700; color:var(--lv2-text); font-size:10px; }
+.wcx-tab:hover { color:#eafeff; background:var(--lv2-fill); }
+.wcx-tab.on {
+  color:var(--cyanl); background:rgba(62,242,255,.10);
+  box-shadow:inset 0 0 0 1px rgba(62,242,255,.45);
+}
+.wcx-tab.on i { color:var(--cyand); }
+
+.wcx-main {
+  display:flex; gap:10px; height:560px; min-height:0;
+}
+.wcx-grid {
+  flex:1 1 58%; min-width:0; min-height:0; overflow-y:auto;
+  padding:10px; display:grid; gap:8px; align-content:start;
+  grid-template-columns:repeat(auto-fill, minmax(84px, 1fr));
+  background:rgba(6,10,18,.62); box-shadow:inset 0 0 0 1px var(--line2);
+}
+.wcx-cell {
+  display:flex; flex-direction:column; align-items:center; gap:5px;
+  padding:7px 4px 6px; cursor:pointer; font:inherit;
+  background:transparent; border:0;
+  color:var(--lv2-text);
+}
+.wcx-cell-cv { line-height:0; padding:2px; background:rgba(3,6,11,.8); }
+.wcx-cell-t {
+  font-size:9px; letter-spacing:.5px; line-height:1.35; text-align:center;
+  max-width:100%; overflow:hidden; word-break:break-all;
+  display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2;
+}
+.wcx-cell:hover { background:rgba(62,242,255,.08); color:#eafeff; }
+.wcx-cell:hover .wcx-cell-cv { box-shadow:0 0 8px rgba(62,242,255,.35) !important; }
+.wcx-cell.on { background:rgba(62,242,255,.13); color:var(--cyanl); }
+.wcx-cell.on .wcx-cell-cv { box-shadow:0 0 0 1px var(--cyan) !important; }
+.wcx-cell:focus-visible { outline:1px solid var(--line2); outline-offset:-2px; }
+
+.wcx-detail {
+  flex:1 1 42%; min-width:0; min-height:0; overflow-y:auto;
+  padding:12px 14px 18px;
+  background:rgba(5,8,14,.8); box-shadow:inset 0 0 0 1px var(--line2);
+}
+.wcx-dh { display:flex; gap:12px; align-items:flex-start; }
+.wcx-dicon { flex:0 0 auto; line-height:0; }
+.wcx-dtitle { min-width:0; }
+.wcx-dname { font-size:14px; letter-spacing:1.5px; color:#eafeff; }
+.wcx-dsub { margin-top:5px; font-size:10px; letter-spacing:1.5px; color:var(--dim); }
+.wcx-dq { margin-top:5px; font-size:10px; letter-spacing:2px; }
+.wcx-kv {
+  margin-top:10px; display:flex; flex-wrap:wrap; gap:4px 14px;
+  font-size:10px; letter-spacing:1px; color:var(--dim);
+}
+.wcx-kv b { color:var(--lv2-text); font-weight:400; }
+.wcx-note {
+  margin-top:7px; font-size:9px; line-height:1.7; color:var(--lv3-text);
+  padding-left:7px; box-shadow:inset 1px 0 0 var(--line2);
+}
+.wcx-lines {
+  margin-top:10px; font-size:11px; line-height:1.9; color:#9fb4c6;
+}
+.wcx-lines div + div { margin-top:3px; }
+.wcx-demo { margin-top:12px; padding-top:10px; border-top:1px solid var(--line); }
+.wcx-demo-h { display:flex; align-items:baseline; gap:10px; margin-bottom:6px; }
+.wcx-demo-t { font-size:11px; letter-spacing:2px; color:var(--cyanl); }
+.wcx-demo-s { font-size:9px; letter-spacing:1px; color:var(--dim); }
+.wds.is-compact .wds-meta { font-size:9px; gap:4px 10px; }

@@ -33,7 +33,7 @@ var TABS = [
   { key:'aiNode', cn:'AI 节点', w:60, h:60 }
 ];
 
-var S = { els:null, tab:'role', sel:null, wait:false, raf:0, t:0, last:0, cells:[], host:null, opts:null, cfg:null };
+var S = { els:null, tab:'role', sel:null, wait:false, raf:0, t:0, last:0, cells:[], host:null, opts:null, cfg:null, modalCells:[] };
 
 /* ------------------------------------------------- 已装配：uid → 配置号 1/2/3 */
 /* 数据源：GET /api/v1/me/configs —— 三份配置的 loadout 里引用的 uid（角色/技能模板本体
@@ -87,6 +87,84 @@ function statMax() {
 var STAT_LABEL = [['hp', 'HP'], ['atk', 'ATK'], ['def', 'DEF'], ['sp', 'SP'], ['mp', 'MP']];
 
 function el(tag, cls, html) { return DL.h(tag, cls, html); }
+
+/* ------------------------------------------------- 词条/参数 → 玩家可读文本
+   服务端给的是结构化对象（range/cost/cooldown/multiplier/bulletLevel…），
+   界面**不许**把 JSON.stringify 的结果直接喷给玩家：字段名走中文表，
+   消耗（hp/mp/sp）合并成一段，空值（null/''/false/不消耗）不显示。
+   多条词条/多个参数由调用方逐行渲染，这里只负责"一条怎么读"。 */
+var COST_CN = { hp:'生命', mp:'法力', sp:'体力' };
+var FIELD_CN = {
+  range:'范围', area:'范围', distance:'距离', multiplier:'倍率',
+  bulletLevel:'弹级', bulletCount:'弹数', falloff:'衰减',
+  moveDir:'方向', dealDamage:'造成伤害', passThroughEnemy:'穿透敌人',
+  fullDodgeDuring:'全程闪避', cost:'消耗', cooldown:'冷却'
+};
+/* 专属改造的字段出场顺序（跟战斗里读参数的顺序一致：范围 → 位移 → 倍率 →
+   弹幕 → 衰减/标记 → 消耗 → 冷却）；表外字段排在后面，不丢。 */
+var FIELD_ORDER = ['range', 'area', 'distance', 'multiplier', 'bulletLevel', 'bulletCount',
+  'falloff', 'moveDir', 'dealDamage', 'passThroughEnemy', 'fullDodgeDuring', 'cost', 'cooldown'];
+var DIR_CN = { backward:'后撤', forward:'正向', left:'左', right:'右' };
+var SLOT_CN = { atk:'攻击', def:'防御', hp:'生命', mp:'法力', sp:'体力', special:'特殊', any:'万能', exclusive:'专属' };
+
+function numText(v) {
+  if (typeof v !== 'number' || !isFinite(v)) return String(v);
+  return String(Math.round(v * 1000) / 1000);
+}
+/* 范围/射程：数组 = 区间「[a, b]」，标量 = 单个格数 */
+function rangeText(v) {
+  if (Array.isArray(v)) return '[' + v.map(numText).join(', ') + ']';
+  return numText(v);
+}
+/* 消耗：hp/mp/sp 合并成一段，为 0（= 不消耗）的档位不写 */
+function costText(cost) {
+  if (!cost || typeof cost !== 'object') return '';
+  var out = [];
+  ['hp', 'mp', 'sp'].forEach(function (k) {
+    var v = cost[k];
+    if (typeof v !== 'number' || !isFinite(v) || v === 0) return;
+    out.push(COST_CN[k] + ' ' + numText(v));
+  });
+  return out.join(' / ');
+}
+function isEmptyVal(v) {
+  return v === undefined || v === null || v === '' || v === false ||
+    (Array.isArray(v) && !v.length);
+}
+/* 单个字段 → 「范围 [−1, 1]」这样的一段；返回 '' 表示这一项不显示 */
+function fieldText(key, v) {
+  if (isEmptyVal(v)) return '';
+  var label = FIELD_CN[key] || key;
+  if (key === 'range') label = Array.isArray(v) ? '范围' : '射程';
+  if (key === 'cost') return costText(v) ? ('消耗 ' + costText(v)) : '';
+  if (v === true) return label;                       /* 布尔标记：只写"是什么"，不写 true */
+  if (typeof v === 'string') return label + ' ' + (DIR_CN[v] || v);
+  return label + ' ' + rangeText(v);
+}
+/* 专属改造：一行说完，字段按 FIELD_ORDER 排，· 分隔 */
+function overrideLine(ov) {
+  var keys = [], seen = {};
+  FIELD_ORDER.forEach(function (k) {
+    if (Object.prototype.hasOwnProperty.call(ov || {}, k)) { keys.push(k); seen[k] = true; }
+  });
+  Object.keys(ov || {}).forEach(function (k) { if (!seen[k]) keys.push(k); });
+  var segs = [];
+  keys.forEach(function (k) {
+    var t = fieldText(k, ov[k]);
+    if (t) segs.push(t);
+  });
+  return segs.join(' · ');
+}
+/* 配置号：内部 slot id（slot1/2/3）→ 罗马数字，界面不出现内部编号 */
+function slotRomanText(slotIds) {
+  var out = [];
+  (slotIds || []).forEach(function (sid) {
+    var m = /^slot(\d+)$/.exec(String(sid));
+    if (!m) return;
+    out.push(romanOf(parseInt(m[1], 10)));
+  });
+  return out.join('、');
+}
 
 function pipsOf(it) {
   var n = 0;
@@ -147,6 +225,12 @@ function tick(now) {
       if (!d.warned) { d.warned = true; console.error('[warehouse] 详情图标绘制失败 glyph=' + d.desc.glyph, e); }
     }
   }
+  /* 弹窗里的图标（开包结果卡 / 物品详情弹窗）：随弹窗关闭自动出列，不用单独起一条 rAF */
+  for (var j = S.modalCells.length - 1; j >= 0; j--) {
+    var mc = S.modalCells[j];
+    if (!mc.host || !mc.host.isConnected) { S.modalCells.splice(j, 1); continue; }
+    paintCell(mc);
+  }
 }
 
 /* --------------------------------------------------------------- 构建 */
@@ -170,7 +254,7 @@ function build(host, opts) {
 
   var side = el('div', 'panel');
   side.style.cssText = 'flex:0 0 300px;align-self:flex-start;display:flex;flex-direction:column;padding:12px;min-height:0;';
-  side.innerHTML = '<div class="cap">DETAIL</div>';
+  side.innerHTML = '<div class="cap">详情</div>';
   body.appendChild(side);
 
   S.els = { wrap:wrap, tabs:tabs, body:body, scroll:scroll, side:side, detailIcon:null, cellsBox:null };
@@ -187,12 +271,6 @@ function build(host, opts) {
         if (S.els) { renderGrid(); renderDetail(); }
       });
     });
-  }
-  /* 布局尺寸到位后再补一次空槽位（弹窗/页面刚插入时高度要等一帧） */
-  requestAnimationFrame(function () { fillSlots(); });
-  if (window.ResizeObserver && !S.ro) {
-    S.ro = new ResizeObserver(function () { fillSlots(); });
-    S.ro.observe(S.els.scroll);
   }
 }
 
@@ -213,16 +291,7 @@ function renderTabs() {
     });
     tabs.appendChild(b);
   });
-  /* 包分类里给一个"去开箱"：包是仓库里已有的东西，开箱是另一件事，
-     入口放在包这一页才不违反"同一功能只给一个入口"（去开箱全站只有这一处 + 空状态）。 */
-  if (S.tab === 'package') {
-    var sp = el('span', '');
-    sp.style.cssText = 'flex:1 1 auto;';
-    tabs.appendChild(sp);
-    var go = el('button', 'btn acid sm', '去开箱 →');
-    go.addEventListener('click', function () { goBox(); });
-    tabs.appendChild(go);
-  }
+  /* 页签行只有分类，不放动作按钮：开箱入口只留在"包分类为空"的空状态里那一处。 */
 }
 
 function renderGrid() {
@@ -278,7 +347,6 @@ function renderGrid() {
     S.cells.push(rec);
   });
   S.els.cellsBox = grid;
-  fillSlots();
   /* 首帧立即画一次（之后交给 rAF） */
   S.cells.forEach(paintCell);
   /* 默认选第一件：进仓库就能读到词条，不必先点一下（也不写引导） */
@@ -297,32 +365,10 @@ function markSelected() {
   });
 }
 
-/* 空槽位：把网格补成整齐的格子墙——空的时候也看得出这是"仓库"，而不是"页面没做完"。
-   尺寸要等布局稳定才准（弹窗刚挂上去时 clientHeight 还是内容高度），所以用 ResizeObserver
-   兜住"晚到的正确高度"，而不是赌某一帧。 */
-function fillSlots() {
-  if (!S.els || !S.els.cellsBox) return;
-  var grid = S.els.cellsBox, pb = S.els.scroll;
-  var tab = null;
-  for (var i = 0; i < TABS.length; i++) if (TABS[i].key === S.tab) tab = TABS[i];
-  if (!tab) return;
-  var list = (S.data && S.data.buckets && S.data.buckets[S.tab]) || [];
-  var wrapW = pb.clientWidth || 640;
-  var wrapH = pb.clientHeight || 420;
-  var cols = Math.max(1, Math.floor((wrapW + 6) / (tab.w + 6)));
-  var rows = Math.max(3, Math.ceil((wrapH + 6) / (tab.h + 6)));
-  var need = Math.min(240, cols * rows) - list.length;
-  var have = grid.querySelectorAll('.slot-empty').length;
-  if (have === Math.max(0, need)) return;      /* 已经补够了，不重建（避免观察器自激） */
-  Array.prototype.slice.call(grid.querySelectorAll('.slot-empty')).forEach(function (n) {
-    if (n.parentNode) n.parentNode.removeChild(n);
-  });
-  for (var k = 0; k < need; k++) {
-    var ph = el('div', 'cell slot-empty');
-    ph.style.cssText = 'width:' + tab.w + 'px;height:' + tab.h + 'px;cursor:default;';
-    grid.appendChild(ph);
-  }
-}
+/* 空位：**什么都不画**（不补占位格、不画框、不画加号）。
+   网格只由真实物品撑起来，空处保持干净；格子间距由 .grid 的 gap 保证，
+   所以撤掉占位格不会让格子塌成一片（列宽仍由 grid-template-columns 固定）。
+   旧实现会按"列×行"补 .slot-empty 占位格，整屏都是方框+加号，视觉很脏。 */
 
 function findItem(uid) {
   var b = (S.data && S.data.buckets) || {};
@@ -341,21 +387,28 @@ function select(uid) {
 function renderDetail() {
   var side = S.els.side;
   S.els.detailIcon = null;
+  side.innerHTML = '';
+  side.appendChild(el('div', 'cap', '详情'));
   if (!S.sel) {
-    side.innerHTML = '<div class="cap">DETAIL</div>' +
-      '<div class="empty" style="flex:1 1 auto;justify-content:center;">' +
-      '<div style="letter-spacing:1px;">这一格是空的</div></div>';
+    var empty = el('div', 'empty');
+    empty.style.cssText = 'flex:1 1 auto;justify-content:center;';
+    empty.appendChild(el('div', '', '暂无物品'));
+    side.appendChild(empty);
     return;
   }
   var it = findItem(S.sel);
   if (!it) { S.sel = null; renderDetail(); return; }
+  fillDetail(side, it, true);
+}
+
+/* 详情正文 —— 右侧详情面板与"开包结果里点开的物品详情弹窗"共用这一份渲染：
+   withActions=true  = 面板（带拆解 / 打开包动作）；false = 弹窗（只读）。
+   这样两处的图标、五维、词条、插槽、专属改造永远同一套写法。 */
+function fillDetail(hostBox, it, withActions) {
+  var isSide = !!(S.els && hostBox === S.els.side);
   var q = it.quality || 'common';
   var qcol = 'var(--q-' + q + ')';
-  var used = S.data.usage && S.data.usage[it.uid];
-
-  side.innerHTML = '';
-  var head = el('div', 'cap', 'DETAIL');
-  side.appendChild(head);
+  var used = S.data && S.data.usage && S.data.usage[it.uid];
 
   var row = el('div', '');
   row.style.cssText = 'display:flex;gap:10px;align-items:flex-start;margin-top:8px;';
@@ -375,24 +428,36 @@ function renderDetail() {
     icWrap.appendChild(dmk);
   }
   row.appendChild(icWrap);
-  S.els.detailIcon = ic;
+  if (isSide) S.els.detailIcon = ic;
+  else {
+    var g2 = ic.getContext('2d');
+    g2.imageSmoothingEnabled = false;
+    var rec = { host:ic, g:g2, w:iw, h:ih, desc:ic.desc, uid:it.uid };
+    paintCell(rec);
+    S.modalCells.push(rec);
+  }
 
   var meta = el('div', '');
   meta.style.cssText = 'min-width:0;';
+  /* 状态行：装配于哪几份配置 / 被哪个内部槽位引用 / 空闲。
+     **不写物品 id**（item_177 这类服务端内部编号对玩家没有意义）。
+     内部 slot id（slot1/2/3）也换成人能读的配置号（I/II/III）。 */
+  var usedCn = slotRomanText(used && used.slotIds);
+  var stateKv = dnums.length
+    ? ['装配于', '<b style="color:var(--acid)">配置 ' + DL.esc(dnums.map(romanOf).join('、')) + '</b>']
+    : (usedCn
+        ? ['使用中', '<b style="color:var(--acid)">配置 ' + DL.esc(usedCn) + '</b>']
+        : ['状态', '<b>空闲</b>']);
   meta.innerHTML =
     '<div class="name">' + DL.esc(it.name || '') + '</div>' +
     '<div class="q" style="color:' + qcol + '">' + (QNAME[q] || q) + ' · ' + DL.esc(KIND_CN[it.kind] || it.kind) + '</div>' +
-    '<div class="kv" style="margin-top:6px"><span>UID</span><b>' + DL.esc(it.uid) + '</b></div>' +
-    (dnums.length
-      ? '<div class="kv"><span>装配于</span><b style="color:var(--acid)">配置 ' + DL.esc(dnums.map(romanOf).join('、')) + '</b></div>'
-      : (used ? '<div class="kv"><span>使用中</span><b style="color:var(--acid)">' + DL.esc((used.slotIds || []).join(', ')) + '</b></div>'
-              : '<div class="kv"><span>状态</span><b>空闲</b></div>'));
+    '<div class="kv" style="margin-top:6px"><span>' + stateKv[0] + '</span>' + stateKv[1] + '</div>';
   row.appendChild(meta);
-  side.appendChild(row);
+  hostBox.appendChild(row);
 
   var bodyScroll = el('div', 'scroll');
   bodyScroll.style.cssText = 'flex:1 1 auto;min-height:0;margin-top:10px;display:flex;flex-direction:column;gap:8px;';
-  side.appendChild(bodyScroll);
+  hostBox.appendChild(bodyScroll);
 
   /* 类型专属摘要：角色看五维，技能看出手参数，插件看词条 */
   if (it.stats) {
@@ -426,7 +491,7 @@ function renderDetail() {
     bodyScroll.appendChild(el('div', 'kv', '<span>消耗 SP/MP/HP</span><b>' +
       [(p.cost && p.cost.sp) || 0, (p.cost && p.cost.mp) || 0, (p.cost && p.cost.hp) || 0].join(' / ') + '</b>'));
     if (p.range !== undefined) {
-      bodyScroll.appendChild(el('div', 'kv', '<span>射程</span><b>' + JSON.stringify(p.range) + '</b>'));
+      bodyScroll.appendChild(el('div', 'kv', '<span>射程</span><b>' + DL.esc(rangeText(p.range)) + '</b>'));
     }
   }
   /* 包种类 / 质量档：种类决定箱体形状，品质（= 段位）决定颜色，质量档是 4 档百分比 */
@@ -441,11 +506,17 @@ function renderDetail() {
   var affs = it.affixes || [];
   if (affs.length) {
     bodyScroll.appendChild(el('div', 'cap', '词条 ' + affs.length));
+    /* 一条词条 = 一块：首行是有名字的说明，参数逐行往下排（不拼成一坨，
+       也不再打印 {k:v} 这种原始结构）。 */
     affs.forEach(function (a) {
-      var v = a.params ? Object.keys(a.params).map(function (k) { return k + '=' + a.params[k]; }).join('  ') : '';
-      bodyScroll.appendChild(el('div', 'affix',
-        '<div class="t">' + DL.esc(a.desc || a.id) + '</div>' +
-        (v ? '<div class="v">' + DL.esc(v) + '</div>' : '')));
+      var box = el('div', 'affix', '<div class="t">' + DL.esc(a.desc || a.id) + '</div>');
+      Object.keys(a.params || {}).forEach(function (k) {
+        var v = a.params[k];
+        if (isEmptyVal(v)) return;
+        var label = FIELD_CN[k] || (k === 'v' ? '值' : k);
+        box.appendChild(el('div', 'v', DL.esc(label + ' ' + rangeText(v))));
+      });
+      bodyScroll.appendChild(box);
     });
   }
 
@@ -456,21 +527,27 @@ function renderDetail() {
     slots.forEach(function (s2, i) {
       var full = !!s2.pluginUid;
       box.appendChild(el('span', 'slotchip' + (full ? ' full' : ''),
-        (i + 1) + ' · ' + DL.esc(s2.type) + (full ? '' : ' · 空')));
+        (i + 1) + ' · ' + DL.esc(SLOT_CN[s2.type] || '插槽') + (full ? '' : ' · 空')));
     });
     bodyScroll.appendChild(box);
   }
   if (it.exclusive) {
-    bodyScroll.appendChild(el('div', 'cap', '专属改造'));
-    var ov = it.exclusive.overrides || {};
-    bodyScroll.appendChild(el('div', 'affix',
-      '<div class="t">' + DL.esc(Object.keys(ov).map(function (k) { return k + '=' + JSON.stringify(ov[k]); }).join('  ')) + '</div>'));
+    /* 专属改造 = 这枚插件把技能改成什么样（范围/消耗/冷却/倍率/弹级…）。
+       源数据是 overrides 对象，这里换成一整行玩家语：中文字段名 + · 分隔 +
+       消耗合并；空值不显示。没有任何可读字段时整块不出现（不留空标题）。 */
+    var line = overrideLine(it.exclusive.overrides || {});
+    if (line) {
+      bodyScroll.appendChild(el('div', 'cap', '专属改造'));
+      bodyScroll.appendChild(el('div', 'affix', '<div class="t">' + DL.esc(line) + '</div>'));
+    }
   }
+
+  if (!withActions) return;
 
   /* 动作区：拆解危险 → 原地二次确认；包 → 直接开 */
   var foot = el('div', '');
   foot.style.cssText = 'display:flex;gap:8px;margin-top:10px;';
-  side.appendChild(foot);
+  hostBox.appendChild(foot);
 
   if (it.kind === 'package') {
     var ob = el('button', 'btn primary', '打开包');
@@ -504,6 +581,103 @@ function renderDetail() {
   foot.appendChild(note);
 }
 
+/* ------------------------------------------------------- 开包结果 / 物品详情弹窗 */
+/* 开包结果：把本次开到的每一件按"图标 + 名字 + 品质"摆出来。
+   多个包一起开 → 按包分组（每组一行种类小标题）；单包 → 直接一列。
+   关闭方式全部交给 core.js 的 openModal：点遮罩任意位置 / ✕ / ESC，都只关最上面一层；
+   点其中一件 → 叠一层物品详情弹窗（与本页右侧详情共用 fillDetail）。 */
+var QCOL = { common:'#2ecc71', rare:'#3498db', epic:'#9b59b6', legendary:'#e67e22', mythic:'#1abc9c' };
+
+function dropCard(it, i) {
+  var q = it.quality || 'common';
+  var col = QCOL[q] || '#9aa';
+  var card = el('button', 'drop q-' + q + ' drop-btn');
+  card.type = 'button';
+  card.style.cssText = '--qc:' + col + ';animation-delay:' + (i * 0.06).toFixed(2) + 's;' +
+    'border:0;cursor:pointer;text-align:center;';
+  card.title = it.name || '';
+  var k = (window.DL && DL.uiScale) ? DL.uiScale() : 1;
+  var size = 72;
+  var cvs = document.createElement('canvas');
+  cvs.width = Math.round(size * k);
+  cvs.height = Math.round(size * k);
+  cvs.style.cssText = 'width:' + size + 'px;height:' + size + 'px;display:block;';
+  var desc = descOf(it);
+  var g = cvs.getContext('2d');
+  g.imageSmoothingEnabled = false;
+  var rec = { host:cvs, g:g, w:cvs.width, h:cvs.height, desc:desc, uid:it.uid };
+  paintCell(rec);
+  S.modalCells.push(rec);
+  card.appendChild(cvs);
+
+  var txt = el('div', 'txt');
+  txt.innerHTML =
+    '<div class="nm">' + DL.esc(it.name || '') + '</div>' +
+    '<div class="q" style="color:' + col + '">' + (QNAME[q] || q) + ' · ' +
+      DL.esc(KIND_CN[it.kind] || it.kind || '') + '</div>';
+  card.appendChild(txt);
+  card.addEventListener('click', function () { openItemDetail(it); });
+  return card;
+}
+
+function openItemDetail(it) {
+  DL.openModal({
+    id: 'modal_wh_item',
+    title: '物品详情',
+    width: 420,
+    build: function (body) {
+      body.style.padding = '12px 18px 16px';
+      fillDetail(body, it, false);
+      /* 详情贴着内容长；超过一屏（520）才在面板内滚动 */
+      var sc = body.querySelector('.scroll');
+      if (sc && sc.scrollHeight > 520) sc.style.maxHeight = '520px';
+    },
+  });
+}
+
+function showOpenResult(data) {
+  var groups = [];
+  ((data && data.opened) || []).forEach(function (g) {
+    if (g && g.items && g.items.length) groups.push({ kind:g.packageKind, items:g.items });
+  });
+  var total = groups.reduce(function (n, g) { return n + g.items.length; }, 0);
+  if (!total) {
+    var flat = (data && data.items) || [];
+    if (!flat.length) return false;
+    groups = [{ kind:'', items:flat }];
+    total = flat.length;
+  }
+  /* 宽高贴着内容：一行最多 4 张卡；只有一件时弹窗就只占一件的大小（不留大片空地） */
+  var widest = groups.reduce(function (n, g) { return Math.max(n, g.items.length); }, 1);
+  var cols = Math.max(1, Math.min(4, widest));
+  var width = Math.max(260, 40 + cols * 176 + (cols - 1) * 12);
+  DL.openModal({
+    id: 'modal_pkg_open',
+    title: '本次开出',
+    sub: total + ' 件',
+    width: width,
+    build: function (body) {
+      body.style.padding = '12px 18px 16px';
+      var sc = el('div', 'scroll');
+      sc.style.cssText = 'flex:0 1 auto;min-height:0;display:flex;flex-direction:column;gap:14px;';
+      body.appendChild(sc);
+      groups.forEach(function (g) {
+        if (groups.length > 1) {
+          sc.appendChild(el('div', 'cap', (PKG_CN[g.kind] || '包') + ' · 开出 ' + g.items.length + ' 件'));
+        }
+        var list = el('div', 'drops');
+        list.style.cssText = 'justify-content:center;align-content:flex-start;';
+        g.items.forEach(function (it, i) { list.appendChild(dropCard(it, i)); });
+        sc.appendChild(list);
+      });
+      /* 内容超过一屏才滚：先量内容高度，再钉住上限 */
+      var h = sc.scrollHeight;
+      if (h > 520) sc.style.maxHeight = '520px';
+    },
+  });
+  return true;
+}
+
 /* --------------------------------------------------------------- 请求 */
 function reload(force) {
   var F = { force: force !== false };
@@ -533,8 +707,7 @@ function dismantle(it, btn) {
     btn.textContent = '拆解';
     btn.classList.remove('on');
     if (!r.ok) {
-      var m = r.error ? (r.error.message || r.error.code) : ('HTTP ' + r.status);
-      DL.toast('拆解失败：' + m, 'err');
+      DL.toast('拆解失败', 'err');
       return;
     }
     DL.toast('已拆解 ' + (it.name || ''), 'ok');
@@ -550,17 +723,18 @@ function openPackage(it) {
   DL.post('/api/v1/me/warehouse/open-package', { packageUids: [it.uid] }, { silent: true }).then(function (r) {
     S.wait = false;
     if (!r.ok) {
-      var m = r.error ? (r.error.message || r.error.code) : ('HTTP ' + r.status);
-      DL.toast('开包失败：' + m, 'err');
+      DL.toast('包打不开', 'err');
       return;
     }
-    var got = (r.data && (r.data.items || r.data.granted || r.data.results)) || [];
-    var n = Array.isArray(got) ? got.length : 0;
-    DL.toast(n ? ('开出 ' + n + ' 件物品') : '包已打开', 'ok');
+    /* 结果展示 = 弹窗（图标 + 名字 + 品质），内容直接取接口回带的开出件；
+       先刷新仓库再弹，弹窗里点开的物品详情能读到最新的装配状态。 */
+    var data = r.data || {};
     S.sel = null;
     DL.invalidate(['warehouse', 'me', 'configs']);
     if (S.opts && S.opts.onChanged) S.opts.onChanged();
-    reload(true);
+    reload(true).then(function () {
+      if (!showOpenResult(data)) DL.toast('包已打开', 'ok');
+    });
   });
 }
 /* 空状态里的唯一入口：开箱页（#/box）。开箱本身是独立一屏，仓库不重复实现一遍。 */
@@ -582,9 +756,9 @@ function mount(host, opts) {
 }
 function unmount() {
   if (S.raf) { cancelAnimationFrame(S.raf); S.raf = 0; }
-  if (S.ro) { S.ro.disconnect(); S.ro = null; }
   S.els = null;
   S.cells = [];
+  S.modalCells = [];
   S.last = 0;
 }
 

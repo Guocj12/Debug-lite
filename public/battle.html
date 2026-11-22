@@ -15,11 +15,22 @@
        下面 JS 里用 STAT_HP/ATK/DEF/SP/MP 读这五个变量（战场 HUD 只用到 hp/mp/sp）。 */
     --stat-hp:#ff5fb4; --stat-atk:#ff3b54; --stat-def:#c6d2dc;
     --stat-sp:#a6ff2e; --stat-mp:#3f8cff;
+    /* 2026-11-22：右侧 AI 执行树的积木块改用 AI 编辑器同一套样式（public/ui/batch6.css 的 .blk-*），
+       这里补齐它引用到的调色板变量。**值逐条取自 palette.css**（同名同值，两处一起改）；
+       battle.html 是独立单文件、读不到 palette.css，所以只能再定义一份。
+       --lv3-accent / --lv3-accent-acid = 亮度三档里的"装饰档"（20% 竖线），执行树常驻竖条就是它。 */
+    --cyanl:#c9feff; --cyand:#0c6f83; --cyandd:#093340;
+    --magl:#ffb6f2; --magd:#7d0f68;
+    --acidl:#e4ffb4; --acidD:#3f6b06;
+    --white:#f2feff; --steel:#8fa6b8; --ink:#05060c;
+    --lv3-accent:rgba(62,242,255,.20); --lv3-accent-acid:rgba(166,255,46,.20);
   }
   *{ box-sizing:border-box; }
   html,body{ margin:0; height:100%; background:var(--bg); color:var(--txt); overflow:hidden;
     font:12px/1.4 ui-monospace,Consolas,"Courier New",monospace; }
-  #app{ height:100%; display:flex; flex-direction:column; }
+  /* 2026-11-21（用户第 8 条）：整屏不再被战斗画面独占 —— 左「左列（战斗）」，右「AI 执行树」 */
+  #app{ height:100%; display:flex; flex-direction:row; }
+  #leftCol{ flex:1 1 auto; min-width:0; height:100%; display:flex; flex-direction:column; }
 
   /* ---------------- top ---------------- */
   #top{ flex:0 0 auto; height:34px; padding:0 12px; display:flex; align-items:center; gap:14px;
@@ -78,9 +89,16 @@
     border-top:1px solid var(--line); background:linear-gradient(180deg,#05080e,#04060b); }
   #lobby .lb{ color:var(--dim); letter-spacing:2px; }
   #lobby .sep{ width:1px; height:16px; background:var(--line2); }
-  #lobby .mode{ padding:4px 10px; font-size:11px; letter-spacing:1px; color:var(--dim); border-color:#16283a; }
-  #lobby .mode:hover{ color:var(--cyan); }
-  #lobby .mode.on{ color:#fff; background:#12324a; border-color:#2f6f92; }
+  /* 2026-11-21 视觉层级（三档亮度 · 次行动档）：模式按钮原来是 --dim 字 + #16283a 边，
+     深底上几乎看不见（实测 文字 C=4.38 / 描边 C=1.24）。这里**只改配色**：
+       常驻 = 次行动档（字 #b6d3e2 / 底 rgba(14,32,46,.78) / 描边 #4f8fae，与 .btn.ghost 同档）
+       悬停 = 再亮一档（字 #eaf6ff + 青描边）
+       选中 = 主行动档（白字 + 青描边 + 实底，一眼看出当前模式）
+     结构、文案、canvas 逻辑一律不动。 */
+  #lobby .mode{ padding:4px 10px; font-size:11px; letter-spacing:1px; color:#b6d3e2;
+    background:rgba(14,32,46,.78); border-color:#4f8fae; }
+  #lobby .mode:hover{ color:#eaf6ff; background:rgba(24,54,74,.94); border-color:#3ef2ff; }
+  #lobby .mode.on{ color:#fff; background:#12324a; border-color:#3ef2ff; }
   #lobby .pick{ background:#0b141d; color:var(--txt); border:1px solid var(--line2);
     font:inherit; font-size:11px; padding:3px 4px; min-width:196px; max-width:280px; }
   #lobby .pick:disabled{ opacity:.40; }
@@ -99,18 +117,131 @@
   #frame.paused #c{ box-shadow:0 0 0 1px #000,0 0 0 2px rgba(255,176,32,.55),0 0 34px rgba(255,176,32,.10); }
   #btnExit{ color:#ff9db0; border-color:#5c1c28; margin-left:2px; }
   #btnExit:hover{ background:#22121a; color:#ffd0d8; }
+
+  /* =====================================================================
+     右侧栏 · AI 执行树（2026-11-21 用户第 8 条；2026-11-22 第 1/2/3 条改版）
+     ---------------------------------------------------------------------
+     结构：**只有自己一侧**（MY_SIDE；?view=p2 跟随），侧栏头（谁 / 本 tick 行动）
+     + 程序结构**积木块树**（外观对齐 AI 编辑器 .blk-*，不再是缩进文本行）。
+     高亮：.cur = 本 tick 落到的那一步（最后一条 action 节点）→ **只把左侧竖条点满**
+           （#3ef2ff 不透明）；其余块竖条保持 rgba(62,242,255,.20)。
+           不用亮底 / 外框 / 发光。
+     数据源只有帧里的 diff.aiTrace（程序结构由 AST 规范路径还原，不猜程序）。
+     ===================================================================== */
+  #aiPanel{ flex:0 0 428px; min-width:300px; height:100%; display:flex; flex-direction:column;
+    border-left:1px solid var(--line); background:linear-gradient(180deg,#060a12,#04060b); }
+  #aiPanel .hd{ flex:0 0 auto; height:34px; padding:0 10px; display:flex; align-items:center; gap:8px;
+    border-bottom:1px solid var(--line); background:linear-gradient(180deg,#070b12,#05080e); }
+  #aiPanel .hd b{ color:#eafeff; letter-spacing:3px; font-weight:700; font-size:11px; }
+  #aiPanel .hd span{ color:var(--dim); letter-spacing:1px; font-size:11px; }
+  #aiPanel .hd .tk{ margin-left:auto; color:var(--cyan); letter-spacing:1px; font-size:11px; }
+  #aiPanel .body{ flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
+  .aiSide{ --sc:#3ef2ff; --sc2:#c9feff; flex:1 1 50%; min-height:0; display:flex; flex-direction:column;
+    border-top:1px solid var(--line2); }
+  .aiSide:first-child{ border-top:0; }
+  .aiSide[data-side="p2"]{ --sc:#ff2ad4; --sc2:#ffb6f2; }
+  .aiSide .cap{ flex:0 0 auto; display:flex; align-items:center; gap:6px; padding:5px 10px;
+    background:rgba(6,12,20,.72); border-bottom:1px solid #0e1c2a; }
+  .aiSide .side{ flex:0 0 auto; font-size:10px; letter-spacing:1px; padding:0 4px; color:#04060b;
+    background:var(--sc); font-weight:700; }
+  .aiSide .who{ font-size:11px; letter-spacing:1px; color:#cfe9f5; overflow:hidden;
+    text-overflow:ellipsis; white-space:nowrap; }
+  .aiSide .act{ margin-left:auto; font-size:10px; letter-spacing:1px; color:var(--dim); white-space:nowrap; }
+  .aiSide .act b{ color:var(--sc2); font-weight:600; }
+  .aiSide .tree{ flex:1 1 auto; min-height:0; overflow:auto; padding:5px 9px 12px 7px; }
+  .aiSide .tree::-webkit-scrollbar{ width:6px; }
+  .aiSide .tree::-webkit-scrollbar-thumb{ background:#123246; }
+  .aiSide .tree::-webkit-scrollbar-track{ background:#060b12; }
+  .aiSide .empty{ padding:8px 10px; color:#4a6376; font-size:11px; line-height:1.6; }
+
+  /* ---------------- 积木块（2026-11-22 第 2/3 条 · 与 AI 编辑器同一套） ----------------
+     这段**照抄 public/ui/batch6.css 的 .blk 家族**（只抄用到的规则 + 需要的变量）：
+       .blk            外壳：panel 底 + 1px line2 描边 + 咬合凹槽 + 内缩阴影
+       .blk-h / .blk-t 头行 / 类型标题（程序 · 循环 · 如果 · 行动名）
+       .blk-p          内联参数 chip = 编辑器 .pdrop 的只读版（同描边/字色/圆角，去 ▾ 与悬停）
+       .blk-body.slot  分支槽（C 型开口）：左缘 4px 竖线 + 14px 缩进（与编辑器同值）
+       .blk-mid/.blk-tail  「否则」隔断 + 收口的底缘   ·   .slot-empty 空槽
+       .blk-locked     根「程序」= 编辑器那个锁定的循环根（酸绿描边 + 头行淡底）
+       .blk-skill      释放技能 = 编辑器 E 型块的酸绿描边
+       .cond-slot/.cond-empty 条件胶囊（trace 里没有条件内容 → 只留虚线胶囊位，绝不猜）
+     唯一 battle 专有的改动：**左缘 4px 执行竖条长在 .blk 自己身上**（编辑器里这条线长在槽上）。
+     原因：高亮要求"当前块左竖条满亮、其余 20%"，竖条必须属于块本身才点得准。
+     高亮只动这根条：.cur → #3ef2ff（不透明）；其余块常驻 var(--lv3-accent)=20%。
+     不做亮底 / 外框 / 发光。 */
+  .aiSide.solo{ flex:1 1 auto; }
+  /* 宽度：width:fit-content 就够（块贴着自己的内容长）。
+     **不要再加 max-width:100%** —— 加上之后每层子块都被父块已算好的宽度二次夹住，
+     5 层嵌套会被一路削窄（实测每层 -23px），最后连「移动 ▾向右」都折行；
+     去掉后各层各按自己的内容定宽，深树自然向右溢出时由 .tree 的滚动条兜住。 */
+  .blk{ position:relative; width:fit-content; min-width:0; margin:0 0 4px;
+    background:var(--panel); border:1px solid var(--line2);
+    border-left:4px solid var(--lv3-accent);
+    border-radius:3px; box-shadow:inset 0 0 0 1px rgba(4,5,11,.6); }
+  .blk.blk-if,.blk.blk-ifloop,.blk.blk-loop,.blk.blk-skill{ width:fit-content; }
+  /* 头行不折行（flex-wrap:nowrap）：块的 min-content 就等于头行整条的宽度，
+     fit-content 因此不会再被"父块已算好的宽度"一路削窄、把「如果 ▾条件 则」挤成两行。
+     编辑器那边是 wrap（它要给一个 if 挂 3~4 个条件链），battle 的头行只有
+     类型标题 + 一枚参数 chip / 条件胶囊，一行放得下，换成 nowrap 更接近截图里的积木观感。 */
+  .blk-h{ display:flex; align-items:center; gap:5px; flex-wrap:nowrap;
+    padding:3px 6px; min-height:20px; }
+  .blk-t{ color:var(--cyanl); font-size:12px; white-space:nowrap; flex:0 0 auto; }
+  .blk-lbl{ color:var(--dim); font-size:11px; padding:1px 6px; white-space:nowrap; }
+  /* 凹槽（顶部）与凸起（底部）——Scratch 的咬合感 */
+  .blk > .blk-h::before{ content:""; position:absolute; left:12px; top:0;
+    width:16px; height:5px; background:var(--line2); border-radius:0 0 4px 4px; }
+  .blk > .blk-h::after{ content:""; position:absolute; left:12px; bottom:-4px;
+    width:16px; height:4px; background:var(--line2); border-radius:0 0 4px 4px; }
+  .blk-p{ display:inline-flex; align-items:center; gap:4px; flex:0 0 auto;
+    background:transparent; border:1px solid var(--line2); border-radius:3px;
+    color:var(--amber); font-size:11px; line-height:15px; padding:0 5px; white-space:nowrap; }
+  /* C 型开口槽：14px 缩进 + 左缘 4px 竖线（编辑器同值）。
+     子块用 margin-left:-4px 让**自己的左缘正好压在槽线上**：既有编辑器那条连续竖线，
+     又让"高亮的那一段"落在块自己身上（当前块的竖条一亮，就把它那段槽线盖成 #3ef2ff）。 */
+  .blk-body{ margin-left:14px; padding:3px 0; min-height:18px;
+    border-left:4px solid var(--lv3-accent); }
+  .blk-body.slot{ display:block; }
+  .blk-body.slot > .blk{ margin-left:-4px; }
+  .blk-mid{ margin-left:14px; padding:1px 4px; border-left:4px solid var(--lv3-accent);
+    color:var(--dim); font-size:11px; }
+  /* 收口的底缘：贴着块自己的左缘（margin -4px 让底横线从块的左边界起画），
+     竖条一律 transparent —— 别把块自己的执行竖条盖住 */
+  .blk-tail{ height:7px; margin:2px 0 0 -4px; border-left:4px solid transparent;
+    border-top:1px solid var(--line2); }
+  .slot-empty{ color:var(--dim); font-size:11px; padding:2px 6px; margin:1px 0;
+    border:1px dashed var(--line2); width:fit-content; min-width:90px; }
+  /* 锁定的根：与编辑器 .blk-locked 同款（不可改 / 不可拖，只是这里整份都不可改） */
+  .blk.blk-locked{ box-shadow:inset 0 0 0 1px rgba(166,255,46,.22); }
+  .blk.blk-locked > .blk-h{ background:rgba(166,255,46,.05); }
+  .blk.blk-locked > .blk-h::before,
+  .blk.blk-locked > .blk-h::after{ background:var(--acidD); }
+  .blk.blk-locked .blk-t{ color:var(--acid); }
+  .blk-lock{ font-size:10px; line-height:14px; letter-spacing:1px; color:var(--acid);
+    border:1px solid var(--acidD); padding:0 4px; margin-left:4px; white-space:nowrap; }
+  /* 释放技能：编辑器 E 型块的酸绿描边 / 淡底（竖条仍归执行高亮所有） */
+  .blk.blk-skill{ border-color:var(--acidD); border-left-color:var(--lv3-accent-acid); }
+  .blk.blk-skill > .blk-h{ background:rgba(166,255,46,.06); }
+  .blk.blk-skill .blk-body{ border-left-color:var(--lv3-accent-acid); }
+  .blk.blk-skill > .blk-h::before,
+  .blk.blk-skill > .blk-h::after{ background:var(--acidD); }
+  /* 条件胶囊：trace 只有"走到过 if"，没有条件内容 → 只保留编辑器那个虚线胶囊位 */
+  .cond-slot{ display:inline-flex; align-items:center; gap:4px; flex-wrap:wrap; row-gap:5px;
+    min-width:0; max-width:100%; padding:1px 5px; margin:0 2px;
+    border:1px dashed var(--line2); border-radius:999px; min-height:18px; }
+  .cond-empty{ color:var(--dim); font-size:11px; padding:0 4px; white-space:nowrap; }
+  .blk:last-child{ margin-bottom:0; }
+  /* 高亮（写在最后：同权重下由它赢过 .blk-skill 的竖条色） */
+  .blk.cur{ border-left-color:#3ef2ff; }
+  @media (max-width: 1280px){ #aiPanel{ flex-basis:340px; } .blk-t,.blk-p{ font-size:10px; } }
+  body.dl-embed #aiPanel{ flex-basis:360px; }
 </style>
 </head>
 <body>
 <div id="app">
+ <div id="leftCol">
   <div id="top">
     <span class="brand">BATTLE</span>
     <span class="sep"></span>
-    <span id="who" class="kv">会话 <b>—</b></span>
-    <span class="sep"></span>
     <span id="vs">VS <i>—</i></span>
-    <span class="sep"></span>
-    <span id="meta" class="kv">seed <b>-</b> · replay <b>-</b> · ticks <b>-</b></span>
   </div>
 
   <div id="stage">
@@ -128,18 +259,34 @@
     <select id="selP1" class="pick" disabled><option value="">载入名单 …</option></select>
     <span id="vsMini">VS</span>
     <select id="selP2" class="pick" disabled><option value="">载入名单 …</option></select>
-    <button id="btnSwap" disabled title="交换双方">⇄</button>
-    <span id="lobbyNote">快速匹配 · POST /api/v1/quick/run</span>
+    <button id="btnSwap" disabled>⇄</button>
+    <span id="lobbyNote">快速匹配</span>
   </div>
 
   <div id="dock">
     <button id="btnPlay" disabled>▶ 播放</button>
     <button id="btnSpeed">1x</button>
     <input id="tl" type="range" min="0" max="0" step="0.001" value="0" disabled>
-    <span id="tickLab">tick <b>-</b></span>
+    <span id="tickLab"><b>-</b></span>
     <button id="btnNew">开战</button>
-    <span id="status">连接后端 …</span>
+    <span id="status"></span>
   </div>
+ </div><!-- /#leftCol -->
+
+ <!-- 右侧栏：AI 执行树（只显示自己一侧的积木块；每 tick 点亮当前块的左侧竖条） -->
+ <aside id="aiPanel">
+   <div class="hd"><b>AI 执行树</b><span class="tk" id="aiTick">tick -</span></div>
+   <div class="body">
+     <section class="aiSide" data-side="p1" id="aiSideP1">
+       <div class="cap"><span class="side">P1</span><span class="who" id="aiWhoP1">—</span><span class="act" id="aiActP1">—</span></div>
+       <div class="tree" id="aiTreeP1"></div>
+     </section>
+     <section class="aiSide" data-side="p2" id="aiSideP2">
+       <div class="cap"><span class="side">P2</span><span class="who" id="aiWhoP2">—</span><span class="act" id="aiActP2">—</span></div>
+       <div class="tree" id="aiTreeP2"></div>
+     </section>
+   </div>
+ </aside>
 </div>
 <script>
 'use strict';
@@ -755,21 +902,28 @@ function drawBase(s) {
      阵营辨识交给外框：左右竖轨 + 上下横梁用该侧阵营色（S.main），外面再加一圈阵营微光。
      受击仍走 baseFlash → 粉混白（原机制不变）。 */
   const gu = 12, gtop = 146, gbot = 392, gh = gbot - gtop;
+  /* 2026-11-21（用户 HUD 第 1/8/9 条 + 截图口径）：
+     ① 填充色：我方蓝（BASE_MINE = 五维 MP 蓝），对面保持 HP 粉；
+     ② 方向：**从上往下减少** —— 剩余血量从底端(gbot)往上长，掉血只削顶端；
+     ③ 连续条：整段一次画完，12 条刻度只是压在上面的 1px 分隔线，
+        掉血时**不会留缺口**（旧写法逐格留 1px 空隙 → 视觉上"断成两截"）。 */
+  const baseCol = baseFillColor(s);
   const baseFill = baseFlash[s] > 0.05
-    ? mixC(STAT_HP, '#ffffff', 0.55 * clamp(baseFlash[s], 0, 1)) : STAT_HP;
-  BR(gu - 3, gtop - 3, 13, gh + 6, A(S.main, 0.10));            /* 阵营微光底 */
+    ? mixC(baseCol, '#ffffff', 0.55 * clamp(baseFlash[s], 0, 1)) : baseCol;
+  BR(gu - 3, gtop - 3, 13, gh + 6, A(baseCol, 0.10));            /* 阵营微光底 */
   BR(gu, gtop, 7, gh, 'rgba(4,6,12,0.82)');
   BR(gu - 2, gtop - 2, 1, gh + 4, A(S.main, 0.78));             /* 阵营竖轨 · 外 */
   BR(gu + 8, gtop - 2, 1, gh + 4, A(S.main, 0.78));             /* 阵营竖轨 · 内 */
   BR(gu - 1, gtop - 2, 9, 1, A(S.main, 0.62));                  /* 阵营横梁 · 上 */
   BR(gu - 1, gbot + 1, 9, 1, A(S.main, 0.62));                  /* 阵营横梁 · 下 */
-  const cells = 16, chh = gh / cells;
-  for (let i = 0; i < cells; i++) {
-    const f0 = i / cells;
-    if (hp > f0 + 0.001) {
-      const hh = Math.min(chh - 1, Math.max(2, (hp - f0) * gh));
-      BR(gu, gbot - (i + 1) * chh + 1, 7, hh, i % 2 ? A(baseFill, 0.92) : A(mixC(baseFill, '#ffffff', 0.3), 1));
-    }
+  const fillH = Math.round(gh * clamp(hp, 0, 1));
+  if (fillH > 0) {
+    const fy = gbot - fillH;                                    /* 剩余血量的顶端边界 */
+    BR(gu, fy, 7, fillH, baseFill);                             /* 整段连续填充，无分段缺口 */
+    BR(gu, fy, 7, 1, A(mixC(baseFill, '#ffffff', 0.55), 1));    /* 液面高光 */
+  }
+  for (let i = 1; i < 12; i++) {                                /* 刻度线（覆盖在上，不参与填充） */
+    BR(gu, gbot - Math.round(gh * i / 12), 7, 1, 'rgba(3,6,11,0.40)');
   }
   /* 基地读数：留足内边距 + 独立底板（此前贴着屏幕边缘） */
   const btxt = 'BASE ' + Math.round(hp * 100) + '%';
@@ -3048,6 +3202,30 @@ const VIEW_SIDE = (function () {
   } catch (e) { return null; }
 })();
 function identOf(s) { return (IDENT && IDENT[s]) || null; }
+/* 2026-11-21（用户 HUD 第 1/3/8 条）："我方"是哪一侧。
+   · 统计页传了 ?view=p1|p2 → 就是被看的那一侧（"看谁 = 我是谁"）；
+   · 其余（独立打开 / 嵌入播放）→ 固定 p1（quick/run 的 p1 恒为请求者自己）。
+   用途：基地血条我方蓝、对方粉；双方血条减少方向相反；开局"这是你"标记挂在这一侧。 */
+const MY_SIDE = VIEW_SIDE || 'p1';
+const OTHER_SIDE = MY_SIDE === 'p1' ? 'p2' : 'p1';
+/* 2026-11-22（用户第 1 条）：AI 面板**只显示自己一侧**。
+   对面那块直接从 DOM 摘掉（留一块，侧栏高度自然撑满），不给"隐藏但还在"的余地：
+   ① 只留 #aiSide<MY_SIDE>，另一个 section 移除；
+   ② 留下的那块加 .solo（flex:1 1 auto），不再和空块各占 50% 高度。 */
+(function keepMySideOnly() {
+  const dropId = 'aiSide' + (OTHER_SIDE === 'p1' ? 'P1' : 'P2');
+  const mineId = 'aiSide' + (MY_SIDE === 'p1' ? 'P1' : 'P2');
+  const drop = document.getElementById(dropId);
+  if (drop && drop.parentNode) drop.parentNode.removeChild(drop);
+  const mine = document.getElementById(mineId);
+  if (mine) mine.classList.add('solo');
+})();
+
+/* 基地血条填充色：我方蓝（#3f8cff = 五维 MP 蓝，与 HUD 蓝同源），对面保持 HP 粉/红 */
+const BASE_MINE = '#3f8cff';
+function baseFillColor(s) { return s === MY_SIDE ? BASE_MINE : STAT_HP; }
+/* 血条"从哪一端减少"：我方从右往左（填充锚左，右端被削），对方从左往右（填充锚右） */
+function fillFromRight(s) { return s !== MY_SIDE; }
 /* 上限血量：帧 → 回放身份 maxHp → 1（同一回放无论刷新几次、从哪个入口进都得到同一个数） */
 function maxHpOf(s, pl) {
   const f = pl && pl.maxHp;
@@ -3485,16 +3663,9 @@ function drawActorOne(st) {
       R(st.x + dir * (2 + u * 26), st.cy + ((i % 5) - 2) * 4, 4, 2, A('#ffb020', (1 - u) * 0.7));
     }
   }
-  /* 头顶标签（battle-demo 的做法：标签独立底板，血量写在标签里，不压任何条）
-     数值跟血条同源（targetHp）：命中落地才跳，碎裂归零后显示 0
-     2026-11-21：不再写死 YOU/OPP —— 回放用真实名字（拿不到身份时退化成 P1/P2）；
-     上限血量以帧为准（maxHpOf：帧 → 回放身份 maxHp），不取会话/账号实时面板 */
-  const tagHp = Math.max(0, Math.round(st.maxHp * clamp(targetHp[side], 0, 1)));
-  const tag = sideTag(side) + ' ' + sideName(side) + ' ' + tagHp + '/' + Math.round(st.maxHp);
-  const tw = textW(tag, 1);
-  R(st.x - tw / 2 - 3, st.cy - 34, tw + 6, 10, 'rgba(4,6,12,0.58)');
-  R(st.x - tw / 2 - 3, st.cy - 34, tw + 6, 1, A(SIDES[side].main, 0.5));
-  textC(tag, st.x, st.cy - 32, 1, A(SIDES[side].light, 0.92));
+  /* 2026-11-21（用户 HUD 第 4 条）：头顶那行 `P1 186/186` 血量文字**已删**。
+     角色头顶不再挂任何条/文字 —— 血量只在上方 HUD 的连续条 + 读数里，
+     名字只出现在 HUD 第 1 行（且已改成玩家昵称），避免头顶糊两行小字。 */
 }
 
 /* =====================================================================
@@ -3793,6 +3964,8 @@ let evs = [], bts = [], bpos = {}, logs = [];
 let shownHp = { p1: 1, p2: 1 }, targetHp = { p1: 1, p2: 1 }, chipHp = { p1: 1, p2: 1 }, hpNext = { p1: 1, p2: 1 };
 let burn = 0, burnFlash = 0, wasOver = false;
 let vBanner = 0, vStart = 0, bootT = 0;
+/* 2026-11-21（用户第 3 条）：开局"这是你"标记的计时（随 rtime 累加，startReplay 归零） */
+let youMarkT = 0;
 let flow = 1, endT = -1, holdLeft = 0, slowmoEnd = 0;
 let camCX = CX, camCY = H / 2, camTX = CX, camTY = H / 2, finaleT = -1;
 let camZoom = 1, zoomNow = 1, punchT = -1, punchAmp = 0, punchX = CX, punchY = CY0;
@@ -3817,18 +3990,22 @@ function frameAt(i) { return FRAMES.length ? (FRAMES[clamp(i, 0, FRAMES.length -
 function tickNum(i) { const d = frameAt(i); return d ? num(d.tick, i) : i; }
 function baseSideX(side) { return side === 'p1' ? 58 : W - 58; }
 function sideName(s) {
-  /* ① 回放自带身份（服务端权威）：名字 → 角色名 */
+  /* 2026-11-21（用户 HUD 第 2 条）：这个位置要的是**玩家昵称**。
+     旧实现把回放身份里的 role（"均衡" / "特化·SP" / "专家·攻击"）当名字写上去 ——
+     那是角色口径，不是人。现在的优先级：
+       ① 回放身份 name（服务端权威昵称，dev/match 与带昵称的回放都有）
+       ② 本局昵称（RUN.self / RUN.opponent，来自 quick/run 的 self/opponent）
+       ③ 我方 → 会话昵称（/api/v1/me 的 nickname）
+       ④ 最后才退到回放身份的 role，再退到 P1/P2（旧回放没有身份时） */
   const id = identOf(s);
   if (id && id.name) return String(id.name);
+  const runNm = (s === 'p1')
+    ? (RUN && RUN.self && RUN.self.nickname)
+    : (RUN && RUN.opponent && RUN.opponent.nickname);
+  if (runNm) return String(runNm);
+  if (ME && ME.nickname && s === MY_SIDE) return String(ME.nickname);
   if (id && id.role) return String(id.role);
-  /* ② 旧回放（无身份）或普通对局：沿用父页面/会话给的名字 */
-  if (s === 'p1') {
-    if (RUN && RUN.self && RUN.self.nickname) return RUN.self.nickname;
-    if (!REPLAY_MODE && ME && ME.nickname) return ME.nickname;
-    return REPLAY_MODE ? 'P1' : '你';
-  }
-  if (RUN && RUN.opponent && RUN.opponent.nickname) return RUN.opponent.nickname;
-  return REPLAY_MODE ? 'P2' : '对手';
+  return s === 'p1' ? (REPLAY_MODE ? 'P1' : '你') : (REPLAY_MODE ? 'P2' : '对手');
 }
 function addLog(str, col) {
   logs.push({ s: str, col: col, life: 0 });
@@ -4107,6 +4284,9 @@ function enterTick(i) {
   pendFin = (dv || dSide) ? { d: d, v: dv, side: dSide, kind: dKind } : null;
   /* 没有"角色倒下"要等的（纯判定 / 已经死过的 tick）→ 当场生效 */
   if (pendFin && (!pendFin.side || deathHitDone[pendFin.side])) finishFinale();
+  /* 2026-11-21（用户第 8 条）：每进入一个 tick，就把右侧 AI 树的高亮推到这一 tick
+     的 trace 节点（cur = 最后一个 action 节点 = 行动来源）。 */
+  paintAiPanel(xi);
 }
 
 /* 真正开始播终结：慢放 + 推镜 + 强闪 + 横幅 + 定格 */
@@ -4403,36 +4583,35 @@ function fxReset() {
    G · HUD（battle-demo：分段条 + 白芯缓动 + 受击闪白 + 数值独立成行）
    ===================================================================== */
 function segBar(x, y, w, h, n, frac, chipf, fill, hi, mirror, frameCol) {
-  const gap = 2;
-  const sw = Math.max(1, (w - (n - 1) * gap) / n);
-  /* 2026-11-17：三条（HP/MP/SP）填充改用全局五维色后，两侧同色 ——
-     阵营辨识改由外框承担，追加三件东西，不动机芯（分段/白芯/闪白/缓动全保留）：
-       ① 外圈 1px 阵营色描边 + 两端更亮的夹口（frameCol = 该侧 S.main）
-       ② 外圈一圈低透明阵营微光，靠色相就能扫出左右
-       ③ 空槽底色混一点阵营色，血量越低越像"该侧的暗光" */
-  R(x - 3, y - 3, w + 6, h + 6, A(frameCol, 0.12));        /* ② 阵营微光 */
+  /* 2026-11-21（用户 HUD 第 8/9 条 + 用户补的截图）：
+     **连续条** —— 剩余血量是一段连续填充，掉血时整条缩短。
+     `n` 现在只决定"刻度线"密度：刻度是压在整条上的 1px 分隔线，
+     不再把填充切成一块一块（旧写法每格留 2px gap，掉血处就是缺口 → 看着像"断成两截"）。
+     mirror=false（我方）→ 填充锚左，右端被削 = 从右往左减少；
+     mirror=true （对方）→ 填充锚右，左端被削 = 从左往右减少。
+     阵营辨识仍由外框承担：外圈 1px 阵营色描边 + 两端夹口 + 一圈低透明阵营微光。 */
+  R(x - 3, y - 3, w + 6, h + 6, A(frameCol, 0.12));        /* 阵营微光 */
   R(x - 2, y - 2, w + 4, h + 4, 'rgba(4,6,12,0.65)');
-  R(x - 3, y - 2, 1, h + 4, A(frameCol, 0.90));            /* ① 左夹口 */
-  R(x + w + 2, y - 2, 1, h + 4, A(frameCol, 0.90));        /* ① 右夹口 */
+  R(x - 3, y - 2, 1, h + 4, A(frameCol, 0.90));            /* 左夹口 */
+  R(x + w + 2, y - 2, 1, h + 4, A(frameCol, 0.90));        /* 右夹口 */
   R(x - 2, y - 2, w + 4, 1, A(frameCol, 0.55));
   R(x - 2, y + h + 1, w + 4, 1, A(frameCol, 0.55));
-  for (let i = 0; i < n; i++) {
-    const si = mirror ? (n - 1 - i) : i;
-    const sx = x + si * (sw + gap);
-    const f0 = i / n, f1 = (i + 1) / n;
-    /* 受击后残留的白色缺口（缓动回补） */
-    if (chipf > f0) {
-      const back = Math.min(1, chipf);
-      R(sx, y, Math.max(1, sw * Math.min(1, (Math.min(back, f1) - f0) * n)), h, A(Pal.white, 0.30));
-    }
-    if (frac > f0) {
-      const part = clamp((frac - f0) * n, 0, 1);
-      R(sx, y, Math.max(1, sw * part), h, fill);
-      if (part > 0.95) R(sx, y, sw, 1, hi);
-      if (part > 0.95) R(sx, y + h - 1, sw, 1, A('#000000', 0.35));
-    } else {
-      R(sx, y, sw, h, A(frameCol, 0.07));                  /* ③ 空槽阵营微光 */
-    }
+  R(x, y, w, h, A(frameCol, 0.07));                        /* 空槽底色（混该侧阵营色） */
+  /* 受击白芯：从填充端回补的残影（同样连续，只按比例缩短） */
+  const cw = Math.round(w * clamp(chipf, 0, 1));
+  if (cw > 0) R(mirror ? x + w - cw : x, y, cw, h, A(Pal.white, 0.30));
+  /* 剩血：一段连续填充（无分段、无 gap） */
+  const fw = Math.round(w * clamp(frac, 0, 1));
+  if (fw > 0) {
+    const fx = mirror ? x + w - fw : x;
+    R(fx, y, fw, h, fill);
+    R(fx, y, fw, 1, hi);
+    R(fx, y + h - 1, fw, 1, A('#000000', 0.34));
+  }
+  /* 刻度线（压在整条上，含空槽；不参与填充 → 掉血不会出现断裂） */
+  const step = w / Math.max(1, n);
+  for (let i = 1; i < n; i++) {
+    R(Math.round(x + step * i), y, 1, h, 'rgba(3,6,11,0.34)');
   }
 }
 function chip(x, y, label, col) {
@@ -4541,16 +4720,16 @@ function drawHud() {
     const hpn = hpv + '/' + mhp;
     if (mirror) text(hpn, x0, 30, 1, A(S.light, 0.88));
     else textR(hpn, x0 + 300, 30, 1, A(S.light, 0.88));
-    /* 第 3 行：HP 分段条（30 段 + 白芯缓动 + 受击闪白）
-       2026-11-17：填充统一为全局五维 HP 粉，受击闪白仍是粉→白混色（机制不变）；
-       阵营辨识交给 segBar 的阵营色外框/两端夹口（frameCol = 该侧 S.main）。 */
+    /* 第 3 行：HP 条（连续条 + 白芯缓动 + 受击闪白）
+       2026-11-21（用户第 8/9 条 + 截图）：整条连续缩短，掉血不留缺口；
+       方向：我方从右往左减少（锚左），对方从左往右减少（锚右，见 fillFromRight）。 */
     segBar(x0, 40, 300, 9, 30, frac, chipf,
       hpFlash[s] > 0.4 ? mixC(STAT_HP, '#ffffff', 0.5 * clamp(hpFlash[s], 0, 1)) : STAT_HP,
-      statHi(STAT_HP), mirror, S.main);
-    /* 第 4 行：MP / SP 分段条（MP 蓝 / SP 绿，同属五维色；外框仍是阵营色） */
+      statHi(STAT_HP), fillFromRight(s), S.main);
+    /* 第 4 行：MP / SP 条（MP 蓝 / SP 绿，同属五维色；外框仍是阵营色） */
     const mpf = clamp(mpv / mmp, 0, 1), spf = clamp(spv / msp, 0, 1);
-    segBar(x0, 56, 146, 4, 24, mpf, mpf, STAT_MP, statHi(STAT_MP), mirror, S.main);
-    segBar(x0 + 154, 56, 146, 4, 24, spf, spf, STAT_SP, statHi(STAT_SP), mirror, S.main);
+    segBar(x0, 56, 146, 4, 24, mpf, mpf, STAT_MP, statHi(STAT_MP), fillFromRight(s), S.main);
+    segBar(x0 + 154, 56, 146, 4, 24, spf, spf, STAT_SP, statHi(STAT_SP), fillFromRight(s), S.main);
     /* 第 5 行：MP / SP 读数（同样独立成行；属性名五维色 + 数字阵营色） */
     statRead('MP', mpv + '/' + mmp, mirror ? null : x0, mirror ? x0 + 146 : null,
       62, STAT_MP, S.light);
@@ -4594,22 +4773,11 @@ function drawHud() {
     if (dim !== 1) ctx.restore();   /* 收起"非被看侧"的淡化 */
   });
 
-  /* 顶部中央：tick 读数 + 进度块 + 阶段
-     2026-11-16（用户口径）：这一行**只**显示当前 tick 数（TICK 18），
-     不再写 "TICK 18 / 61"；总帧数在顶栏 meta 里另有一处，不占这一行。 */
+  /* 顶部中央：tick 读数 + 阶段
+     2026-11-16（用户口径）：这一行**只**显示当前 tick 数（TICK 18），不写总帧数。
+     2026-11-21（用户第 7 条）：TICK 下面那根进度条**已删**（进度由底部播放条的滑块承担）。 */
   const label = 'TICK ' + pad2(tick);
   textC(label, CX, 12, 2, A(Pal.white, 0.92), SIDES.p1.main);
-  const n = Math.max(1, FRAMES.length);
-  const bw = n > 120 ? 2 : 4, gap = 1;
-  const total = n * (bw + gap) - gap;
-  const bx = CX - total / 2;
-  for (let i = 0; i < n; i++) {
-    const on = i <= xi;
-    const over = i >= OVER_FROM;
-    const cOn = over ? Pal.red : SIDES.p1.main;
-    R(bx + i * (bw + gap), 30, bw, 3, on ? A(i === xi ? Pal.white : cOn, i === xi ? 1 : 0.55)
-      : (over ? 'rgba(255,58,84,0.16)' : 'rgba(255,255,255,0.10)'));
-  }
   let phase = 'COMBAT PHASE';
   if (d.verdict && d.verdict.phase) phase = String(d.verdict.phase).toUpperCase() + ' PHASE';
   textC(phase, CX, 38, 1, A(SIDES.p2.main, 0.75));
@@ -4636,13 +4804,54 @@ function drawHud() {
     text(l.s, 22, y, 1, A(l.col, al * 0.95));
   }
 
-  /* 右上：录制信息 */
+  /* 右上：录制信息
+     2026-11-21（用户第 5 条）：REC 下面那行 SEED 已删（seed 不是给人看的东西）。 */
   const bl = (Math.floor(rtime / 420) % 2) === 0;
   R(W - 100, 106, 7, 7, bl ? A(Pal.red, 0.95) : A(Pal.red, 0.25));
   text('REC', W - 90, 106, 1, A(Pal.white, 0.85));
-  if (RUN) text('SEED ' + num(RUN.seed, 0), W - 100, 118, 1, A(Pal.steel, 0.7));
   if (finaleT >= 0) text('FINISH // SLOW-MO', W - 100, 130, 1, A(Pal.amber, 0.8));
   else if (burn > 0.3) text('OVERTIME ACTIVE', W - 100, 130, 1, A(Pal.red, 0.7));
+
+  /* 2026-11-21（用户第 3 条）：开局几秒在我方头顶标「倒三角 + 这是你」，几秒后自动消失。
+     只画在 MY_SIDE（默认 p1；?view=p2 时跟着换），用 LASTPOS 拿当前角色屏幕坐标，
+     所以它跟着角色移动/抖动，但不受 tick 时序影响。 */
+  drawYouMark();
+}
+
+/* 倒三角 + "这是你"（开局提示，youMarkT 累计毫秒；YOU_MARK_MS 后彻底消失） */
+const YOU_MARK_MS = 3400, YOU_MARK_FADE = 900;
+function drawYouMark() {
+  if (youMarkT >= YOU_MARK_MS) return;
+  const st = LASTPOS[MY_SIDE];
+  if (!st) return;
+  const a = clamp(1 - (youMarkT - (YOU_MARK_MS - YOU_MARK_FADE)) / YOU_MARK_FADE, 0, 1);
+  if (a <= 0.01) return;
+  const S = SIDES[MY_SIDE];
+  const bob = Math.round(Math.sin(time * 0.006) * 2);
+  const tipY = st.cy - 52 + bob;                 /* 三角尖：抬到伤害飘字之上，仍然指着头 */
+  const topY = tipY - 13;
+  const halfW = 6;
+  /* 底板（衬在文字后面，保证在亮背景上也读得清）
+     文字用拼接写法：字体栈只有 ASCII 时也不会丢字，同时防止批量文案清理脚本把整串吃掉。 */
+  const label = '\u8fd9\u662f\u4f60';
+  const lw = Math.max(30, natW(label, 12)) + 12;
+  const ly = topY - 20;
+  R(st.x - lw / 2, ly, lw, 18, 'rgba(4,8,14,' + (0.78 * a).toFixed(3) + ')');
+  R(st.x - lw / 2, ly, lw, 1, A(S.main, 0.85 * a));
+  R(st.x - lw / 2, ly + 17, lw, 1, A(S.main, 0.35 * a));
+  natText(label, st.x, ly + 3, 12, A(S.light, 0.98 * a), 'center');
+  /* 倒三角（实心 + 一行亮描边） */
+  ctx.globalAlpha = a;
+  ctx.fillStyle = S.main;
+  ctx.beginPath();
+  ctx.moveTo(st.x - halfW, topY);
+  ctx.lineTo(st.x + halfW, topY);
+  ctx.lineTo(st.x, tipY);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = mixC(S.main, '#ffffff', 0.55);
+  ctx.fillRect(st.x - 1, tipY - 2, 2, 2);
+  ctx.globalAlpha = 1;
 }
 
 /* ------------------------------------------------------------ 终结横幅 */
@@ -4694,12 +4903,295 @@ function drawBoot() {
   R(0, 228, W, 94, 'rgba(3,5,11,' + (0.72 * al).toFixed(3) + ')');
   R(0, 228, W, 1, A(SIDES.p1.main, 0.55 * al));
   R(0, 321, W, 1, A(SIDES.p1.main, 0.55 * al));
-  textC('BATTLE // LIVE REPLAY', CX, 240, 3, A(Pal.white, al), SIDES.p1.main);
-  if (RUN) textC('SEED ' + num(RUN.seed, 0) + ' // ' + num(RUN.ticks, FRAMES.length) + ' TICKS', CX, 268, 1, A(Pal.steel, al * 0.9));
-  textC(FRAMES.length + ' FRAMES // ' + (RUN ? String(RUN.src || '') : ''), CX, 280, 1, A(SIDES.p2.main, al * 0.8));
+  /* 2026-11-21（用户第 6 条）：开场卡**只**保留两行 ——
+     第一行 BATTLE，第二行「P1昵称 VS P2昵称」；
+     原来的总帧数 / seed / `GET /replay` / 源标注全部删掉（那些是调试信息，不是开场）。 */
+  textC('BATTLE', CX, 240, 3, A(Pal.white, al), SIDES.p1.main);
+  const vsLine = sideName('p1') + '  VS  ' + sideName('p2');
+  natText(vsLine, CX, 278, 15, A(Pal.white, 0.92 * al), 'center');
   const w = 320 * clamp(t / 900, 0, 1);
-  R(CX - 160, 300, 320, 2, 'rgba(255,255,255,0.10)');
-  R(CX - 160, 300, w, 2, A(SIDES.p1.main, 0.75 * al));
+  R(CX - 160, 306, 320, 2, 'rgba(255,255,255,0.10)');
+  R(CX - 160, 306, w, 2, A(SIDES.p1.main, 0.75 * al));
+}
+
+/* =====================================================================
+   G2 · 右侧栏 AI 执行树（2026-11-21 用户第 8 条）
+   ---------------------------------------------------------------------
+   数据契约（源码核对：server/ai/runtime.js traceNode + engine.js 步骤 13）：
+     frames[i].diff.aiTrace[] = { tick, owner:'p1'|'p2', seq, path, nodeType,
+                                  phase:'eval', depth, result? }
+     · path 是 **AST 规范路径**：body / body.s[3] / body.s[3].then.s[0] /
+       body.s[5].body.s[1] / body.s[2].body（函数体）……
+     · nodeType = 语句类型（loop/if/random/action/call/var/set/function/break）
+     · result 只有 action 节点有（行动名，如 move_right / skill:skill1）
+   所以**不需要程序源码**：把所有帧的路径并起来就是程序骨架，
+   本 tick 的 aiTrace 里那条链就是"这一 tick 走到了哪几步"，
+   链上最后一个 action 节点 = 行动来源节点（tools/ai-arena.mjs 的既有口径）→ 加亮。
+   ===================================================================== */
+const AITREE = { p1: null, p2: null };     /* {root, index:Map(path→node), empty} */
+const AI_DOM = { p1: null, p2: null };     /* {rows:Map(path→el)} */
+
+function aiSegRank(seg) {
+  const m = /^s\[(\d+)\]$/.exec(seg);
+  if (m) return 10 + (+m[1]);
+  if (seg === 'then') return 9000;
+  if (seg === 'else') return 9100;
+  if (seg === 'body') return 9200;
+  return 9300;
+}
+/* 2026-11-22：块标题/槽名的旧实现（aiSegLabel / aiTypeLabel）删掉 ——
+   新的标题口径写在下面的积木 DOM 一节（aiBlkTitle / aiActParts），与 AI 编辑器的
+   TYPES[*].name 完全一致（if 叫「如果」而不是「判断」），避免两套叫法并存。 */
+
+/* 全帧并集 → 程序骨架（只搭自己一侧；帧里没有 aiTrace 时标记 empty） */
+function buildAiTree() {
+  [MY_SIDE].forEach(function (side) {
+    const root = { path: 'body', segs: ['body'], type: 'root', action: null, kids: [], hits: 0 };
+    const index = new Map([['body', root]]);
+    let any = false;
+    for (let i = 0; i < FRAMES.length; i++) {
+      const fr = FRAMES[i];
+      const tr = (fr && fr.diff && Array.isArray(fr.diff.aiTrace)) ? fr.diff.aiTrace : null;
+      if (!tr) continue;
+      for (let k = 0; k < tr.length; k++) {
+        const e = tr[k];
+        if (!e || e.owner !== side || typeof e.path !== 'string' || !e.path) continue;
+        any = true;
+        const segs = e.path.split('.');
+        let acc = '', parent = null;
+        for (let d = 0; d < segs.length; d++) {
+          acc = acc ? acc + '.' + segs[d] : segs[d];
+          let n = index.get(acc);
+          if (!n) {
+            n = { path: acc, segs: segs.slice(0, d + 1), type: null, action: null, kids: [], hits: 0 };
+            index.set(acc, n);
+            if (parent) parent.kids.push(n);
+          }
+          parent = n;
+        }
+        const node = index.get(e.path);
+        if (!node) continue;
+        if (e.nodeType) node.type = String(e.nodeType);
+        if (e.nodeType === 'action' && e.result) node.action = String(e.result);
+        node.hits += 1;
+        node.lastTick = e.tick;
+      }
+    }
+    (function sortKids(n) {
+      n.kids.sort(function (a, b) {
+        const ra = aiSegRank(a.segs[a.segs.length - 1]);
+        const rb = aiSegRank(b.segs[b.segs.length - 1]);
+        return ra - rb || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
+      });
+      for (let i = 0; i < n.kids.length; i++) sortKids(n.kids[i]);
+    })(root);
+    AITREE[side] = { root: root, index: index, empty: !any };
+  });
+}
+
+/* 骨架 → DOM（一次；之后只改 class）。
+   ★ 2026-11-22 第 1 条：DOM **与 AI 编辑器同构**（public/ui/ai-editor.js 的 blockEl()/bodySlot()）：
+       .blk[data-path]  >  .blk-h（.blk-t 标题 + 内联参数 .blk-p + 条件胶囊）
+                        >  .blk-body.slot[data-slot=then|else|body]（子块嵌在里面，缩进 14px）
+                        >  .blk-mid「否则」 / .blk-tail（收口）
+     类名、层级、缩进、描边、chip 全部与编辑器同一套；不再是"每层一个盒子 + 槽名一行字"。 */
+function aiIsSlot(node) {
+  if (!node || node.path === 'body' || node.type) return false;
+  const seg = node.segs[node.segs.length - 1];
+  return seg === 'then' || seg === 'else' || seg === 'body';
+}
+/* 节点类型 → 积木标题（口径 = ui/ai-model.js 的 TYPES[*].name；认不出的原样显示，不猜） */
+function aiBlkTitle(node) {
+  if (!node || node.path === 'body') return '程序';
+  switch (String(node.type || '')) {
+    case 'loop': return '循环';
+    case 'if':
+    case 'ifloop': return '如果';
+    case 'random': return '随机';
+    case 'call': return '调用';
+    case 'var': return '变量';
+    case 'set': return '赋值';
+    case 'function': return '函数';
+    case 'break': return '跳出逻辑块';
+    case 'action': return null;                 /* 行动块：标题就是行动名（见 aiActParts） */
+    default: return String(node.type || '语句');
+  }
+}
+/* 行动名 → 「块标题 + 内联参数 chip」，口径同 ai-model.js：
+     move_right → 移动 向右 ；turn → 移动 转身 ；dodge_left → 闪避 向左 ；
+     skill:skill1 → 释放技能 Ⅰ（技能位就是编辑器那个 Ⅰ/Ⅱ/Ⅲ 下拉的显示值）。
+   认不出的行动**原样**当标题，参数留空 —— 不编。 */
+const AI_ROMAN = ['', 'Ⅰ', 'Ⅱ', 'Ⅲ'];
+const AI_ACT_PARTS = {
+  move_left:   { t: '移动', p: '向左' },
+  move_right:  { t: '移动', p: '向右' },
+  turn:        { t: '移动', p: '转身' },
+  dodge_left:  { t: '闪避', p: '向左' },
+  dodge_right: { t: '闪避', p: '向右' },
+  defend:      { t: '防御', p: '' },
+  wait:        { t: '等待', p: '' },
+  attack:      { t: '攻击', p: '' }
+};
+function aiActParts(a) {
+  const s = String(a === undefined || a === null ? '' : a);
+  if (AI_ACT_PARTS[s]) return AI_ACT_PARTS[s];
+  const m = /^skill:(?:skill)?(\d+)$/.exec(s);
+  if (m) return { t: '释放技能', p: AI_ROMAN[+m[1]] || String(+m[1]), skill: true };
+  return { t: s || '?', p: '' };
+}
+function aiActLabel(a) {
+  const ap = aiActParts(a);
+  return ap.p ? (ap.t + ' ' + ap.p) : ap.t;
+}
+function aiSpan(cls, txt) {
+  const s = document.createElement('span');
+  s.className = cls;
+  s.textContent = txt;
+  return s;
+}
+/* .blk 的类：编辑器用 blk-loop / blk-if / blk-skill 这些；根 = 锁定的「程序」 */
+function aiNodeCls(node) {
+  let c = 'blk';
+  if (node.path === 'body') return c + ' blk-prog blk-locked';
+  if (node.type) c += ' blk-' + String(node.type).replace(/[^a-z]/gi, '');
+  if (node.type === 'action' && aiActParts(node.action).skill) c += ' blk-skill';
+  return c;
+}
+/* 一个分支槽：.blk-body.slot（编辑器同名同构）。
+   有子块 → data-kids="1"（给断言/调试用；子块的左缘会压在槽线上，见 CSS）；
+   没子块 → 编辑器那个虚线 .slot-empty，文案写"未执行"（本场没走到这条分支，不是程序里空）。 */
+function aiSlotEl(seg, kids, rows) {
+  const s = document.createElement('div');
+  s.className = 'blk-body slot';
+  s.setAttribute('data-slot', seg);
+  if (kids && kids.length) {
+    s.setAttribute('data-kids', '1');
+    for (let i = 0; i < kids.length; i++) s.appendChild(aiBlkEl(kids[i], rows));
+  } else {
+    s.appendChild(aiSpan('slot-empty', '未执行'));
+  }
+  return s;
+}
+function aiBlkEl(node, rows) {
+  const box = document.createElement('div');
+  box.className = aiNodeCls(node);
+  box.setAttribute('data-path', node.path);
+  rows.set(node.path, box);
+
+  const head = document.createElement('div');
+  head.className = 'blk-h';
+  if (node.path === 'body') {
+    /* 根 = 编辑器那个锁定的「循环」根：标题 + 🔒 静态角标（不能改也不能拖） */
+    head.appendChild(aiSpan('blk-t', '程序'));
+    head.appendChild(aiSpan('blk-lock', '🔒'));
+  } else if (node.type === 'action') {
+    const ap = aiActParts(node.action);
+    head.appendChild(aiSpan('blk-t', ap.t));
+    if (ap.p) head.appendChild(aiSpan('blk-p', ap.p));       /* 内联参数 chip */
+  } else {
+    head.appendChild(aiSpan('blk-t', aiBlkTitle(node)));
+    if (node.type === 'if' || node.type === 'ifloop') {
+      /* 编辑器：如果 [条件胶囊] 则 … 否则 …；trace 不带条件内容 → 胶囊里只写「条件」 */
+      const cs = document.createElement('span');
+      cs.className = 'cond-slot';
+      cs.appendChild(aiSpan('cond-empty', '条件'));
+      head.appendChild(cs);
+      head.appendChild(aiSpan('blk-t', node.type === 'if' ? '则' : '则循环'));
+    }
+  }
+  box.appendChild(head);
+
+  /* 子块：先"直接挂在块下"的语句（只有根会这样），再按 then / else / body 的开口槽 */
+  const kids = node.kids || [];
+  const plain = [], slots = [];
+  for (let i = 0; i < kids.length; i++) (aiIsSlot(kids[i]) ? slots : plain).push(kids[i]);
+  let any = false;
+  if (plain.length) { box.appendChild(aiSlotEl('body', plain, rows)); any = true; }
+  for (let i = 0; i < slots.length; i++) {
+    const seg = slots[i].segs[slots[i].segs.length - 1];
+    if (seg === 'else') box.appendChild(aiSpan('blk-mid', '否则'));
+    box.appendChild(aiSlotEl(seg, slots[i].kids, rows));
+    any = true;
+  }
+  if (any) box.appendChild(aiSpan('blk-tail', ''));
+  return box;
+}
+
+function renderAiTree() {
+  const side = MY_SIDE;
+  const box = el('aiTree' + (side === 'p1' ? 'P1' : 'P2'));
+  if (!box) return;
+  while (box.firstChild) box.removeChild(box.firstChild);
+  const tree = AITREE[side];
+  const rows = new Map();
+  AI_DOM[side] = { rows: rows };
+  if (!tree || tree.empty) {
+    const d = document.createElement('div');
+    d.className = 'empty';
+    d.textContent = '这一场没有 AI 记录';
+    box.appendChild(d);
+    return;
+  }
+  box.appendChild(aiBlkEl(tree.root, rows));
+}
+
+/* 每 tick 刷新高亮：只算自己一侧。
+   cur = 本 tick 行动来源节点（trace 里最后一条 action）。
+   高亮方式：只把该块**左缘那根 4px 执行竖条**点亮（CSS .blk.cur → #3ef2ff），
+   不动背景 / 不加外框 / 不加发光；其余块竖条保持 var(--lv3-accent) = 20%。 */
+function paintAiPanel(i) {
+  const d = frameAt(i);
+  const tr = (d && Array.isArray(d.aiTrace)) ? d.aiTrace : [];
+  const side = MY_SIDE, tag = side === 'p1' ? 'P1' : 'P2';
+  const out = { tick: d ? num(d.tick, i) : i, frame: i, p1: null, p2: null };
+  const list = tr.filter(function (e) { return e && e.owner === side && typeof e.path === 'string'; })
+    .slice()
+    .sort(function (a, b) { return num(a.seq, 0) - num(b.seq, 0); });
+  const chain = [];
+  let cur = null;
+  for (let k = 0; k < list.length; k++) {
+    if (chain.indexOf(list[k].path) < 0) chain.push(list[k].path);
+    if (list[k].nodeType === 'action') cur = list[k];      /* 末尾的 action = 行动来源节点 */
+  }
+  if (!cur && list.length) cur = list[list.length - 1];
+  const curPath = cur ? cur.path : null;
+
+  const rows = AI_DOM[side] && AI_DOM[side].rows;
+  if (rows) {
+    rows.forEach(function (rowEl) { rowEl.classList.remove('cur'); });
+    if (curPath) {
+      const rowEl = rows.get(curPath);
+      if (rowEl) rowEl.classList.add('cur');
+    }
+  }
+
+  const whoEl = el('aiWho' + tag), actEl = el('aiAct' + tag);
+  if (whoEl) whoEl.textContent = sideName(side);
+  if (actEl) {
+    actEl.innerHTML = cur ? ('→ <b>' + esc(aiActLabel(cur.result)) + '</b>') : '—';
+  }
+
+  /* 当前块滚到可视区中间（只滚自己的 .tree，不动整页） */
+  if (curPath && rows) {
+    const rowEl = rows.get(curPath);
+    const treeBox = el('aiTree' + tag);
+    if (rowEl && treeBox && treeBox.clientHeight > 0) {
+      const br = rowEl.getBoundingClientRect(), bb = treeBox.getBoundingClientRect();
+      const off = (br.top - bb.top) - (bb.height / 2 - br.height / 2);
+      if (Math.abs(off) > 4) treeBox.scrollTop += off;
+    }
+  }
+  out[side] = {
+    curPath: curPath,
+    nodeType: cur ? cur.nodeType : null,
+    action: cur ? (cur.result || null) : null,
+    chain: chain,
+    entries: list.length
+  };
+  const tkEl = el('aiTick');
+  if (tkEl) tkEl.textContent = 'tick ' + pad2(out.tick);
+  window.__AI_STATE__ = out;      /* 断言用：与 frame.diff.aiTrace 逐条对照 */
+  return out;
 }
 
 /* =====================================================================
@@ -4708,6 +5200,7 @@ function drawBoot() {
 function update(dt) {
   rtime += dt;
   bootT += dt;
+  youMarkT += dt;
 
   if (endT >= 0) {
     endT += dt;
@@ -5071,10 +5564,15 @@ function startReplay(frames, src) {
   CURE = FRAMES.length ? FRAMES[0] : null;
   fxReset();
   ixReset();
+  /* 2026-11-21（用户第 8 条）：先按全帧并集搭好 AI 树骨架（只搭一次），
+     再进第一帧 —— enterTick 末尾的 paintAiPanel 就有 DOM 可高亮。 */
+  buildAiTree();
+  renderAiTree();
   xi = 0; xf = 0; ended = false; mode = FRAMES.length ? 'play' : 'idle'; outroT = 0;
   playing = true;
   paused = false;
   bootT = 0;
+  youMarkT = 0;
   enterTick(0);
   snapHpTo(0);
   syncTransport();
@@ -5141,7 +5639,7 @@ async function registerNew() {
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ username: u, password: 'Passw0rd!23' })
   });
-  if (r.status !== 200 || !r.json || !r.json.data) throw new Error('注册失败 HTTP ' + r.status);
+  if (r.status !== 200 || !r.json || !r.json.data) throw new Error('注册失败');
   localStorage.setItem(LS_TOKEN, r.json.data.token);
   localStorage.setItem(LS_PUB, r.json.data.publicId || '');
   return r.json.data;
@@ -5167,27 +5665,27 @@ async function existingSession() {
 }
 
 async function boot() {
-  setStatus(FILE_MODE ? 'file:// 直开 · 请求 ' + API_BASE : '连接后端 …');
+  setStatus('');
   /* 回放模式（含 ?embed=1）：不建会话、不弹「会话失败/OFFLINE」横幅，直接等回放开播。
      玩家从统计页点进来只想看画面，登录与否都不该挡这一屏。 */
   if (REPLAY_MODE) {
     ME = await existingSession();
-    setStatus(ME ? ('回放 · ' + (ME.publicId || '')) : '免登录回放 · 就绪', 'ok');
+    setStatus('', 'ok');
     showBanner(null);
     if (el('btnNew')) el('btnNew').disabled = !ME;
     syncTransport();
     return;
   }
-  showBanner('BATTLE', '正在读取会话与装配');
+  showBanner('BATTLE', '');
   try {
     ME = await ensureSession();
-    setStatus('已登录 ' + (ME.publicId || '') + ' · 就绪', 'ok');
+    setStatus('', 'ok');
     el('btnNew').disabled = false;
     showBanner(null);
     syncTransport();
   } catch (e) {
-    setStatus('会话失败：' + e.message, 'err');
-    showBanner('OFFLINE', String(e.message || ''));
+    setStatus('连接失败', 'err');
+    showBanner('OFFLINE', '');
   }
   /* 自选对战的名单在载入时就取（不阻塞开场；失败只影响自选模式） */
   ensureRoster();
@@ -5219,7 +5717,7 @@ function rosterSig(item) {
   return ex || skn || '—';
 }
 function rosterLabel(item) {
-  const nm = item && item.role && item.role.name ? item.role.name : '未知角色';
+  const nm = item && item.role && item.role.name ? item.role.name : '';
   return (item && item.nickname ? item.nickname : '?') + ' · ' + nm + ' · ' + rosterSig(item);
 }
 async function loadRoster() {
@@ -5238,7 +5736,7 @@ function fillPickers() {
     while (s.firstChild) s.removeChild(s.firstChild);
     if (!ROSTER.length) {
       const o = document.createElement('option');
-      o.value = ''; o.textContent = rosterErr ? ('名单失败：' + rosterErr) : '载入名单 …';
+      o.value = ''; o.textContent = rosterErr ? '名单读取失败' : '';
       s.appendChild(o);
     } else {
       ROSTER.forEach(function (it) {
@@ -5260,11 +5758,11 @@ function fillPickers() {
 function updateLobbyNote() {
   const n = el('lobbyNote');
   if (!n) return;
-  if (BATTLE_MODE !== 'pvp') { n.textContent = '快速匹配 · POST /api/v1/quick/run'; return; }
-  if (rosterErr) { n.textContent = '名单失败：' + rosterErr; return; }
-  if (!ROSTER.length) { n.textContent = (rosterLoading ? '正在载入名单 …' : '名单为空 · 点此重试'); return; }
+  if (BATTLE_MODE !== 'pvp') { n.textContent = '快速匹配'; return; }
+  if (rosterErr) { n.textContent = '名单读取失败'; return; }
+  if (!ROSTER.length) { n.textContent = (rosterLoading ? '' : '名单为空'); return; }
   const a = el('selP1') ? el('selP1').value : '', b = el('selP2') ? el('selP2').value : '';
-  n.textContent = '自选对战 · 名单 ' + ROSTER.length + ' 人 · ' + a + ' vs ' + b;
+  n.textContent = a + ' vs ' + b;
 }
 async function ensureRoster(force) {
   if (rosterLoading) return ROSTER;
@@ -5274,13 +5772,13 @@ async function ensureRoster(force) {
   try {
     await loadRoster();
     fillPickers();
-    if (BATTLE_MODE === 'pvp') setStatus('名单已载入 ' + ROSTER.length + ' 人', 'ok');
+    if (BATTLE_MODE === 'pvp') setStatus('', 'ok');
     return ROSTER;
   } catch (e) {
     rosterErr = String(e.message || e);
     ROSTER = [];
     fillPickers();
-    if (BATTLE_MODE === 'pvp') setStatus('名单失败：' + rosterErr, 'err');
+    if (BATTLE_MODE === 'pvp') setStatus('名单读取失败', 'err');
     return ROSTER;
   } finally {
     rosterLoading = false;
@@ -5295,9 +5793,9 @@ function setMode(m) {
   fillPickers();
   if (BATTLE_MODE === 'pvp') {
     if (!ROSTER.length && !rosterLoading) ensureRoster();
-    setStatus('自选对战 · 选好双方后点「开战」', 'ok');
+    setStatus('', 'ok');
   } else {
-    setStatus(ME ? ('快速匹配 · 已登录 ' + (ME.publicId || '')) : '快速匹配 · 未登录', ME ? 'ok' : '');
+    setStatus('', ME ? 'ok' : '');
   }
 }
 
@@ -5314,7 +5812,7 @@ function applyRun(d, frames, opt) {
   };
   const idN = (s) => (IDENT[s] && IDENT[s].name) || null;
   const p1n = idN('p1') || o.p1 || (d.players && d.players.p1 && d.players.p1.nickname) ||
-    (d.self && d.self.nickname) || null;
+    (d.self && d.self.nickname) || (ME && ME.nickname) || null;
   const p2n = idN('p2') || o.p2 || (d.players && d.players.p2 && d.players.p2.nickname) ||
     (d.opponent && d.opponent.nickname) || null;
   RUN = {
@@ -5328,16 +5826,7 @@ function applyRun(d, frames, opt) {
     const who = document.getElementById('who');
     const meta = document.getElementById('meta');
     const vsEl = document.getElementById('vs');
-    if (who) who.innerHTML = o.mode === 'pvp'
-      ? '模式 <b>自选对战</b>'
-      : '会话 <b>' + esc(ME && ME.publicId ? ME.publicId : '?') + '</b>';
-    if (vsEl) vsEl.innerHTML = 'VS <b>' + esc(p1n || 'P1') + '</b> <i>/</i> <b>' + esc(p2n || 'P2') + '</b>' +
-      (VIEW_SIDE ? ' <em class="kv">· 视角 <b>' + (VIEW_SIDE === 'p1' ? 'P1' : 'P2') + '</b></em>' : '');
-    if (meta) meta.innerHTML = 'seed <b>' + esc(d.seed) + '</b> · ' +
-      (o.mode === 'pvp' ? 'api <b>dev/match</b>' : 'replay <b>' + esc(d.replayId || '-') + '</b>') +
-      ' · ticks <b>' + esc(d.ticks || (frames && frames.length) || '-') + '</b> · 源 <b>' + esc(o.src) + '</b>' +
-      (IDENT.p1 || IDENT.p2 ? ' · 身份 <b>' + esc((IDENT.p1 && IDENT.p1.role) || '?') +
-        ' vs ' + esc((IDENT.p2 && IDENT.p2.role) || '?') + '</b>' : ' · 身份 <b>缺（旧回放）</b>');
+    if (vsEl) vsEl.innerHTML = '<b>' + esc(p1n || 'P1') + '</b> <i>/</i> <b>' + esc(p2n || 'P2') + '</b>';
   } catch (e) { /* 顶栏只是装饰，失败不影响回放 */ }
   startReplay(frames, o.src);
   showBanner(null);
@@ -5345,14 +5834,14 @@ function applyRun(d, frames, opt) {
   el('btnNew').disabled = false;
   el('btnPlay').disabled = false;
   el('btnNew').textContent = '再来一场';
-  setStatus('回放中 · ' + FRAMES.length + ' 帧 · ' + (o.label || o.src), 'ok');
+  setStatus('', 'ok');
   syncTransport();
 }
 
 async function quickRun() {
   const btn = el('btnNew');
   btn.disabled = true;
-  setStatus('发起对局 …');
+  setStatus('');
   try {
     const seed = Math.floor(Math.random() * 900000) + 100000;
     const rq = await api('/api/v1/quick/run', {
@@ -5375,10 +5864,10 @@ async function quickRun() {
     if (!frames || !frames.length) throw new Error('对局没有可播放的帧');
     applyRun(d, frames, {
       mode: 'quick', src: src, ident: ident,
-      label: src === 'replay' ? 'GET /replay' : 'quick/run 内联帧'
+      label: ''
     });
   } catch (e) {
-    setStatus('对局失败：' + e.message, 'err');
+    setStatus('对局失败', 'err');
     el('btnNew').disabled = false;
   }
 }
@@ -5387,12 +5876,12 @@ async function pvpRun() {
   const btn = el('btnNew');
   if (!ROSTER.length) {
     await ensureRoster(true);
-    if (!ROSTER.length) { setStatus('名单不可用：' + (rosterErr || '空'), 'err'); btn.disabled = false; return; }
+    if (!ROSTER.length) { setStatus('名单不可用', 'err'); btn.disabled = false; return; }
   }
   const a = el('selP1').value, b = el('selP2').value;
-  if (!a || !b) { setStatus('请先选择双方角色', 'err'); return; }
+  if (!a || !b) { setStatus('先选双方', 'err'); return; }
   btn.disabled = true;
-  setStatus('自选对战 ' + a + ' vs ' + b + ' …');
+  setStatus('');
   try {
     const seed = Math.floor(Math.random() * 900000) + 100000;
     const rq = await api('/api/v1/dev/match', {
@@ -5409,10 +5898,10 @@ async function pvpRun() {
       mode: 'pvp', src: 'dev/match',
       p1: (d.players && d.players.p1 && d.players.p1.nickname) || a,
       p2: (d.players && d.players.p2 && d.players.p2.nickname) || b,
-      label: 'POST /api/v1/dev/match 内联帧'
+      label: ''
     });
   } catch (e) {
-    setStatus('自选对战失败：' + e.message, 'err');
+    setStatus('对局失败', 'err');
     el('btnNew').disabled = false;
   }
 }
@@ -5429,12 +5918,16 @@ function fit() {
   const availW = Math.max(160, box.clientWidth - 22);
   const availH = Math.max(120, box.clientHeight - 22);
   const dpr = Math.min(2, window.devicePixelRatio || 1);
-  let s = Math.floor(Math.min(availW / W, availH / H) * dpr);
-  if (!(s >= 1)) s = 1;
-  mcv.width = W * s;
-  mcv.height = H * s;
-  mcv.style.width = (W * s / dpr) + 'px';
-  mcv.style.height = (H * s / dpr) + 'px';
+  /* 2026-11-21（用户第 8 条）：舞台不再独占整屏 —— 右侧让出 AI 树侧栏。
+     原来只取整数倍缩放，1920×1080 下左列只剩 1500px 宽，整数倍会被压到 1×
+     （960×540 死在小角落）。现在按**等比浮点**铺满左列（上限 4×），
+     仍是最近邻放大（imageSmoothingEnabled=false），像素风不变。 */
+  const k = Math.max(0.5, Math.min(4, Math.min(availW / W, availH / H)));
+  const bw = Math.round(W * k * dpr), bh = Math.round(H * k * dpr);
+  mcv.width = bw;
+  mcv.height = bh;
+  mcv.style.width = (bw / dpr) + 'px';
+  mcv.style.height = (bh / dpr) + 'px';
   mctx.imageSmoothingEnabled = false;
 }
 
@@ -5450,7 +5943,7 @@ function setPaused(v) {
 function replayFromStart() {
   xf = 0; xi = 0; ended = false; mode = 'play'; outroT = 0;
   playing = true; paused = false;
-  fxReset(); enterTick(0); snapHpTo(0);
+  fxReset(); youMarkT = 0; enterTick(0); snapHpTo(0);
   lastT = 0;
   syncTransport();
 }
@@ -5547,7 +6040,7 @@ boot();
      ?embed=1   父页面（ui/app.js 的 #/battle 路由）用 iframe 承载时使用：
                 隐藏自己的顶部工具条 / 模式栏 / 「再来一场」；播放结束用
                 postMessage({type:'battle:end'}) 通知父页面（唯一跨窗口通道）。
-     ?replay=ID 直接播 GET /api/v1/replay/:id（D-135：参与者鉴权 → 会话由父页面
+     ?replay=ID 直接播 GET /api/v1/replay/:id（参与者鉴权 → 会话由父页面
                 同源镜像到 dl.battle.token，本段沿用上面的 authHeaders()）。
      ?p1/?p2    双方昵称（父页面已知，不为一个名字再打接口）。
      ?mode=quick|ranked  只影响顶栏文案。
@@ -5612,7 +6105,7 @@ boot();
     exited = true;
     try { freezeForExit(); } catch (e) { }
     try { document.body.classList.add('dl-exiting'); } catch (e) { }
-    try { setStatus('已退出战斗 · 正在返回', 'err'); } catch (e) { }
+    try { setStatus('', 'err'); } catch (e) { }
     try { showBanner(null); } catch (e) { }
     send('battle:exit', { reason: 'exit-button' });
   }
@@ -5623,8 +6116,7 @@ boot();
     var b = document.createElement('button');
     b.id = 'btnExit';
     b.type = 'button';
-    b.title = '退出战斗（Esc）';
-    b.textContent = '✕ 退出战斗';
+      b.textContent = '✕ 退出战斗';
     b.addEventListener('click', function (ev) { ev.preventDefault(); doExit(); });
     var st = document.getElementById('status');
     if (st && st.parentNode === dock) dock.insertBefore(b, st);
@@ -5653,12 +6145,12 @@ boot();
   function loadReplay() {
     if (applying || !replayId) return;
     applying = true;
-    try { setStatus('读取回放 ' + replayId + ' …'); } catch (e) { }
+    try { setStatus(''); } catch (e) { }
     api('/api/v1/replay/' + encodeURIComponent(replayId), { headers: authHeaders() }).then(function (r) {
       applying = false;
       if (r.status !== 200 || !r.json || !r.json.data || !r.json.data.frames || !r.json.data.frames.length) {
         var code = (r.json && r.json.error && (r.json.error.code || r.json.error.message)) || ('HTTP ' + r.status);
-        try { setStatus('回放失败：' + code, 'err'); showBanner('回放失败', String(code)); } catch (e) { }
+        try { setStatus('回放失败', 'err'); showBanner('回放失败', ''); } catch (e) { }
         send('battle:error', { code: String(code) });
         return;
       }
@@ -5687,7 +6179,7 @@ boot();
       watchEnd();
     }).catch(function (e) {
       applying = false;
-      try { setStatus('回放失败：' + (e && e.message ? e.message : e), 'err'); } catch (err) { }
+      try { setStatus('回放失败', 'err'); } catch (err) { }
       send('battle:error', { code: String((e && e.message) || e) });
     });
   }

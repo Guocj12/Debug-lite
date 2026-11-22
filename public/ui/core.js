@@ -117,14 +117,13 @@ function api(path, opts) {
         return out;
       }
       if (!ok && !opts.silent) {
-        var m = out.error && out.error.message ? out.error.message
-          : (out.error && out.error.code ? out.error.code : ('请求失败 HTTP ' + r.status));
+        var m = out.error && out.error.message ? out.error.message : '操作没有成功';
         toast(m, 'err');
       }
       return out;
     });
   }).catch(function () {
-    if (!opts.silent) toast('连不上后端 ' + (API_BASE || location.origin), 'err');
+    if (!opts.silent) toast('连不上服务器', 'err');
     return { status: 0, ok: false, data: null, error: { code: 'network', message: '网络不可达' }, json: null };
   });
 }
