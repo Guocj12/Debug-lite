@@ -77,10 +77,13 @@ var PRIMARY = null;   /* 主画布 ctx（第一次见到的非空 ctx），永�
 function withCtx(c, fn) {
   var prevC = P.ctx, prevS = P.scale();
   if (prevC && !PRIMARY) PRIMARY = prevC;
-  P.use(c.g); P.setScale(c.S);
-  Pix.use(c.g); Pix.setScale(c.S);
-  try { fn(); }
-  finally {
+  /* 2026-11-22：切换画布的调用放进 try —— 万一 use/setScale 抛异常，
+     finally 的还原仍会执行，不会把全局单例留在别人的画布上（主界面绘制串台的入口）。 */
+  try {
+    P.use(c.g); P.setScale(c.S);
+    Pix.use(c.g); Pix.setScale(c.S);
+    fn();
+  } finally {
     var back = prevC || PRIMARY;
     P.setScale(prevS); Pix.setScale(prevS);
     if (back) { P.use(back); Pix.use(back); }
@@ -169,7 +172,7 @@ function demoDmg(mult) {
 function buildSkill(host, form, opt) {
   opt = opt || {};
   var SA = window.SkillArt;
-  if (!SA) { host.appendChild(el('div', 'wd-err', 'ui/skillart.js 未加载：技能演示需要它（从 battle.html 抽取的美术）')); return null; }
+  if (!SA) { host.appendChild(el('div', 'wd-err', '技能演示暂不可用')); return null; }
   if (!form) { host.appendChild(el('div', 'wd-err', '未登记的技能形态')); return null; }
 
   /* 场景先算出来：窄版要按"参与者的 x 范围"横向裁一刀，动作带才占满画布 */
@@ -211,8 +214,7 @@ function buildSkill(host, form, opt) {
   var md = el('div', 'wds-meta');
   md.innerHTML = form.meta.map(function (m) {
     return '<span class="wds-kv"><i>' + esc(m[0]) + '</i><b>' + esc(m[1]) + '</b></span>';
-  }).join('') +
-    '<span class="wds-kv is-src"><i>画法</i><b>battle.html · ' + esc(form.art) + '</b></span>';
+  }).join('');
   wrap.appendChild(md);
   host.appendChild(wrap);
 
@@ -237,9 +239,10 @@ function buildSkill(host, form, opt) {
     if (pc && !PRIMARY) PRIMARY = pc;
     var back = pc || PRIMARY;
 
-    SA.use(g2);
-    P.setScale(S); Pix.use(g2); Pix.setScale(S);
+    /* 2026-11-22：切画布同样放进 try —— 抛异常时 finally 仍会把单例还回去 */
     try {
+      SA.use(g2);
+      P.setScale(S); Pix.use(g2); Pix.setScale(S);
       g2.setTransform(1, 0, 0, 1, 0, 0);
       g2.fillStyle = '#05070d';
       g2.fillRect(0, 0, cv.width, cv.height);
@@ -376,7 +379,7 @@ function mountItem(o) {
   /* 数据优先级：图鉴条目（含真实数值+品质） → item-facts 兜底 → 「未登记」 */
   var name = e ? e.name : (fx ? fx.name : o.id);
   var quality = e ? e.quality : null;
-  var lines = e ? e.lines : (fx ? fx.lines : ['这条物品没有登记在 wiki/data/codex.js 里。']);
+  var lines = e ? e.lines : (fx ? fx.lines : ['这条物品没有登记。']);
   var sub = e ? (KIND_CN[e.cat] + ' · ' + e.sub) : (fx ? fx.kindCn : '未登记');
   var desc = e ? e.icon : (fx ? fx.desc : { kind: 'rolePlugin', name: name });
 
@@ -398,7 +401,7 @@ function mountItem(o) {
     '<div class="wdi-d">' + lines.map(function (l) { return esc(l); }).join('<br>') + '</div>' +
     '<div class="wdi-kv">' +
       (e ? ('<span>点数 <b>' + esc(e.pointsText) + '</b></span><span>档位 <b>' + esc(e.tiersText) + '</b></span>') : '') +
-      ((fx && fx.kv) ? fx.kv.map(function (kv) { return '<span>' + esc(kv[0]) + ' <b>' + esc(kv[1]) + '</b></span>'; }).join('') : '') +
+      ((fx && fx.kv && !e) ? fx.kv.map(function (kv) { return '<span>' + esc(kv[0]) + ' <b>' + esc(kv[1]) + '</b></span>'; }).join('') : '') +
     '</div>';
   wrap.appendChild(info);
   o.body.appendChild(wrap);
@@ -416,7 +419,7 @@ function mountItem(o) {
 function mountCodex(o) {
   var C = window.WIKI_CODEX;
   if (!C || !C.entries || !C.entries.length) {
-    o.body.appendChild(el('div', 'wd-err', 'wiki/data/codex.js 未加载：图鉴没有数据'));
+    o.body.appendChild(el('div', 'wd-err', '图鉴没有数据'));
     return;
   }
   var wrap = el('div', 'wcx');
@@ -425,7 +428,6 @@ function mountCodex(o) {
       '<span class="wcx-count">共 <b>' + C.counts.all + '</b> 件 · 角色 <b>' + C.counts.role + '</b> / ' +
         '角色插件 <b>' + C.counts.rolePlugin + '</b> / 技能通用 <b>' + C.counts.skillGen + '</b> / ' +
         '专属 <b>' + C.counts.skillEx + '</b></span>' +
-      '<span class="wcx-hint">点任意图标查看详情 · 专属技能插件会同时演出它改出来的形态</span>' +
     '</div>' +
     '<div class="wcx-tabs" role="tablist"></div>' +
     '<div class="wcx-main">' +
@@ -472,9 +474,6 @@ function mountCodex(o) {
       (e.kv || []).map(function (r) { return '<span>' + esc(r[0]) + ' <b>' + esc(r[1]) + '</b></span>'; }).join('');
     detEl.appendChild(kv);
 
-    var note = el('div', 'wcx-note', esc(e.qualityNote));
-    detEl.appendChild(note);
-
     var lines = el('div', 'wcx-lines');
     lines.innerHTML = e.lines.map(function (l) { return '<div>' + esc(l) + '</div>'; }).join('');
     detEl.appendChild(lines);
@@ -484,8 +483,7 @@ function mountCodex(o) {
       if (form) {
         var box = el('div', 'wcx-demo');
         var h = el('div', 'wcx-demo-h');
-        h.innerHTML = '<span class="wcx-demo-t">装上它之后 · ' + esc(form.cn) + '</span>' +
-          '<span class="wcx-demo-s">' + esc(form.familyCn) + ' · 画法 battle.html · ' + esc(form.art) + '</span>';
+        h.innerHTML = '<span class="wcx-demo-t">装上它之后 · ' + esc(form.cn) + '</span>';
         box.appendChild(h);
         detEl.appendChild(box);
         active = buildSkill(box, form, { compact: true, dur: 3000 });
@@ -709,7 +707,7 @@ function mountSandbox(o) {
   });
   right.appendChild(plugBox);
   right.appendChild(el('div', 'wgs-note', '插件词条只做加法：百分比按基准乘、数值按基准加。<br>' +
-    '仓库里真正的装配要过服务端校验（点数 / 槽位），这里只算给你看。'));
+    '仓库里真正的装配要过服务端校验，这里只算给你看。'));
 
   wrap.appendChild(left);
   wrap.appendChild(right);
@@ -827,7 +825,7 @@ var FORMULAS = {
     consts: 'ATK 19 · 对方 DEF 8 · 暴击倍率 ×2.0',
     head: function () {
       return '暴击 <span class="o">=</span> 命中时按 <span class="v">暴击率</span> 掷一次；' +
-        '暴击伤害 <span class="o">=</span> 普通伤害那串乘法再 <span class="o">×</span> <span class="k">2.0</span>（<span class="k">engine.js:205</span>）';
+        '暴击伤害 <span class="o">=</span> 普通伤害那串乘法再 <span class="o">×</span> <span class="k">2.0</span>';
     },
     calc: function (v) {
       var p = v / 100;
@@ -851,7 +849,7 @@ var FORMULAS = {
     consts: '这一发打掉 11 点',
     head: function () {
       return '回血 <span class="o">=</span> <span class="k">floor</span><span class="o">(</span>伤害 <span class="o">×</span> ' +
-        '<span class="v">吸血比例</span><span class="o">)</span>　（<span class="k">engine.js:223</span>，向下取整、不是四舍五入）';
+        '<span class="v">吸血比例</span><span class="o">)</span>　·　向下取整';
     },
     calc: function (v) {
       var p = v / 100;
@@ -871,14 +869,14 @@ var FORMULAS = {
     head: function () {
       return '反伤 <span class="o">=</span> <span class="k">max</span><span class="o">(</span>1<span class="o">,</span> ' +
         '<span class="k">round</span><span class="o">(</span><span class="k">11.33%</span> <span class="o">×</span> ' +
-        '<span class="v">对方 ATK</span><span class="o">)</span><span class="o">)</span>　（<span class="k">engine.js:242</span>）';
+        '<span class="v">对方 ATK</span><span class="o">)</span><span class="o">)</span>';
     },
     calc: function (v) {
       var t = 0.1133 * v;
       var d = Math.max(1, Math.round(t));
       return {
         live: [['对方 ATK', '= ' + v, 'eq'], ['反伤', String(d), 'out'], ['占其血量', n1(d / 192 * 100) + '%', 'mute']],
-        trace: '0.1133 × ' + v + ' = ' + n2(t) + ' → round → ' + d + ' 点（直扣对方 HP，不过防御、不过压缩）'
+        trace: '0.1133 × ' + v + ' = ' + n2(t) + ' → round → ' + d + ' 点 · 直扣对方 HP，不过防御、不过压缩'
       };
     }
   },
@@ -890,7 +888,7 @@ var FORMULAS = {
     head: function () {
       return '本帧闪避 <span class="o">=</span> <span class="k">min</span><span class="o">(</span>1<span class="o">,</span> ' +
         '<span class="v">面板闪避</span> <span class="o">+</span> <span class="k">0.2</span><span class="o">)</span>' +
-        '　·　闪避成立时伤害 <span class="o">=</span> <span class="k">0</span>（<span class="k">engine.js:188-192</span>）';
+        '　·　闪避成立时伤害 <span class="o">=</span> <span class="k">0</span>';
     },
     calc: function (v) {
       var p = v / 100;
@@ -906,11 +904,11 @@ var FORMULAS = {
   /* 低血加攻：hp/maxHp < 0.5（严格小于）→ 有效atk = atk × (1+0.51)（engine.js:160-172） */
   'lowhp': {
     label: '当前血量', min: 0, max: 100, step: 1, def0: 49, unit: '%',
-    consts: 'ATK 19 · 背水 +51% · 阈值 50%（严格小于）',
+    consts: 'ATK 19 · 背水 +51% · 阈值 50% · 严格小于',
     head: function () {
       return '有效 ATK <span class="o">=</span> <span class="k">19</span> <span class="o">×</span> <span class="o">(</span>1 <span class="o">+</span> ' +
         '<span class="k">0.51</span> 若 血量 <span class="o">&lt;</span> <span class="k">50%</span><span class="o">)</span>' +
-        '　（<span class="k">engine.js:160-172</span>）';
+        '';
     },
     calc: function (v) {
       var ratio = v / 100;
@@ -922,7 +920,7 @@ var FORMULAS = {
       return {
         live: [['血量', '= ' + v + '%', 'eq'], ['有效 ATK', n2(atkEff), on ? 'red' : 'mute'], ['最终伤害', String(d), 'out']],
         trace: atkEff.toFixed(2) + ' × 1.00 × ' + pct1(pen) + ' = ' + n2(raw) + ' → ' + compressNote(raw) +
-          ' = ' + n2(compressV(raw)) + ' → 取整 ' + d + ' 点　（' + (on ? '低于 50%，背水已触发' : '不低于 50%，背水未触发') + '）'
+          ' = ' + n2(compressV(raw)) + ' → 取整 ' + d + ' 点　·　' + (on ? '低于 50%，背水已触发' : '不低于 50%，背水未触发')
       };
     }
   },
@@ -935,7 +933,7 @@ var FORMULAS = {
       return '防御中的 DEF <span class="o">=</span> <span class="v">DEF</span> <span class="o">×</span> <span class="k">1.6</span>' +
         '　→　穿透率 <span class="o">=</span> <span class="k">40</span> <span class="o">÷</span> ' +
         '<span class="o">(</span>DEF×1.6 <span class="o">+</span> <span class="k">40</span><span class="o">)</span>' +
-        '　（<span class="k">engine.js:197</span>）';
+        '';
     },
     calc: function (v) {
       var d1 = v * 1.6;
@@ -947,7 +945,7 @@ var FORMULAS = {
       return {
         live: [['DEF', '= ' + v, 'eq'], ['穿透', pct1(pen), 'mute'], ['最终伤害', String(d), 'out'], ['不防御', String(dNo) + ' 点', 'mute']],
         trace: 'DEF ' + v + ' ×1.6 = ' + n1(d1) + ' → 穿透 40÷' + n1(d1 + DEFK) + ' = ' + pct1(pen) +
-          '；19 × ' + pct1(pen) + ' = ' + n2(raw) + ' → 取整 ' + d + ' 点（不防御时 ' + dNo + ' 点）'
+          '；19 × ' + pct1(pen) + ' = ' + n2(raw) + ' → 取整 ' + d + ' 点 · 不防御时 ' + dNo + ' 点'
       };
     }
   },
@@ -955,11 +953,11 @@ var FORMULAS = {
   /* 真实伤害：p.trueDamage → 穿透率直接置 1，其余链路（背击/暴击/压缩）照旧（engine.js:198） */
   'true-damage': {
     label: '对方 DEF', min: 0, max: 64, step: 1, def0: 64,
-    consts: 'ATK 19 · 倍率 1.00 · 64 = 基地防御（场上最高 DEF）',
+    consts: 'ATK 19 · 倍率 1.00 · 64 = 基地防御 · 场上最高 DEF',
     head: function () {
       return '普通：穿透率 <span class="o">=</span> <span class="k">40</span> <span class="o">÷</span> ' +
         '<span class="o">(</span><span class="v">DEF</span> <span class="o">+</span> <span class="k">40</span><span class="o">)</span>　·　' +
-        '真实伤害：穿透率 <span class="o">=</span> <span class="k">1</span>（<span class="k">engine.js:198</span>）';
+        '真实伤害：穿透率 <span class="o">=</span> <span class="k">1</span>';
     },
     calc: function (v) {
       var pen = 1 - v / (v + DEFK);
@@ -969,7 +967,7 @@ var FORMULAS = {
       return {
         live: [['DEF', '= ' + v, 'eq'], ['普通', String(dN), 'mute'], ['真实伤害', String(dT), 'out'], ['差值', '+' + (dT - dN), 'red']],
         trace: '普通 19 × ' + pct1(pen) + ' = ' + n2(rawN) + ' → 取整 ' + dN +
-          '；真伤 19 × 1 = 19 → ×0.75 = 14.25 → 取整 ' + dT + '（真伤只是跳过减伤，压缩照样生效）'
+          '；真伤 19 × 1 = 19 → ×0.75 = 14.25 → 取整 ' + dT + '　·　真伤只是跳过减伤，压缩照样生效'
       };
     }
   },
@@ -1018,7 +1016,7 @@ function mountFormula(o) {
       '<span class="wg-f-live" data-live>' + liveCells(first.live) + '</span>' +
     '</div>' +
     '<div class="wg-f-trace"><span class="wg-f-ck">算这一下</span><span data-trace>' + esc(first.trace) + '</span></div>' +
-    '<div class="wg-f-note">' + esc(f.consts) + '　·　滑杆与读数同步（input 事件内直接改 DOM）</div>';
+    '<div class="wg-f-note">' + esc(f.consts) + '　·　滑杆与读数同步</div>';
   o.body.appendChild(wrap);
 
   var range = wrap.querySelector('.wg-range');

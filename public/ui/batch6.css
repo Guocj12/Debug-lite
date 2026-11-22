@@ -89,6 +89,29 @@
 .pal-t { font-size:12px; }
 .pal-sub { margin-left:auto; font-size:10px; color:var(--dim); letter-spacing:1px; }
 
+/* 积木数量（2026-11-22）：每个积木右侧显示「剩余/拥有」，基础 5 个显示 ∞。
+   剩余 0 → 整块变暗（仍可见，拖不动）；拥有 0 → 由 JS 直接不渲染这项。 */
+.pal-n {
+  margin-left:auto;
+  font-size:10px; letter-spacing:1px;
+  color:var(--dim);
+  font-variant-numeric:tabular-nums;
+}
+.pal-item[data-left="inf"] .pal-n { color:var(--cyanl); }
+.pal-item.off {
+  opacity:.42;
+  cursor:not-allowed;
+  filter:grayscale(.6);
+}
+.pal-item.off:hover { border-color:var(--line2); color:var(--txt); }
+.pal-item.off .pal-n { color:var(--lv4-warn, #ffb347); }
+@keyframes palNope {
+  0%,100% { transform:translateX(0); }
+  25% { transform:translateX(-3px); }
+  75% { transform:translateX(3px); }
+}
+.pal-item.pal-nope { animation:palNope .28s linear 2; border-color:#ff5a7a; }
+
 /* --------------------------------------------------------------- 画布 */
 .ai-canvas {
   flex:1 1 auto; min-width:0; overflow:auto;

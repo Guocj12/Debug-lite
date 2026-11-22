@@ -151,7 +151,7 @@ function metaOf(fam, v) {
     m.push(['射程', v.range + ' 格']);
     m.push(['范围', ((v.area[1] - v.area[0]) + 1) + ' 格']);
   } else {
-    m.push(['位移', Math.abs(v.distance) + ' 格' + (v.moveDir === 'backward' ? '（背向）' : '')]);
+    m.push(['位移', (v.moveDir === 'backward' ? '背向 ' : '') + Math.abs(v.distance) + ' 格']);
     m.push(['穿人', v.passThroughEnemy ? '可' : '不可']);
   }
   if (fam === 'straight') m.push(['弹幕', '等级 ' + v.bulletLevel + ' · ' + v.bulletCount + ' 发']);
@@ -163,7 +163,7 @@ function metaOf(fam, v) {
   if (cost.sp) parts.push('SP ' + cost.sp);
   m.push(['消耗', parts.length ? parts.join(' · ') : '无']);
   m.push(['冷却', v.cooldown + ' 帧']);
-  m.push(['倍率', v.multiplier ? '×' + Number(v.multiplier).toFixed(2) : '无（不造成伤害）']);
+  m.push(['倍率', v.multiplier ? '×' + Number(v.multiplier).toFixed(2) : '无']);
   if (fam === 'vertical') m.push(['衰减', v.falloff ? String(v.falloff) : '无']);
   const fx = effectLines(v);
   if (fx.length) m.push(['命中效果', fx.join(' / ')]);
@@ -211,12 +211,10 @@ function roleEntries() {
       id: r.id, cat: 'role', kind: 'role', name: r.name,
       sub: r.type === 'balanced' ? '均衡型' : r.type === 'specialized' ? '特化型' : '专家型',
       quality: r.unlockTier, qualityCn: QNAME[r.unlockTier] || r.unlockTier,
-      qualityNote: '解锁段位（数据层 unlockTier）',
       points: null,
-      pointsText: '—（角色不吃插件点数；自带 ' + (qr ? qr.roleSlotRange[0] + '–' + qr.roleSlotRange[1] : '0–2') + ' 个插件槽）',
+      pointsText: '—',
       tiers: [], tiersText: '—',
-      lines: ['HP ' + r.baseStats.hp + ' · ATK ' + r.baseStats.atk + ' · DEF ' + r.baseStats.def + ' · SP ' + r.baseStats.sp + ' · MP ' + r.baseStats.mp,
-        '回复 MP ' + r.regen.mp + ' / SP ' + r.regen.sp + ' 每帧'],
+      lines: ['回复 MP ' + r.regen.mp + ' / SP ' + r.regen.sp + ' 每帧'],
       kv: [['HP', r.baseStats.hp], ['ATK', r.baseStats.atk], ['DEF', r.baseStats.def], ['SP', r.baseStats.sp], ['MP', r.baseStats.mp]],
       icon: { kind: 'role', templateId: r.id, name: r.name, quality: r.unlockTier },
       skillId: null
@@ -242,7 +240,6 @@ function pluginEntry(p) {
     lines.push('真实数值：' + metaOf(TYPE_OF_BASE[baseId], v).map((m) => m[0] + ' ' + m[1]).join(' · '));
     const fx = effectLines(v);
     if (fx.length) lines.push('命中/施放效果：' + fx.join(' / '));
-    if (p.desc) lines.push('表内说明：' + p.desc);
   } else {
     (p.affixes || []).forEach((a) => { if (a.desc) lines.push('词条 · ' + a.desc); });
     if (p.desc) lines.push('说明：' + p.desc);
@@ -252,11 +249,9 @@ function pluginEntry(p) {
   return {
     id: p.id, cat, kind: p.kind, name: p.name, sub: p.category,
     quality: q, qualityCn: QNAME[q] || q,
-    qualityNote: isEx ? '图鉴配色按"专属"统一取橙；实际品质生成时随机，形态覆盖不随品质浮动'
-      : '图鉴配色按点数档取色；实际品质生成时随机（绿→青），数值按品质系数浮动',
     points: p.pointCost === undefined ? null : p.pointCost,
-    pointsText: p.pointCost === undefined ? (isEx ? '—（占技能的唯一专属槽，不花角色点数）' : '—（技能插件不吃角色点数）') : p.pointCost + ' 点',
-    tiers, tiersText: isEx ? '不浮动（专属形态固定）' : tiers.join(' / '),
+    pointsText: p.pointCost === undefined ? '—' : p.pointCost + ' 点',
+    tiers, tiersText: isEx ? '不浮动' : tiers.join(' / '),
     lines: dedup, kv: [['槽位', p.slot === 'exclusive' ? '专属' : p.slot]],
     icon: {
       kind: p.kind, slot: p.slot, category: p.category, quality: q, name: p.name,
@@ -348,11 +343,9 @@ const CODE = HEAD +
       title: '物品图鉴',
       en: 'ITEM CODEX',
       body:
-        '<p>11 个角色 + 63 个插件（40 角色插件 / 7 技能通用 / 16 专属技能）的<b>一页图鉴</b>：' +
+        '<p>11 个角色 + 63 个插件的<b>一页图鉴</b>：' +
         '左边是分类图标网格，点任意一格在右边看详情；点开<b>专属技能插件</b>时，详情里会直接插入' +
-        '它把技能改成什么样的<b>实机演示</b>（画法取自 battle.html）。</p>' +
-        '<p>图标用游戏内同一套图标引擎（<code>ui/iconkit.js</code>），数值全部来自 ' +
-        '<code>server/data/plugins.json</code> 与 <code>role-templates.json</code>。</p>' +
+        '它把技能改成什么样的<b>实机演示</b>。</p>' +
         '<div data-demo="codex" data-id="codex"></div>'
     }]
   });
@@ -367,11 +360,8 @@ const CODE = HEAD +
       title: '技能演示（20 形态）',
       en: 'SKILL DEMOS',
       body:
-        '<p>四类技能各一段<b>实机画法</b>：近战（刀光弧）、平射（光矛 + 拖尾）、定点（天坠贯穿的光柱）、' +
-        '位移（冲刺残影 + 擦痕）。下面 4 块是默认形态，再往下 16 块是 16 个专属插件把技能改成的样子。</p>' +
-        '<p>画法全部由 <code>scripts/build-skillart.cjs</code> 从 <code>public/battle.html</code> 逐字抽取' +
-        '（4 段基础 + 16 段专属 + 21 个工具箱函数 + 粒子系统）；数值由 <code>scripts/build-codex.cjs</code> ' +
-        '从 <code>skill-templates.json</code> 与 <code>plugins.json</code> 的 overrides 合并而来，标签一律中文。</p>' +
+        '<p>四类技能各一段：近战、平射、定点、' +
+        '位移。下面 4 块是默认形态，再往下 16 块是 16 个专属插件把技能改成的样子。</p>' +
         '<h3>默认形态 4</h3>' +
         '<div data-demo="skill" data-id="skill_melee" data-title="近战 · 三格扇刃"></div>' +
         '<div data-demo="skill" data-id="skill_straight" data-title="平射 · 单发光矛"></div>' +

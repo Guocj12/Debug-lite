@@ -7,7 +7,7 @@
    物品格：一律用 catalog 的图标引擎（IconKit.describe + paint），按品质上色 + 品质框，
            点数用左下角方块表示（role=pluginPoints / rolePlugin=pointCost / skillPlugin=affixes 数）
    动作：POST /api/v1/me/warehouse/dismantle    {uids:[...]}   → 成功后刷新
-         POST /api/v1/me/warehouse/open-package {packageUids:[...]}
+   （开箱相关接口前端不再调用：开箱界面已整体下线）
    设计约束：一屏只说仓库这一件事；词条全文、插槽结构放右侧详情；
              拆解是危险操作 → 原地二次确认（不做第二层弹窗）。
    ===================================================================== */
@@ -17,23 +17,21 @@ var Warehouse = (function () {
 
 var QNAME = { common:'COMMON', rare:'RARE', epic:'EPIC', legendary:'LEGENDARY', mythic:'MYTHIC' };
 var QCN = { common:'绿', rare:'蓝', epic:'紫', legendary:'橙', mythic:'青' };
-var KIND_CN = { role:'角色', skill:'技能', rolePlugin:'角色插件', skillPlugin:'技能插件', package:'包', aiNode:'AI 节点' };
-/* 包的种类中文（种类源 = 服务端 package-config.json 的 packageKind；未登记值原样显示） */
-var PKG_CN = { role:'角色包', skill:'技能包', rolePlugin:'角色插件包', skillPlugin:'技能插件包', aiNode:'AI 节点包' };
+var KIND_CN = { role:'角色', skill:'技能', rolePlugin:'角色插件', skillPlugin:'技能插件', aiNode:'AI 节点' };
 /* 图标引擎（catalog 原样移植）：describe(服务端物品) → paint(格子) */
 var IK = window.IconKit;
 
-/* 格子尺寸：角色/插件沿用 catalog 的 78/60；技能是宽卡 216×86（catalog 同款） */
+/* 格子尺寸：角色/插件沿用 catalog 的 78/60；技能是宽卡 216×86（catalog 同款）。
+   分类只有这 5 个：包（kind=package）不再出现在任何页签里。 */
 var TABS = [
   { key:'role', cn:'角色', w:78, h:78 },
   { key:'skill', cn:'技能', w:216, h:86 },
   { key:'rolePlugin', cn:'角色插件', w:60, h:60 },
   { key:'skillPlugin', cn:'技能插件', w:60, h:60 },
-  { key:'package', cn:'包', w:60, h:60 },
   { key:'aiNode', cn:'AI 节点', w:60, h:60 }
 ];
 
-var S = { els:null, tab:'role', sel:null, wait:false, raf:0, t:0, last:0, cells:[], host:null, opts:null, cfg:null, modalCells:[] };
+var S = { els:null, tab:'role', sel:null, wait:false, raf:0, t:0, last:0, cells:[], host:null, opts:null, cfg:null };
 
 /* ------------------------------------------------- 已装配：uid → 配置号 1/2/3 */
 /* 数据源：GET /api/v1/me/configs —— 三份配置的 loadout 里引用的 uid（角色/技能模板本体
@@ -225,12 +223,6 @@ function tick(now) {
       if (!d.warned) { d.warned = true; console.error('[warehouse] 详情图标绘制失败 glyph=' + d.desc.glyph, e); }
     }
   }
-  /* 弹窗里的图标（开包结果卡 / 物品详情弹窗）：随弹窗关闭自动出列，不用单独起一条 rAF */
-  for (var j = S.modalCells.length - 1; j >= 0; j--) {
-    var mc = S.modalCells[j];
-    if (!mc.host || !mc.host.isConnected) { S.modalCells.splice(j, 1); continue; }
-    paintCell(mc);
-  }
 }
 
 /* --------------------------------------------------------------- 构建 */
@@ -291,7 +283,7 @@ function renderTabs() {
     });
     tabs.appendChild(b);
   });
-  /* 页签行只有分类，不放动作按钮：开箱入口只留在"包分类为空"的空状态里那一处。 */
+  /* 页签行只有分类，不放动作按钮（也**不再有**任何开箱入口：开箱界面已整体下线）。 */
 }
 
 function renderGrid() {
@@ -301,13 +293,10 @@ function renderGrid() {
   var list = (S.data && S.data.buckets && S.data.buckets[S.tab]) || [];
   var tab = TABS.filter(function (t) { return t.key === S.tab; })[0];
   if (!list.length) {
-    /* 空状态：说清去哪拿，并把入口放在这句话旁边（开箱页是唯一入口，这里只跳转） */
+    /* 空状态：只说这一分类是空的，不放任何跳转入口（开箱入口已整体下线） */
     var empty = el('div', 'empty');
     empty.style.cssText = 'height:280px;';
-    empty.innerHTML = '<div>' + (S.tab === 'package' ? '还没有包' : '这个分类还没有东西') + '</div>';
-    var btn = el('button', 'btn acid', '去开箱');
-    btn.addEventListener('click', function () { goBox(); });
-    empty.appendChild(btn);
+    empty.innerHTML = '<div>这个分类还没有东西</div>';
     pb.appendChild(empty);
     return;
   }
@@ -398,14 +387,12 @@ function renderDetail() {
   }
   var it = findItem(S.sel);
   if (!it) { S.sel = null; renderDetail(); return; }
-  fillDetail(side, it, true);
+  fillDetail(side, it);
 }
 
-/* 详情正文 —— 右侧详情面板与"开包结果里点开的物品详情弹窗"共用这一份渲染：
-   withActions=true  = 面板（带拆解 / 打开包动作）；false = 弹窗（只读）。
-   这样两处的图标、五维、词条、插槽、专属改造永远同一套写法。 */
-function fillDetail(hostBox, it, withActions) {
-  var isSide = !!(S.els && hostBox === S.els.side);
+/* 详情正文 —— 只服务右侧详情面板（带拆解动作）：
+   开包结果弹窗与物品详情弹窗随开箱界面一起下线，这里不再保留"只读弹窗"分支。 */
+function fillDetail(hostBox, it) {
   var q = it.quality || 'common';
   var qcol = 'var(--q-' + q + ')';
   var used = S.data && S.data.usage && S.data.usage[it.uid];
@@ -428,14 +415,7 @@ function fillDetail(hostBox, it, withActions) {
     icWrap.appendChild(dmk);
   }
   row.appendChild(icWrap);
-  if (isSide) S.els.detailIcon = ic;
-  else {
-    var g2 = ic.getContext('2d');
-    g2.imageSmoothingEnabled = false;
-    var rec = { host:ic, g:g2, w:iw, h:ih, desc:ic.desc, uid:it.uid };
-    paintCell(rec);
-    S.modalCells.push(rec);
-  }
+  S.els.detailIcon = ic;
 
   var meta = el('div', '');
   meta.style.cssText = 'min-width:0;';
@@ -494,13 +474,6 @@ function fillDetail(hostBox, it, withActions) {
       bodyScroll.appendChild(el('div', 'kv', '<span>射程</span><b>' + DL.esc(rangeText(p.range)) + '</b>'));
     }
   }
-  /* 包种类 / 质量档：种类决定箱体形状，品质（= 段位）决定颜色，质量档是 4 档百分比 */
-  if (it.kind === 'package') {
-    bodyScroll.appendChild(el('div', 'kv', '<span>包种类</span><b>' +
-      DL.esc(PKG_CN[it.packageKind] || it.packageKind || '-') + '</b>'));
-    bodyScroll.appendChild(el('div', 'kv', '<span>质量档</span><b>' +
-      (it.qualityPercent !== undefined && it.qualityPercent !== null ? it.qualityPercent + '%' : '-') + '</b>'));
-  }
   if (it.desc) bodyScroll.appendChild(el('div', 'affix', '<div class="t">' + DL.esc(it.desc) + '</div>'));
 
   var affs = it.affixes || [];
@@ -542,19 +515,11 @@ function fillDetail(hostBox, it, withActions) {
     }
   }
 
-  if (!withActions) return;
-
-  /* 动作区：拆解危险 → 原地二次确认；包 → 直接开 */
+  /* 动作区：拆解危险 → 原地二次确认（开箱动作已随开箱界面下线，这里只剩拆解） */
   var foot = el('div', '');
   foot.style.cssText = 'display:flex;gap:8px;margin-top:10px;';
   hostBox.appendChild(foot);
 
-  if (it.kind === 'package') {
-    var ob = el('button', 'btn primary', '打开包');
-    ob.addEventListener('click', function () { openPackage(it); });
-    foot.appendChild(ob);
-    return;
-  }
   var db = el('button', 'btn danger', '拆解');
   var armed = false, timer = 0;
   db.addEventListener('click', function () {
@@ -579,103 +544,6 @@ function fillDetail(hostBox, it, withActions) {
   note.textContent = it.kind === 'aiNode' ? '节点不可拆解' : '';
   if (it.kind === 'aiNode') db.disabled = true;
   foot.appendChild(note);
-}
-
-/* ------------------------------------------------------- 开包结果 / 物品详情弹窗 */
-/* 开包结果：把本次开到的每一件按"图标 + 名字 + 品质"摆出来。
-   多个包一起开 → 按包分组（每组一行种类小标题）；单包 → 直接一列。
-   关闭方式全部交给 core.js 的 openModal：点遮罩任意位置 / ✕ / ESC，都只关最上面一层；
-   点其中一件 → 叠一层物品详情弹窗（与本页右侧详情共用 fillDetail）。 */
-var QCOL = { common:'#2ecc71', rare:'#3498db', epic:'#9b59b6', legendary:'#e67e22', mythic:'#1abc9c' };
-
-function dropCard(it, i) {
-  var q = it.quality || 'common';
-  var col = QCOL[q] || '#9aa';
-  var card = el('button', 'drop q-' + q + ' drop-btn');
-  card.type = 'button';
-  card.style.cssText = '--qc:' + col + ';animation-delay:' + (i * 0.06).toFixed(2) + 's;' +
-    'border:0;cursor:pointer;text-align:center;';
-  card.title = it.name || '';
-  var k = (window.DL && DL.uiScale) ? DL.uiScale() : 1;
-  var size = 72;
-  var cvs = document.createElement('canvas');
-  cvs.width = Math.round(size * k);
-  cvs.height = Math.round(size * k);
-  cvs.style.cssText = 'width:' + size + 'px;height:' + size + 'px;display:block;';
-  var desc = descOf(it);
-  var g = cvs.getContext('2d');
-  g.imageSmoothingEnabled = false;
-  var rec = { host:cvs, g:g, w:cvs.width, h:cvs.height, desc:desc, uid:it.uid };
-  paintCell(rec);
-  S.modalCells.push(rec);
-  card.appendChild(cvs);
-
-  var txt = el('div', 'txt');
-  txt.innerHTML =
-    '<div class="nm">' + DL.esc(it.name || '') + '</div>' +
-    '<div class="q" style="color:' + col + '">' + (QNAME[q] || q) + ' · ' +
-      DL.esc(KIND_CN[it.kind] || it.kind || '') + '</div>';
-  card.appendChild(txt);
-  card.addEventListener('click', function () { openItemDetail(it); });
-  return card;
-}
-
-function openItemDetail(it) {
-  DL.openModal({
-    id: 'modal_wh_item',
-    title: '物品详情',
-    width: 420,
-    build: function (body) {
-      body.style.padding = '12px 18px 16px';
-      fillDetail(body, it, false);
-      /* 详情贴着内容长；超过一屏（520）才在面板内滚动 */
-      var sc = body.querySelector('.scroll');
-      if (sc && sc.scrollHeight > 520) sc.style.maxHeight = '520px';
-    },
-  });
-}
-
-function showOpenResult(data) {
-  var groups = [];
-  ((data && data.opened) || []).forEach(function (g) {
-    if (g && g.items && g.items.length) groups.push({ kind:g.packageKind, items:g.items });
-  });
-  var total = groups.reduce(function (n, g) { return n + g.items.length; }, 0);
-  if (!total) {
-    var flat = (data && data.items) || [];
-    if (!flat.length) return false;
-    groups = [{ kind:'', items:flat }];
-    total = flat.length;
-  }
-  /* 宽高贴着内容：一行最多 4 张卡；只有一件时弹窗就只占一件的大小（不留大片空地） */
-  var widest = groups.reduce(function (n, g) { return Math.max(n, g.items.length); }, 1);
-  var cols = Math.max(1, Math.min(4, widest));
-  var width = Math.max(260, 40 + cols * 176 + (cols - 1) * 12);
-  DL.openModal({
-    id: 'modal_pkg_open',
-    title: '本次开出',
-    sub: total + ' 件',
-    width: width,
-    build: function (body) {
-      body.style.padding = '12px 18px 16px';
-      var sc = el('div', 'scroll');
-      sc.style.cssText = 'flex:0 1 auto;min-height:0;display:flex;flex-direction:column;gap:14px;';
-      body.appendChild(sc);
-      groups.forEach(function (g) {
-        if (groups.length > 1) {
-          sc.appendChild(el('div', 'cap', (PKG_CN[g.kind] || '包') + ' · 开出 ' + g.items.length + ' 件'));
-        }
-        var list = el('div', 'drops');
-        list.style.cssText = 'justify-content:center;align-content:flex-start;';
-        g.items.forEach(function (it, i) { list.appendChild(dropCard(it, i)); });
-        sc.appendChild(list);
-      });
-      /* 内容超过一屏才滚：先量内容高度，再钉住上限 */
-      var h = sc.scrollHeight;
-      if (h > 520) sc.style.maxHeight = '520px';
-    },
-  });
-  return true;
 }
 
 /* --------------------------------------------------------------- 请求 */
@@ -717,32 +585,6 @@ function dismantle(it, btn) {
     reload(true);
   });
 }
-function openPackage(it) {
-  if (S.wait) return;
-  S.wait = true;
-  DL.post('/api/v1/me/warehouse/open-package', { packageUids: [it.uid] }, { silent: true }).then(function (r) {
-    S.wait = false;
-    if (!r.ok) {
-      DL.toast('包打不开', 'err');
-      return;
-    }
-    /* 结果展示 = 弹窗（图标 + 名字 + 品质），内容直接取接口回带的开出件；
-       先刷新仓库再弹，弹窗里点开的物品详情能读到最新的装配状态。 */
-    var data = r.data || {};
-    S.sel = null;
-    DL.invalidate(['warehouse', 'me', 'configs']);
-    if (S.opts && S.opts.onChanged) S.opts.onChanged();
-    reload(true).then(function () {
-      if (!showOpenResult(data)) DL.toast('包已打开', 'ok');
-    });
-  });
-}
-/* 空状态里的唯一入口：开箱页（#/box）。开箱本身是独立一屏，仓库不重复实现一遍。 */
-function goBox() {
-  DL.closeModal();
-  DL.Router.go('box');
-}
-
 /* --------------------------------------------------------------- 入口 */
 function mount(host, opts) {
   S.opts = opts || {};
@@ -758,7 +600,6 @@ function unmount() {
   if (S.raf) { cancelAnimationFrame(S.raf); S.raf = 0; }
   S.els = null;
   S.cells = [];
-  S.modalCells = [];
   S.last = 0;
 }
 

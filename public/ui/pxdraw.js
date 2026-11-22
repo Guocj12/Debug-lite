@@ -114,6 +114,10 @@ function line(x0, y0, x1, y1, c, t) {
 }
 function disc(cx, cy, r, c) {
   const rd = Math.round(r * S);
+  /* 最后一道闸（2026-11-22）：半径是「设计像素 × 全局 S」，而 S 是模块级单例，
+     一旦被别的页面/异常路径留在别处，r 合理也会变成几百像素的大圆。NaN/无穷/离奇大半径
+     一律不画 —— 宁可少一个光晕，也不要一块圆盖住整屏。 */
+  if (!isFinite(rd) || !isFinite(cx) || !isFinite(cy) || rd > 4096) return;
   const x = Math.round(cx * S), y = Math.round(cy * S);
   if (rd < 1) { R2(x, y, 1, 1, c); return; }
   ctx.fillStyle = c;
@@ -180,12 +184,18 @@ function poly(pts, c) {
 }
 function glow(cx, cy, r, hex, a) {
   if (a <= 0.004 || r <= 0) return;
+  const prev = ctx.globalCompositeOperation;
   ctx.globalCompositeOperation = 'lighter';
-  const steps = clamp(Math.round(r / 7), 2, 5);
-  for (let i = steps; i >= 1; i--) {
-    disc(cx, cy, Math.max(1, Math.round(r * i / steps)), A(hex, a * (0.10 + 0.30 * (1 - i / steps))));
+  /* 成对恢复放进 finally（2026-11-22）：原来 disc() 抛异常就把 'lighter' 留在画布上，
+     之后所有绘制都变成叠加态，「多个光晕叠加溢出」就是这么来的。 */
+  try {
+    const steps = clamp(Math.round(r / 7), 2, 5);
+    for (let i = steps; i >= 1; i--) {
+      disc(cx, cy, Math.max(1, Math.round(r * i / steps)), A(hex, a * (0.10 + 0.30 * (1 - i / steps))));
+    }
+  } finally {
+    ctx.globalCompositeOperation = prev;
   }
-  ctx.globalCompositeOperation = 'source-over';
 }
 function chamfer(x, y, w, h, cut, col, t) {
   t = t || 1;

@@ -2205,7 +2205,17 @@ function frame(now) {
   ctx = bctx;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalCompositeOperation = 'source-over';
-  R(0, 0, W, H, Pal.ink);
+  /* 清屏**必须绕过 PXD**（2026-11-22 主界面"巨大青色半圆"根因之一）：
+     PXD 是**进程级单例**（一个 ctx + 一个 scale），别的页面会把它临时指到自己的画布上
+     （ui/wiki-demos.js 的 withCtx / 演示循环、ui/skillart.js 的 use）。只要有一条异常路径
+     没还回来，R() 就画到别人的小画布上去了；此时本画布只剩 ctx 自己这几笔，而烘焙背景
+     在地平线以下（设计 y=500 之下）是**半透明/空的** → 那圈青色 halo 每帧被叠一次，
+     1~2s 后饱和成"巨大的青色半圆"盖住中央。ctx 直写 fillRect 保证每帧整块清干净，
+     与 PXD 的 ctx/scale 处于什么状态无关。 */
+  ctx.globalAlpha = 1;
+  if ('filter' in ctx) ctx.filter = 'none';
+  ctx.fillStyle = Pal.ink;
+  ctx.fillRect(0, 0, DW, DH);
   drawBackdrop();
   paintIkTiles(st.t / 1000);
   ctx.save();
@@ -2298,12 +2308,52 @@ function build() {
   DL.bus.on('configs:changed', function () { if (st.mounted) load(true); });
 }
 
+/* 进入主界面的**硬复位**（2026-11-22「间歇性画布错乱」修法之一）
+   ------------------------------------------------------------------
+   PXD / Pix / IconKit 都是进程内单例（各一个 ctx + 一个 scale），ui/wiki-demos.js 的
+   withCtx / 演示循环、ui/skillart.js 的 use() 会把它们临时指到自己的画布上。只要有一条
+   异常路径没还回来，重新进入主界面时**整幅画面都会画到别人的画布上**，主画布只剩烘焙背景，
+   那圈青色 halo 就裸露在中央（用户实拍的那张"巨大青色半圆"）。
+   这里在每次 mount 时把三件事一起复原：
+     ① 尺度/backing/背景：applyScale() 本来只在首次 build() 与 'stage' 事件里跑，
+        重新进入时**从来不会跑** → 缩放和画布尺寸可能停在旧值；
+     ② 画布状态：globalAlpha / globalCompositeOperation / filter / transform 硬复位；
+     ③ 手感态：hover / press / flash / pulse / 自转 / 涟漪 —— 离开时按住的元素不会带回来。 */
+function resetPaint() {
+  applyScale();
+  [bctx, mctx].forEach(function (g) {
+    if (!g) return;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalAlpha = 1;
+    g.globalCompositeOperation = 'source-over';
+    if ('filter' in g) g.filter = 'none';
+  });
+  ctx = bctx;
+  P.use(bctx); Pix.use(bctx);
+  if (IK && IK.use) IK.use(bctx);
+  P.setScale(S); Pix.setScale(S);
+}
+function resetFeel() {
+  st.hover = null; st.down = null;
+  st.spin = 0; st.spinOn = false; st.kick = -1;
+  st.miss = null; st.note = null; st.lastMiss = -1e9;
+  st.t = 0;                       /* 动画时钟从头走：半径/相位类算式不会继承离开前的值 */
+  tilePaintT = -1;                /* 图标贴图立刻重烤一帧 */
+  NAME_SITES.length = 0;
+  for (var i = 0; i < ELEMS.length; i++) {
+    var el = ELEMS[i];
+    el.hov = 0; el.held = false; el.relT = 2; el.flash = 0; el.pulse = -1;
+  }
+}
+
 function mount(hostEl) {
   if (!layer) build();
   if (layer.parentNode !== hostEl) hostEl.appendChild(layer);
   layer.style.display = '';
   st.mounted = true;
   st.last = 0;
+  resetPaint();
+  resetFeel();
   if (!st.raf) st.raf = requestAnimationFrame(frame);
   load(false);
 }

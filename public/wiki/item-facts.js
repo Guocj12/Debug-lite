@@ -1,7 +1,7 @@
 /* 自动生成：物品/角色演示卡的真实数值（来源 server/data） */
 window.WIKI_ITEM_FACTS = {
  "rp_atk_pct_c1": {
-  "name": "攻击提升·百分比（1 点）",
+  "name": "攻击提升·百分比 · 1 点",
   "quality": null,
   "kindCn": "角色插件",
   "desc": {
@@ -9,10 +9,10 @@ window.WIKI_ITEM_FACTS = {
    "slot": "atk",
    "category": "攻击提升",
    "quality": null,
-   "name": "攻击提升·百分比（1 点）"
+   "name": "攻击提升·百分比 · 1 点"
   },
   "lines": [
-   "攻击 +8.5%（标准值，随品质浮动）"
+   "攻击 +8.5%"
   ],
   "kv": [
    [
@@ -41,7 +41,7 @@ window.WIKI_ITEM_FACTS = {
    "name": "攻击提升·百分比"
   },
   "lines": [
-   "攻击 +17%（标准值，随品质浮动）"
+   "攻击 +17%"
   ],
   "kv": [
    [
@@ -59,7 +59,7 @@ window.WIKI_ITEM_FACTS = {
   ]
  },
  "rp_atk_pct_c3": {
-  "name": "攻击提升·百分比（3 点）",
+  "name": "攻击提升·百分比 · 3 点",
   "quality": null,
   "kindCn": "角色插件",
   "desc": {
@@ -67,10 +67,10 @@ window.WIKI_ITEM_FACTS = {
    "slot": "atk",
    "category": "攻击提升",
    "quality": null,
-   "name": "攻击提升·百分比（3 点）"
+   "name": "攻击提升·百分比 · 3 点"
   },
   "lines": [
-   "攻击 +25.5%（标准值，随品质浮动）"
+   "攻击 +25.5%"
   ],
   "kv": [
    [
@@ -88,7 +88,7 @@ window.WIKI_ITEM_FACTS = {
   ]
  },
  "rp_atk_flat_c1": {
-  "name": "攻击提升·数值（1 点）",
+  "name": "攻击提升·数值 · 1 点",
   "quality": null,
   "kindCn": "角色插件",
   "desc": {
@@ -96,10 +96,10 @@ window.WIKI_ITEM_FACTS = {
    "slot": "atk",
    "category": "攻击提升",
    "quality": null,
-   "name": "攻击提升·数值（1 点）"
+   "name": "攻击提升·数值 · 1 点"
   },
   "lines": [
-   "攻击 +1.275（标准值，随品质浮动）"
+   "攻击 +1.275"
   ],
   "kv": [
    [
@@ -128,7 +128,7 @@ window.WIKI_ITEM_FACTS = {
    "name": "攻击提升·数值"
   },
   "lines": [
-   "攻击 +2.55（标准值，随品质浮动）"
+   "攻击 +2.55"
   ],
   "kv": [
    [
@@ -146,7 +146,7 @@ window.WIKI_ITEM_FACTS = {
   ]
  },
  "rp_atk_flat_c3": {
-  "name": "攻击提升·数值（3 点）",
+  "name": "攻击提升·数值 · 3 点",
   "quality": null,
   "kindCn": "角色插件",
   "desc": {
@@ -154,10 +154,10 @@ window.WIKI_ITEM_FACTS = {
    "slot": "atk",
    "category": "攻击提升",
    "quality": null,
-   "name": "攻击提升·数值（3 点）"
+   "name": "攻击提升·数值 · 3 点"
   },
   "lines": [
-   "攻击 +3.825（标准值，随品质浮动）"
+   "攻击 +3.825"
   ],
   "kv": [
    [
@@ -175,7 +175,7 @@ window.WIKI_ITEM_FACTS = {
   ]
  },
  "rp_hp_pct_c1": {
-  "name": "生命强化·百分比（1 点）",
+  "name": "生命强化·百分比 · 1 点",
   "quality": null,
   "kindCn": "角色插件",
   "desc": {
@@ -183,10 +183,10 @@ window.WIKI_ITEM_FACTS = {
    "slot": "hp",
    "category": "生命强化",
    "quality": null,
-   "name": "生命强化·百分比（1 点）"
+   "name": "生命强化·百分比 · 1 点"
   },
   "lines": [
-   "生命 +8.5%（标准值，随品质浮动）"
+   "生命 +8.5%"
   ],
   "kv": [
    [
@@ -215,7 +215,7 @@ window.WIKI_ITEM_FACTS = {
    "name": "生命强化·百分比"
   },
   "lines": [
-   "生命 +17%（标准值，随品质浮动）"
+   "生命 +17%"
   ],
   "kv": [
    [
@@ -233,7 +233,7 @@ window.WIKI_ITEM_FACTS = {
   ]
  },
  "rp_hp_pct_c3": {
-  "name": "生命强化·百分比（3 点）",
+  "name": "生命强化·百分比 · 3 点",
   "quality": null,
   "kindCn": "角色插件",
   "desc": {
@@ -241,10 +241,10 @@ window.WIKI_ITEM_FACTS = {
    "slot": "hp",
    "category": "生命强化",
    "quality": null,
-   "name": "生命强化·百分比（3 点）"
+   "name": "生命强化·百分比 · 3 点"
   },
   "lines": [
-   "生命 +25.5%（标准值，随品质浮动）"
+   "生命 +25.5%"
   ],
   "kv": [
    [
@@ -262,7 +262,7 @@ window.WIKI_ITEM_FACTS = {
   ]
  },
  "rp_hp_flat_c1": {
-  "name": "生命强化·数值（1 点）",
+  "name": "生命强化·数值 · 1 点",
   "quality": null,
   "kindCn": "角色插件",
   "desc": {
@@ -270,10 +270,10 @@ window.WIKI_ITEM_FACTS = {
    "slot": "hp",
    "category": "生命强化",
    "quality": null,
-   "name": "生命强化·数值（1 点）"
+   "name": "生命强化·数值 · 1 点"
   },
   "lines": [
-   "生命 +8.075（标准值，随品质浮动）"
+   "生命 +8.075"
   ],
   "kv": [
    [
@@ -302,7 +302,7 @@ window.WIKI_ITEM_FACTS = {
    "name": "生命强化·数值"
   },
   "lines": [
-   "生命 +16.15（标准值，随品质浮动）"
+   "生命 +16.15"
   ],
   "kv": [
    [
@@ -320,7 +320,7 @@ window.WIKI_ITEM_FACTS = {
   ]
  },
  "rp_hp_flat_c3": {
-  "name": "生命强化·数值（3 点）",
+  "name": "生命强化·数值 · 3 点",
   "quality": null,
   "kindCn": "角色插件",
   "desc": {
@@ -328,10 +328,10 @@ window.WIKI_ITEM_FACTS = {
    "slot": "hp",
    "category": "生命强化",
    "quality": null,
-   "name": "生命强化·数值（3 点）"
+   "name": "生命强化·数值 · 3 点"
   },
   "lines": [
-   "生命 +24.225（标准值，随品质浮动）"
+   "生命 +24.225"
   ],
   "kv": [
    [
@@ -349,7 +349,7 @@ window.WIKI_ITEM_FACTS = {
   ]
  },
  "rp_def_flat_c1": {
-  "name": "防御强化·数值（1 点）",
+  "name": "防御强化·数值 · 1 点",
   "quality": null,
   "kindCn": "角色插件",
   "desc": {
@@ -357,10 +357,10 @@ window.WIKI_ITEM_FACTS = {
    "slot": "def",
    "category": "防御强化",
    "quality": null,
-   "name": "防御强化·数值（1 点）"
+   "name": "防御强化·数值 · 1 点"
   },
   "lines": [
-   "防御 +4.08（标准值，按 (def+defK) 基准；随品质浮动）"
+   "防御 +4.08"
   ],
   "kv": [
    [
@@ -389,7 +389,7 @@ window.WIKI_ITEM_FACTS = {
    "name": "防御强化·数值"
   },
   "lines": [
-   "防御 +8.16（标准值，按 (def+defK) 基准；随品质浮动）"
+   "防御 +8.16"
   ],
   "kv": [
    [
@@ -407,7 +407,7 @@ window.WIKI_ITEM_FACTS = {
   ]
  },
  "rp_def_flat_c3": {
-  "name": "防御强化·数值（3 点）",
+  "name": "防御强化·数值 · 3 点",
   "quality": null,
   "kindCn": "角色插件",
   "desc": {
@@ -415,10 +415,10 @@ window.WIKI_ITEM_FACTS = {
    "slot": "def",
    "category": "防御强化",
    "quality": null,
-   "name": "防御强化·数值（3 点）"
+   "name": "防御强化·数值 · 3 点"
   },
   "lines": [
-   "防御 +12.24（标准值，按 (def+defK) 基准；随品质浮动）"
+   "防御 +12.24"
   ],
   "kv": [
    [
@@ -436,7 +436,7 @@ window.WIKI_ITEM_FACTS = {
   ]
  },
  "rp_sp_opt_c1": {
-  "name": "SP 优化·上限（1 点）",
+  "name": "SP 优化·上限 · 1 点",
   "quality": null,
   "kindCn": "角色插件",
   "desc": {
@@ -444,10 +444,10 @@ window.WIKI_ITEM_FACTS = {
    "slot": "sp",
    "category": "SP 优化",
    "quality": null,
-   "name": "SP 优化·上限（1 点）"
+   "name": "SP 优化·上限 · 1 点"
   },
   "lines": [
-   "SP 上限 +8.5%（标准值，随品质浮动）"
+   "SP 上限 +8.5%"
   ],
   "kv": [
    [
@@ -476,7 +476,7 @@ window.WIKI_ITEM_FACTS = {
    "name": "SP 优化·上限"
   },
   "lines": [
-   "SP 上限 +17%（标准值，随品质浮动）"
+   "SP 上限 +17%"
   ],
   "kv": [
    [
@@ -494,7 +494,7 @@ window.WIKI_ITEM_FACTS = {
   ]
  },
  "rp_sp_opt_c3": {
-  "name": "SP 优化·上限（3 点）",
+  "name": "SP 优化·上限 · 3 点",
   "quality": null,
   "kindCn": "角色插件",
   "desc": {
@@ -502,10 +502,10 @@ window.WIKI_ITEM_FACTS = {
    "slot": "sp",
    "category": "SP 优化",
    "quality": null,
-   "name": "SP 优化·上限（3 点）"
+   "name": "SP 优化·上限 · 3 点"
   },
   "lines": [
-   "SP 上限 +25.5%（标准值，随品质浮动）"
+   "SP 上限 +25.5%"
   ],
   "kv": [
    [
@@ -523,7 +523,7 @@ window.WIKI_ITEM_FACTS = {
   ]
  },
  "rp_sp_flat_c1": {
-  "name": "SP 强化·数值（1 点）",
+  "name": "SP 强化·数值 · 1 点",
   "quality": null,
   "kindCn": "角色插件",
   "desc": {
@@ -531,10 +531,10 @@ window.WIKI_ITEM_FACTS = {
    "slot": "sp",
    "category": "SP 强化",
    "quality": null,
-   "name": "SP 强化·数值（1 点）"
+   "name": "SP 强化·数值 · 1 点"
   },
   "lines": [
-   "SP +6.205（标准值，随品质浮动）"
+   "SP +6.205"
   ],
   "kv": [
    [
@@ -563,7 +563,7 @@ window.WIKI_ITEM_FACTS = {
    "name": "SP 强化·数值"
   },
   "lines": [
-   "SP +12.41（标准值，随品质浮动）"
+   "SP +12.41"
   ],
   "kv": [
    [
@@ -581,7 +581,7 @@ window.WIKI_ITEM_FACTS = {
   ]
  },
  "rp_sp_flat_c3": {
-  "name": "SP 强化·数值（3 点）",
+  "name": "SP 强化·数值 · 3 点",
   "quality": null,
   "kindCn": "角色插件",
   "desc": {
@@ -589,10 +589,10 @@ window.WIKI_ITEM_FACTS = {
    "slot": "sp",
    "category": "SP 强化",
    "quality": null,
-   "name": "SP 强化·数值（3 点）"
+   "name": "SP 强化·数值 · 3 点"
   },
   "lines": [
-   "SP +18.615（标准值，随品质浮动）"
+   "SP +18.615"
   ],
   "kv": [
    [
@@ -610,7 +610,7 @@ window.WIKI_ITEM_FACTS = {
   ]
  },
  "rp_mp_opt_c1": {
-  "name": "MP 优化·上限（1 点）",
+  "name": "MP 优化·上限 · 1 点",
   "quality": null,
   "kindCn": "角色插件",
   "desc": {
@@ -618,10 +618,10 @@ window.WIKI_ITEM_FACTS = {
    "slot": "mp",
    "category": "MP 优化",
    "quality": null,
-   "name": "MP 优化·上限（1 点）"
+   "name": "MP 优化·上限 · 1 点"
   },
   "lines": [
-   "MP 上限 +8.5%（标准值，随品质浮动）"
+   "MP 上限 +8.5%"
   ],
   "kv": [
    [
@@ -650,7 +650,7 @@ window.WIKI_ITEM_FACTS = {
    "name": "MP 优化·上限"
   },
   "lines": [
-   "MP 上限 +17%（标准值，随品质浮动）"
+   "MP 上限 +17%"
   ],
   "kv": [
    [
@@ -668,7 +668,7 @@ window.WIKI_ITEM_FACTS = {
   ]
  },
  "rp_mp_opt_c3": {
-  "name": "MP 优化·上限（3 点）",
+  "name": "MP 优化·上限 · 3 点",
   "quality": null,
   "kindCn": "角色插件",
   "desc": {
@@ -676,10 +676,10 @@ window.WIKI_ITEM_FACTS = {
    "slot": "mp",
    "category": "MP 优化",
    "quality": null,
-   "name": "MP 优化·上限（3 点）"
+   "name": "MP 优化·上限 · 3 点"
   },
   "lines": [
-   "MP 上限 +25.5%（标准值，随品质浮动）"
+   "MP 上限 +25.5%"
   ],
   "kv": [
    [
@@ -697,7 +697,7 @@ window.WIKI_ITEM_FACTS = {
   ]
  },
  "rp_mp_flat_c1": {
-  "name": "MP 强化·数值（1 点）",
+  "name": "MP 强化·数值 · 1 点",
   "quality": null,
   "kindCn": "角色插件",
   "desc": {
@@ -705,10 +705,10 @@ window.WIKI_ITEM_FACTS = {
    "slot": "mp",
    "category": "MP 强化",
    "quality": null,
-   "name": "MP 强化·数值（1 点）"
+   "name": "MP 强化·数值 · 1 点"
   },
   "lines": [
-   "MP +5.27（标准值，随品质浮动）"
+   "MP +5.27"
   ],
   "kv": [
    [
@@ -737,7 +737,7 @@ window.WIKI_ITEM_FACTS = {
    "name": "MP 强化·数值"
   },
   "lines": [
-   "MP +10.54（标准值，随品质浮动）"
+   "MP +10.54"
   ],
   "kv": [
    [
@@ -755,7 +755,7 @@ window.WIKI_ITEM_FACTS = {
   ]
  },
  "rp_mp_flat_c3": {
-  "name": "MP 强化·数值（3 点）",
+  "name": "MP 强化·数值 · 3 点",
   "quality": null,
   "kindCn": "角色插件",
   "desc": {
@@ -763,10 +763,10 @@ window.WIKI_ITEM_FACTS = {
    "slot": "mp",
    "category": "MP 强化",
    "quality": null,
-   "name": "MP 强化·数值（3 点）"
+   "name": "MP 强化·数值 · 3 点"
   },
   "lines": [
-   "MP +15.81（标准值，随品质浮动）"
+   "MP +15.81"
   ],
   "kv": [
    [
@@ -795,7 +795,7 @@ window.WIKI_ITEM_FACTS = {
    "name": "再生"
   },
   "lines": [
-   "每 tick 生命 +1（基准场次 T=20 时 EP ≈ 21%；随品质浮动）"
+   "每 tick 生命 +1"
   ],
   "kv": [
    [
@@ -824,7 +824,7 @@ window.WIKI_ITEM_FACTS = {
    "name": "体力循环"
   },
   "lines": [
-   "每 tick SP +1（价值 ∝ 战斗时长与资源模型）"
+   "每 tick SP +1"
   ],
   "kv": [
    [
@@ -853,7 +853,7 @@ window.WIKI_ITEM_FACTS = {
    "name": "法力循环"
   },
   "lines": [
-   "每 tick MP +1（价值 ∝ 战斗时长与资源模型）"
+   "每 tick MP +1"
   ],
   "kv": [
    [
@@ -882,7 +882,7 @@ window.WIKI_ITEM_FACTS = {
    "name": "闪避"
   },
   "lines": [
-   "闪避率 +14.53%（标准值，随品质浮动；累加封顶 100%）"
+   "闪避率 +14.53%"
   ],
   "kv": [
    [
@@ -900,7 +900,7 @@ window.WIKI_ITEM_FACTS = {
   ]
  },
  "rp_dodge_c3": {
-  "name": "闪避（3 点）",
+  "name": "闪避 · 3 点",
   "quality": null,
   "kindCn": "角色插件",
   "desc": {
@@ -908,10 +908,10 @@ window.WIKI_ITEM_FACTS = {
    "slot": "special",
    "category": "闪避",
    "quality": null,
-   "name": "闪避（3 点）"
+   "name": "闪避 · 3 点"
   },
   "lines": [
-   "闪避率 +20.32%（标准值，随品质浮动）"
+   "闪避率 +20.32%"
   ],
   "kv": [
    [
@@ -940,7 +940,7 @@ window.WIKI_ITEM_FACTS = {
    "name": "暴击"
   },
   "lines": [
-   "暴击率 +17%（标准值，随品质浮动；暴击倍率 2.0）"
+   "暴击率 +17%"
   ],
   "kv": [
    [
@@ -958,7 +958,7 @@ window.WIKI_ITEM_FACTS = {
   ]
  },
  "rp_crit_c3": {
-  "name": "暴击（3 点）",
+  "name": "暴击 · 3 点",
   "quality": null,
   "kindCn": "角色插件",
   "desc": {
@@ -966,10 +966,10 @@ window.WIKI_ITEM_FACTS = {
    "slot": "special",
    "category": "暴击",
    "quality": null,
-   "name": "暴击（3 点）"
+   "name": "暴击 · 3 点"
   },
   "lines": [
-   "暴击率 +25.5%（标准值，随品质浮动）"
+   "暴击率 +25.5%"
   ],
   "kv": [
    [
@@ -998,7 +998,7 @@ window.WIKI_ITEM_FACTS = {
    "name": "吸血"
   },
   "lines": [
-   "吸血 +17%（标准值，随品质浮动）"
+   "吸血 +17%"
   ],
   "kv": [
    [
@@ -1016,7 +1016,7 @@ window.WIKI_ITEM_FACTS = {
   ]
  },
  "rp_lifesteal_c3": {
-  "name": "吸血（3 点）",
+  "name": "吸血 · 3 点",
   "quality": null,
   "kindCn": "角色插件",
   "desc": {
@@ -1024,10 +1024,10 @@ window.WIKI_ITEM_FACTS = {
    "slot": "special",
    "category": "吸血",
    "quality": null,
-   "name": "吸血（3 点）"
+   "name": "吸血 · 3 点"
   },
   "lines": [
-   "吸血 +25.5%（标准值，随品质浮动）"
+   "吸血 +25.5%"
   ],
   "kv": [
    [
@@ -1056,7 +1056,7 @@ window.WIKI_ITEM_FACTS = {
    "name": "荆棘"
   },
   "lines": [
-   "受击反弹 攻击者攻击力 × 11.33%（标准值，随品质浮动）"
+   "受击反弹 攻击者攻击力 × 11.33%"
   ],
   "kv": [
    [
@@ -1074,7 +1074,7 @@ window.WIKI_ITEM_FACTS = {
   ]
  },
  "rp_thorns_c3": {
-  "name": "荆棘（3 点）",
+  "name": "荆棘 · 3 点",
   "quality": null,
   "kindCn": "角色插件",
   "desc": {
@@ -1082,10 +1082,10 @@ window.WIKI_ITEM_FACTS = {
    "slot": "special",
    "category": "荆棘",
    "quality": null,
-   "name": "荆棘（3 点）"
+   "name": "荆棘 · 3 点"
   },
   "lines": [
-   "受击反弹 攻击者攻击力 × 17%（标准值，随品质浮动）"
+   "受击反弹 攻击者攻击力 × 17%"
   ],
   "kv": [
    [
@@ -1114,7 +1114,7 @@ window.WIKI_ITEM_FACTS = {
    "name": "致命"
   },
   "lines": [
-   "暴击倍率 +0.34（标准值，随品质浮动；需配合暴击率使用）"
+   "暴击倍率 +0.34"
   ],
   "kv": [
    [
@@ -1143,7 +1143,7 @@ window.WIKI_ITEM_FACTS = {
    "name": "背水"
   },
   "lines": [
-   "生命低于 50% 时 攻击 +51%（标准值，随品质浮动）"
+   "生命低于 50% 时 攻击 +51%"
   ],
   "kv": [
    [
@@ -1172,7 +1172,7 @@ window.WIKI_ITEM_FACTS = {
    "name": "增伤"
   },
   "lines": [
-   "倍率 +8.5%（标准值，随品质浮动）"
+   "倍率 +8.5%"
   ],
   "kv": [
    [
@@ -1201,7 +1201,7 @@ window.WIKI_ITEM_FACTS = {
    "name": "暴击率"
   },
   "lines": [
-   "暴击率 +8.5%（标准值，随品质浮动）"
+   "暴击率 +8.5%"
   ],
   "kv": [
    [
@@ -1230,7 +1230,7 @@ window.WIKI_ITEM_FACTS = {
    "name": "暴击伤害"
   },
   "lines": [
-   "暴击倍率 +0.17（标准值，按 50% 暴击率折算 = +8.5% 伤害）"
+   "暴击倍率 +0.17"
   ],
   "kv": [
    [
@@ -1259,7 +1259,7 @@ window.WIKI_ITEM_FACTS = {
    "name": "冷却缩减"
   },
   "lines": [
-   "冷却 −25%（向下取整，下限 1）"
+   "冷却 −25%"
   ],
   "kv": [
    [
@@ -1346,7 +1346,7 @@ window.WIKI_ITEM_FACTS = {
    "name": "真实伤害"
   },
   "lines": [
-   "倍率 −10%，整次命中改为真实伤害（无视防御）"
+   "倍率 −10%，整次命中改为真实伤害"
   ],
   "kv": [
    [

@@ -6,7 +6,7 @@
       "id": "skill_melee",
       "name": "近战",
       "type": "melee",
-      "baseMultiplier": 1,
+      "baseMultiplier": 2.6,
       "baseCost": {
         "hp": 0,
         "mp": 4,

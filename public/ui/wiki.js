@@ -158,8 +158,7 @@ function renderEmpty(sec, entry) {
   var sc = S.scrollEl;
   sc.appendChild(el('div', 'wg-empty',
     '<div class="t">尚未编写</div>' +
-    '<div class="d">这条词条先占着位：目录结构已定，正文等内容批次再来补。<br>' +
-    '词条 id <code>' + esc(entry.id) + '</code> · 所属大类 <code>' + esc(sec.id) + '</code></div>'));
+    '<div class="d">这一条的正文还没写。</div>'));
 }
 
 /* 占位高度：按块类型给个"和真块差不多"的高度，懒加载时版式不跳 */
@@ -182,7 +181,6 @@ function bindDemos(root) {
       '<div class="wd-h">' +
         '<span class="wd-tag">' + esc(labels[kind] || '演示') + '</span>' +
         (title ? '<span class="wd-t">' + esc(title) + '</span>' : '') +
-        '<span class="wd-m">' + (id ? esc(id) : '') + '</span>' +
       '</div>' +
       '<div class="wd-b" style="min-height:' + (PEND_H[kind] || 104) + 'px">' +
         '<span class="wd-load">滚到视口即加载</span>' +
@@ -269,6 +267,8 @@ function onKey(e) {
   var tag = e.target && e.target.tagName;
   /* 滑杆 / 输入框里的方向键与 ESC 归控件自己（core.js 也会在这儿放行） */
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
+    /* 搜索框自己处理 ↑↓/回车/Esc（见 bindSearch），这里不再抢 */
+    if (e.target && e.target.closest && e.target.closest('.wg-q')) return;
     if (e.key === 'Escape') { e.preventDefault(); close(); }
     return;
   }
@@ -283,19 +283,149 @@ function onKey(e) {
   }
 }
 
+
+/* ------------------------------------------------------------ 搜索
+   索引：词条标题 + 大类名 + 正文纯文本（去标签）+ 图鉴物品名
+   交互：输入即搜、↑↓ 选、回车跳、Esc 清空；点结果直接跳 */
+var IDX = null;
+function stripHtml(s) {
+  return String(s || '')
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&[a-z]+;/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+function buildIndex() {
+  if (IDX) return IDX;
+  IDX = [];
+  (data().sections || []).forEach(function (sec) {
+    (sec.entries || []).forEach(function (en) {
+      var text = stripHtml(en.body);
+      IDX.push({ sec: sec.id, entry: en.id, secTitle: sec.title, title: en.title, text: text });
+    });
+  });
+  /* 图鉴里的物品名也能搜到（跳到图鉴页） */
+  var cx = window.WIKI_CODEX;
+  if (cx && cx.items) {
+    var cxEntry = null;
+    (data().sections || []).forEach(function (sec) {
+      if (sec.id !== 'codex') return;
+      (sec.entries || []).forEach(function (en) { if (!cxEntry) cxEntry = en; });
+    });
+    if (cxEntry) {
+      Object.keys(cx.items).forEach(function (id) {
+        var it = cx.items[id] || {};
+        if (!it.name) return;
+        IDX.push({
+          sec: 'codex', entry: cxEntry.id, secTitle: '图鉴',
+          title: it.name + '（物品）', text: [it.kindCn, it.category, it.desc].filter(Boolean).join(' ') + ' ' + id,
+          weight: 3
+        });
+      });
+    }
+  }
+  return IDX;
+}
+function searchRun(q) {
+  var key = String(q || '').trim().toLowerCase();
+  if (!key) return [];
+  var idx = buildIndex();
+  var hit = [];
+  idx.forEach(function (row) {
+    var title = row.title.toLowerCase();
+    var score = -1;
+    if (title === key) score = 0;
+    else if (title.indexOf(key) === 0) score = 1;
+    else if (title.indexOf(key) >= 0) score = 2;
+    else if (row.text.toLowerCase().indexOf(key) >= 0) score = 4;
+    if (score < 0) return;
+    if (row.weight) score += row.weight;
+    hit.push({ row: row, score: score });
+  });
+  hit.sort(function (a, b) {
+    if (a.score !== b.score) return a.score - b.score;
+    return a.row.title.length - b.row.title.length;
+  });
+  return hit.slice(0, 12).map(function (x) { return x.row; });
+}
+function snippet(text, key) {
+  var i = text.toLowerCase().indexOf(key);
+  if (i < 0) return text.slice(0, 46);
+  var a = Math.max(0, i - 16);
+  return (a > 0 ? '…' : '') + text.slice(a, i + key.length + 24) + '…';
+}
+function bindSearch(root) {
+  var box = root.querySelector('.wg-q');
+  var inp = root.querySelector('.wg-q input');
+  var pop = root.querySelector('.wg-res');
+  if (!inp || !pop) return;
+  var list = [], cursor = -1;
+
+  function closePop() { pop.classList.remove('on'); pop.innerHTML = ''; list = []; cursor = -1; }
+  function paint() {
+    if (!list.length) { pop.innerHTML = '<div class="wg-res-e">没有匹配的词条</div>'; pop.classList.add('on'); return; }
+    var html = '';
+    for (var i = 0; i < list.length; i++) {
+      var r = list[i];
+      html += '<div class="wg-res-i' + (i === cursor ? ' cur' : '') + '" data-i="' + i + '">' +
+        '<span class="wg-res-s">' + esc(r.secTitle) + '</span>' +
+        '<span class="wg-res-t">' + esc(r.title) + '</span>' +
+        '<span class="wg-res-d">' + esc(snippet(r.text, inp.value.trim().toLowerCase())) + '</span>' +
+        '</div>';
+    }
+    pop.innerHTML = html;
+    pop.classList.add('on');
+  }
+  function run() {
+    list = searchRun(inp.value);
+    cursor = list.length ? 0 : -1;
+    paint();
+  }
+  function go(i) {
+    var r = list[i];
+    if (!r) return;
+    inp.value = '';
+    closePop();
+    select(r.sec, r.entry);
+    var btn = S.navEl && S.navEl.querySelector('.wg-item.on');
+    if (btn) { try { btn.focus({ preventScroll: true }); } catch (e) {} }
+  }
+
+  inp.addEventListener('input', run);
+  inp.addEventListener('focus', function () { if (inp.value.trim()) run(); });
+  inp.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowDown') { e.preventDefault(); if (list.length) { cursor = (cursor + 1) % list.length; paint(); } return; }
+    if (e.key === 'ArrowUp') { e.preventDefault(); if (list.length) { cursor = (cursor - 1 + list.length) % list.length; paint(); } return; }
+    if (e.key === 'Enter') { e.preventDefault(); if (cursor >= 0) go(cursor); return; }
+    if (e.key === 'Escape') { e.preventDefault(); if (pop.classList.contains('on')) { closePop(); } else { inp.value = ''; close(); } return; }
+  });
+  pop.addEventListener('mousedown', function (e) {
+    var it = e.target.closest ? e.target.closest('.wg-res-i') : null;
+    if (!it) return;
+    e.preventDefault();
+    go(parseInt(it.getAttribute('data-i'), 10));
+  });
+  document.addEventListener('mousedown', function (e) {
+    if (!box.contains(e.target)) closePop();
+  });
+  S.searchEl = inp;
+}
+
 /* ------------------------------------------------------------ 打开/关闭 */
 function build(body) {
   body.innerHTML = '';
   var all = flat();
-  var written = 0;
-  all.forEach(function (x) { if (x.entry.body) written++; });
+  var writing = 0;
+  all.forEach(function (x) { if (x.entry.body) writing++; });
   var root = el('div', 'wg');
   root.innerHTML =
     '<div class="wg-head">' +
       '<span class="wg-cap cy">CODEX</span>' +
-      '<span class="wg-cap">框架版 · 词条 <b>' + written + '</b> / ' + all.length + '</span>' +
+      '<span class="wg-cap">词条 <b>' + writing + '</b></span>' +
+      '<span class="wg-q"><input type="text" placeholder="搜索词条 / 物品" aria-label="搜索百科" autocomplete="off" spellcheck="false"><span class="wg-q-k">Enter</span></span>' +
+      '<div class="wg-res" role="listbox"></div>' +
       '<span class="wg-sp"></span>' +
-      '<span class="wg-load">演示块 <b>0</b> / 0</span>' +
     '</div>' +
     '<div class="wg-body">' +
       '<nav class="wg-nav scroll" role="tree"></nav>' +
@@ -308,6 +438,7 @@ function build(body) {
   S.loadEl = root.querySelector('.wg-load');
 
   buildNav();
+  bindSearch(root);
   root.addEventListener('keydown', onKey);
 
   var first = flat()[0];

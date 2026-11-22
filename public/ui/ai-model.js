@@ -156,29 +156,53 @@ var TYPES = {
   }
 };
 
-/* 调色板三组（用户设计：基础 / 条件 / 结构）；preset = 拖出来时预置的参数 */
+/* 16 个「可拥有、有数量」的积木（2026-11-22 用户拍板；与服务端 server/data/ai-node-catalog.json 一一对应）。
+   · unlimited = true 的 5 个基础动作**不消耗仓库**，永远可放；
+   · 其余 11 个按仓库拥有数限量（剩余 = 拥有 − 本程序里已放的同类型积木数）。
+   node 字段 = 该调色板项对应的节点 id（「自身血量/对方血量」是同一个 hp 积木的两个条目，靠 who 参数区分）。 */
+var BLOCKS = {
+  move: { name: '移动', quality: 'common', unlimited: true },
+  defend: { name: '防御', quality: 'common', unlimited: true },
+  wait: { name: '等待', quality: 'common', unlimited: true },
+  dodge: { name: '闪避', quality: 'common', unlimited: true },
+  skill: { name: '释放技能', quality: 'common', unlimited: true },
+  facing: { name: '自身朝向', quality: 'common' },
+  gap: { name: '与对方距离', quality: 'common' },
+  if: { name: '如果…否则', quality: 'common' },
+  hp_self: { name: '自身血量', quality: 'rare' },
+  hp_foe: { name: '对方血量', quality: 'rare' },
+  loop: { name: '循环次数', quality: 'rare' },
+  ifloop: { name: '如果…则循环', quality: 'epic' },
+  brk: { name: '跳出逻辑块', quality: 'epic' },
+  random: { name: '随机', quality: 'legendary' },
+  mark: { name: '标记', quality: 'mythic' },
+  jump: { name: '跳转到标记', quality: 'mythic' }
+};
+
+/* 调色板三组（用户设计：基础 / 条件 / 结构）；preset = 拖出来时预置的参数；
+   node = 该条目对应的 16 节点 id（算数量/配额的口径） */
 var GROUPS = [
   { id: 'base', name: '基础', items: [
-    { t: 'move', label: '移动' },
-    { t: 'defend', label: '防御' },
-    { t: 'wait', label: '等待' },
-    { t: 'dodge', label: '闪避' },
-    { t: 'skill', label: '释放技能' }
+    { t: 'move', label: '移动', node: 'move' },
+    { t: 'defend', label: '防御', node: 'defend' },
+    { t: 'wait', label: '等待', node: 'wait' },
+    { t: 'dodge', label: '闪避', node: 'dodge' },
+    { t: 'skill', label: '释放技能', node: 'skill' }
   ] },
   { id: 'cond', name: '条件', items: [
-    { t: 'hp', label: '自身血量', preset: { who: 'self' } },
-    { t: 'hp', label: '对方血量', preset: { who: 'foe' } },
-    { t: 'facing', label: '自身朝向' },
-    { t: 'gap', label: '与对方距离' },
-    { t: 'random', label: '随机' }
+    { t: 'hp', label: '自身血量', node: 'hp_self', preset: { who: 'self' } },
+    { t: 'hp', label: '对方血量', node: 'hp_foe', preset: { who: 'foe' } },
+    { t: 'facing', label: '自身朝向', node: 'facing' },
+    { t: 'gap', label: '与对方距离', node: 'gap' },
+    { t: 'random', label: '随机', node: 'random' }
   ] },
   { id: 'struct', name: '结构', items: [
-    { t: 'if', label: '如果…否则' },
-    { t: 'ifloop', label: '如果…则循环' },
-    { t: 'loop', label: '循环次数' },
-    { t: 'brk', label: '跳出逻辑块' },
-    { t: 'mark', label: '标记' },
-    { t: 'jump', label: '跳转到标记' }
+    { t: 'if', label: '如果…否则', node: 'if' },
+    { t: 'ifloop', label: '如果…则循环', node: 'ifloop' },
+    { t: 'loop', label: '循环次数', node: 'loop' },
+    { t: 'brk', label: '跳出逻辑块', node: 'brk' },
+    { t: 'mark', label: '标记', node: 'mark' },
+    { t: 'jump', label: '跳转到标记', node: 'jump' }
   ] }
 ];
 
@@ -314,6 +338,42 @@ function countNodes(root) {
   var c = 0;
   walk(root, function () { c += 1; });
   return c;
+}
+
+/* ---------------- 积木数量（16 节点口径） ----------------
+   权威计数 = **编辑器里的积木实例数**（玩家真正放了几个），不是编译后的 AST 节点数：
+   编译器会把 mark/jump 重写成 PC 状态机、把「释放技能」展开成 if 嵌套，
+   那些产物对玩家不可见，也不该算进"用了几个积木"。 */
+function nodeIdOf(n) {
+  if (!n || !n.t) return null;
+  if (n.t === 'hp') return (n.p && n.p.who === 'foe') ? 'hp_foe' : 'hp_self';
+  return Object.prototype.hasOwnProperty.call(BLOCKS, n.t) ? n.t : null;
+}
+
+/* 每种积木已放几个（含不限量的基础 5 个；调用方自行按 BLOCKS[id].unlimited 过滤）。
+   opts.lockedUid = 根上锁的「无限循环」uid —— 它是程序入口的固定外壳，不是玩家放的积木，故不计入。 */
+function countBlocks(rootList, opts) {
+  var o = opts || {};
+  var out = {};
+  walk(rootList || [], function (n) {
+    if (o.lockedUid && n.id === o.lockedUid) return;
+    var id = nodeIdOf(n);
+    if (!id) return;
+    out[id] = (out[id] || 0) + 1;
+  });
+  return out;
+}
+
+/* 只留「有数量」的类型 → 随 AI 一起提交给服务端做配额校验的 nodeCounts 口径
+   （基础 5 个不限量，服务端也豁免，故不进这份表） */
+function limitedCounts(rootList, opts) {
+  var all = countBlocks(rootList, opts);
+  var out = {};
+  Object.keys(all).forEach(function (id) {
+    if (BLOCKS[id] && BLOCKS[id].unlimited === true) return;
+    out[id] = all[id];
+  });
+  return out;
 }
 
 /* ============================================================ 3. 本地校验 */
@@ -1209,7 +1269,7 @@ function rawText(node) {
 
 /* ============================================================ 10. 导出 */
 return {
-  DIRS: DIRS, TYPES: TYPES, GROUPS: GROUPS, LABELS: LABELS, ROMAN: ROMAN,
+  DIRS: DIRS, TYPES: TYPES, GROUPS: GROUPS, LABELS: LABELS, ROMAN: ROMAN, BLOCKS: BLOCKS,
   defOf: function (t) { return TYPES[t] || null; },
   astText: function (e) { return astPart(e).t; },
   astStmtText: astStmtText,
@@ -1234,6 +1294,9 @@ return {
   newNode: newNode, cloneNode: cloneNode, normalizeNode: normalizeNode,
   walk: walk, locate: locate, removeNode: removeNode, insertNode: insertNode,
   containsNode: containsNode, countNodes: countNodes,
+  nodeIdOf: nodeIdOf, countBlocks: countBlocks, limitedCounts: limitedCounts,
+  blockDef: function (id) { return BLOCKS[id] || null; },
+  isUnlimited: function (id) { return !!(BLOCKS[id] && BLOCKS[id].unlimited === true); },
   validateLocal: validateLocal, validateRemote: validateRemote,
   compile: compile, buildProgram: buildProgram, mapServerErrors: mapServerErrors,
   defaultTree: defaultTree, lockedRootUid: lockedRootUid,

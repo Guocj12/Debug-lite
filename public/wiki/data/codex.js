@@ -138,13 +138,11 @@ window.WIKI_CODEX = {
    "sub": "均衡型",
    "quality": "common",
    "qualityCn": "绿",
-   "qualityNote": "解锁段位（数据层 unlockTier）",
    "points": null,
-   "pointsText": "—（角色不吃插件点数；自带 0–2 个插件槽）",
+   "pointsText": "—",
    "tiers": [],
    "tiersText": "—",
    "lines": [
-    "HP 192 · ATK 19 · DEF 15 · SP 90 · MP 80",
     "回复 MP 2 / SP 2 每帧"
    ],
    "kv": [
@@ -185,13 +183,11 @@ window.WIKI_CODEX = {
    "sub": "特化型",
    "quality": "rare",
    "qualityCn": "蓝",
-   "qualityNote": "解锁段位（数据层 unlockTier）",
    "points": null,
-   "pointsText": "—（角色不吃插件点数；自带 1–3 个插件槽）",
+   "pointsText": "—",
    "tiers": [],
    "tiersText": "—",
    "lines": [
-    "HP 288 · ATK 12 · DEF 10 · SP 62 · MP 50",
     "回复 MP 2 / SP 2 每帧"
    ],
    "kv": [
@@ -232,13 +228,11 @@ window.WIKI_CODEX = {
    "sub": "特化型",
    "quality": "rare",
    "qualityCn": "蓝",
-   "qualityNote": "解锁段位（数据层 unlockTier）",
    "points": null,
-   "pointsText": "—（角色不吃插件点数；自带 1–3 个插件槽）",
+   "pointsText": "—",
    "tiers": [],
    "tiersText": "—",
    "lines": [
-    "HP 136 · ATK 28 · DEF 8 · SP 60 · MP 48",
     "回复 MP 2 / SP 2 每帧"
    ],
    "kv": [
@@ -279,13 +273,11 @@ window.WIKI_CODEX = {
    "sub": "特化型",
    "quality": "rare",
    "qualityCn": "蓝",
-   "qualityNote": "解锁段位（数据层 unlockTier）",
    "points": null,
-   "pointsText": "—（角色不吃插件点数；自带 1–3 个插件槽）",
+   "pointsText": "—",
    "tiers": [],
    "tiersText": "—",
    "lines": [
-    "HP 152 · ATK 13 · DEF 27 · SP 60 · MP 48",
     "回复 MP 2 / SP 2 每帧"
    ],
    "kv": [
@@ -326,13 +318,11 @@ window.WIKI_CODEX = {
    "sub": "特化型",
    "quality": "rare",
    "qualityCn": "蓝",
-   "qualityNote": "解锁段位（数据层 unlockTier）",
    "points": null,
-   "pointsText": "—（角色不吃插件点数；自带 1–3 个插件槽）",
+   "pointsText": "—",
    "tiers": [],
    "tiersText": "—",
    "lines": [
-    "HP 136 · ATK 13 · DEF 8 · SP 115 · MP 48",
     "回复 MP 2 / SP 2 每帧"
    ],
    "kv": [
@@ -373,13 +363,11 @@ window.WIKI_CODEX = {
    "sub": "特化型",
    "quality": "rare",
    "qualityCn": "蓝",
-   "qualityNote": "解锁段位（数据层 unlockTier）",
    "points": null,
-   "pointsText": "—（角色不吃插件点数；自带 1–3 个插件槽）",
+   "pointsText": "—",
    "tiers": [],
    "tiersText": "—",
    "lines": [
-    "HP 136 · ATK 13 · DEF 8 · SP 60 · MP 105",
     "回复 MP 2 / SP 2 每帧"
    ],
    "kv": [
@@ -420,13 +408,11 @@ window.WIKI_CODEX = {
    "sub": "专家型",
    "quality": "legendary",
    "qualityCn": "橙",
-   "qualityNote": "解锁段位（数据层 unlockTier）",
    "points": null,
-   "pointsText": "—（角色不吃插件点数；自带 3–5 个插件槽）",
+   "pointsText": "—",
    "tiers": [],
    "tiersText": "—",
    "lines": [
-    "HP 384 · ATK 11 · DEF 8 · SP 55 · MP 45",
     "回复 MP 2 / SP 2 每帧"
    ],
    "kv": [
@@ -467,13 +453,11 @@ window.WIKI_CODEX = {
    "sub": "专家型",
    "quality": "legendary",
    "qualityCn": "橙",
-   "qualityNote": "解锁段位（数据层 unlockTier）",
    "points": null,
-   "pointsText": "—（角色不吃插件点数；自带 3–5 个插件槽）",
+   "pointsText": "—",
    "tiers": [],
    "tiersText": "—",
    "lines": [
-    "HP 112 · ATK 36 · DEF 7 · SP 52 · MP 42",
     "回复 MP 2 / SP 2 每帧"
    ],
    "kv": [
@@ -514,13 +498,11 @@ window.WIKI_CODEX = {
    "sub": "专家型",
    "quality": "legendary",
    "qualityCn": "橙",
-   "qualityNote": "解锁段位（数据层 unlockTier）",
    "points": null,
-   "pointsText": "—（角色不吃插件点数；自带 3–5 个插件槽）",
+   "pointsText": "—",
    "tiers": [],
    "tiersText": "—",
    "lines": [
-    "HP 136 · ATK 11 · DEF 36 · SP 52 · MP 42",
     "回复 MP 2 / SP 2 每帧"
    ],
    "kv": [
@@ -561,13 +543,11 @@ window.WIKI_CODEX = {
    "sub": "专家型",
    "quality": "legendary",
    "qualityCn": "橙",
-   "qualityNote": "解锁段位（数据层 unlockTier）",
    "points": null,
-   "pointsText": "—（角色不吃插件点数；自带 3–5 个插件槽）",
+   "pointsText": "—",
    "tiers": [],
    "tiersText": "—",
    "lines": [
-    "HP 112 · ATK 11 · DEF 7 · SP 150 · MP 42",
     "回复 MP 2 / SP 2 每帧"
    ],
    "kv": [
@@ -608,13 +588,11 @@ window.WIKI_CODEX = {
    "sub": "专家型",
    "quality": "legendary",
    "qualityCn": "橙",
-   "qualityNote": "解锁段位（数据层 unlockTier）",
    "points": null,
-   "pointsText": "—（角色不吃插件点数；自带 3–5 个插件槽）",
+   "pointsText": "—",
    "tiers": [],
    "tiersText": "—",
    "lines": [
-    "HP 112 · ATK 11 · DEF 7 · SP 52 · MP 135",
     "回复 MP 2 / SP 2 每帧"
    ],
    "kv": [
@@ -651,11 +629,10 @@ window.WIKI_CODEX = {
    "id": "rp_atk_pct_c1",
    "cat": "rolePlugin",
    "kind": "rolePlugin",
-   "name": "攻击提升·百分比（1 点）",
+   "name": "攻击提升·百分比 · 1 点",
    "sub": "攻击提升",
    "quality": "common",
    "qualityCn": "绿",
-   "qualityNote": "图鉴配色按点数档取色；实际品质生成时随机（绿→青），数值按品质系数浮动",
    "points": 1,
    "pointsText": "1 点",
    "tiers": [
@@ -666,7 +643,7 @@ window.WIKI_CODEX = {
    "tiersText": "1 / 2 / 3",
    "lines": [
     "词条 · 攻击 +8.5%",
-    "说明：攻击 +8.5%（标准值，随品质浮动）"
+    "说明：攻击 +8.5%"
    ],
    "kv": [
     [
@@ -679,7 +656,7 @@ window.WIKI_CODEX = {
     "slot": "atk",
     "category": "攻击提升",
     "quality": "common",
-    "name": "攻击提升·百分比（1 点）",
+    "name": "攻击提升·百分比 · 1 点",
     "affixes": [
      {
       "id": "atk_pct",
@@ -702,7 +679,6 @@ window.WIKI_CODEX = {
    "sub": "攻击提升",
    "quality": "rare",
    "qualityCn": "蓝",
-   "qualityNote": "图鉴配色按点数档取色；实际品质生成时随机（绿→青），数值按品质系数浮动",
    "points": 2,
    "pointsText": "2 点",
    "tiers": [
@@ -713,7 +689,7 @@ window.WIKI_CODEX = {
    "tiersText": "1 / 2 / 3",
    "lines": [
     "词条 · 攻击 +17%",
-    "说明：攻击 +17%（标准值，随品质浮动）"
+    "说明：攻击 +17%"
    ],
    "kv": [
     [
@@ -745,11 +721,10 @@ window.WIKI_CODEX = {
    "id": "rp_atk_pct_c3",
    "cat": "rolePlugin",
    "kind": "rolePlugin",
-   "name": "攻击提升·百分比（3 点）",
+   "name": "攻击提升·百分比 · 3 点",
    "sub": "攻击提升",
    "quality": "epic",
    "qualityCn": "紫",
-   "qualityNote": "图鉴配色按点数档取色；实际品质生成时随机（绿→青），数值按品质系数浮动",
    "points": 3,
    "pointsText": "3 点",
    "tiers": [
@@ -760,7 +735,7 @@ window.WIKI_CODEX = {
    "tiersText": "1 / 2 / 3",
    "lines": [
     "词条 · 攻击 +25.5%",
-    "说明：攻击 +25.5%（标准值，随品质浮动）"
+    "说明：攻击 +25.5%"
    ],
    "kv": [
     [
@@ -773,7 +748,7 @@ window.WIKI_CODEX = {
     "slot": "atk",
     "category": "攻击提升",
     "quality": "epic",
-    "name": "攻击提升·百分比（3 点）",
+    "name": "攻击提升·百分比 · 3 点",
     "affixes": [
      {
       "id": "atk_pct",
@@ -792,11 +767,10 @@ window.WIKI_CODEX = {
    "id": "rp_atk_flat_c1",
    "cat": "rolePlugin",
    "kind": "rolePlugin",
-   "name": "攻击提升·数值（1 点）",
+   "name": "攻击提升·数值 · 1 点",
    "sub": "攻击提升",
    "quality": "common",
    "qualityCn": "绿",
-   "qualityNote": "图鉴配色按点数档取色；实际品质生成时随机（绿→青），数值按品质系数浮动",
    "points": 1,
    "pointsText": "1 点",
    "tiers": [
@@ -807,7 +781,7 @@ window.WIKI_CODEX = {
    "tiersText": "1 / 2 / 3",
    "lines": [
     "词条 · 攻击 +1.275",
-    "说明：攻击 +1.275（标准值，随品质浮动）"
+    "说明：攻击 +1.275"
    ],
    "kv": [
     [
@@ -820,7 +794,7 @@ window.WIKI_CODEX = {
     "slot": "atk",
     "category": "攻击提升",
     "quality": "common",
-    "name": "攻击提升·数值（1 点）",
+    "name": "攻击提升·数值 · 1 点",
     "affixes": [
      {
       "id": "atk_flat",
@@ -843,7 +817,6 @@ window.WIKI_CODEX = {
    "sub": "攻击提升",
    "quality": "common",
    "qualityCn": "绿",
-   "qualityNote": "图鉴配色按点数档取色；实际品质生成时随机（绿→青），数值按品质系数浮动",
    "points": 1,
    "pointsText": "1 点",
    "tiers": [
@@ -854,7 +827,7 @@ window.WIKI_CODEX = {
    "tiersText": "1 / 2 / 3",
    "lines": [
     "词条 · 攻击 +2.55",
-    "说明：攻击 +2.55（标准值，随品质浮动）"
+    "说明：攻击 +2.55"
    ],
    "kv": [
     [
@@ -886,11 +859,10 @@ window.WIKI_CODEX = {
    "id": "rp_atk_flat_c3",
    "cat": "rolePlugin",
    "kind": "rolePlugin",
-   "name": "攻击提升·数值（3 点）",
+   "name": "攻击提升·数值 · 3 点",
    "sub": "攻击提升",
    "quality": "epic",
    "qualityCn": "紫",
-   "qualityNote": "图鉴配色按点数档取色；实际品质生成时随机（绿→青），数值按品质系数浮动",
    "points": 3,
    "pointsText": "3 点",
    "tiers": [
@@ -901,7 +873,7 @@ window.WIKI_CODEX = {
    "tiersText": "1 / 2 / 3",
    "lines": [
     "词条 · 攻击 +3.825",
-    "说明：攻击 +3.825（标准值，随品质浮动）"
+    "说明：攻击 +3.825"
    ],
    "kv": [
     [
@@ -914,7 +886,7 @@ window.WIKI_CODEX = {
     "slot": "atk",
     "category": "攻击提升",
     "quality": "epic",
-    "name": "攻击提升·数值（3 点）",
+    "name": "攻击提升·数值 · 3 点",
     "affixes": [
      {
       "id": "atk_flat",
@@ -933,11 +905,10 @@ window.WIKI_CODEX = {
    "id": "rp_hp_pct_c1",
    "cat": "rolePlugin",
    "kind": "rolePlugin",
-   "name": "生命强化·百分比（1 点）",
+   "name": "生命强化·百分比 · 1 点",
    "sub": "生命强化",
    "quality": "common",
    "qualityCn": "绿",
-   "qualityNote": "图鉴配色按点数档取色；实际品质生成时随机（绿→青），数值按品质系数浮动",
    "points": 1,
    "pointsText": "1 点",
    "tiers": [
@@ -948,7 +919,7 @@ window.WIKI_CODEX = {
    "tiersText": "1 / 2 / 3",
    "lines": [
     "词条 · 生命 +8.5%",
-    "说明：生命 +8.5%（标准值，随品质浮动）"
+    "说明：生命 +8.5%"
    ],
    "kv": [
     [
@@ -961,7 +932,7 @@ window.WIKI_CODEX = {
     "slot": "hp",
     "category": "生命强化",
     "quality": "common",
-    "name": "生命强化·百分比（1 点）",
+    "name": "生命强化·百分比 · 1 点",
     "affixes": [
      {
       "id": "hp_pct",
@@ -984,7 +955,6 @@ window.WIKI_CODEX = {
    "sub": "生命强化",
    "quality": "epic",
    "qualityCn": "紫",
-   "qualityNote": "图鉴配色按点数档取色；实际品质生成时随机（绿→青），数值按品质系数浮动",
    "points": 3,
    "pointsText": "3 点",
    "tiers": [
@@ -995,7 +965,7 @@ window.WIKI_CODEX = {
    "tiersText": "1 / 2 / 3",
    "lines": [
     "词条 · 生命 +17%",
-    "说明：生命 +17%（标准值，随品质浮动）"
+    "说明：生命 +17%"
    ],
    "kv": [
     [
@@ -1027,11 +997,10 @@ window.WIKI_CODEX = {
    "id": "rp_hp_pct_c3",
    "cat": "rolePlugin",
    "kind": "rolePlugin",
-   "name": "生命强化·百分比（3 点）",
+   "name": "生命强化·百分比 · 3 点",
    "sub": "生命强化",
    "quality": "common",
    "qualityCn": "绿",
-   "qualityNote": "图鉴配色按点数档取色；实际品质生成时随机（绿→青），数值按品质系数浮动",
    "points": 4,
    "pointsText": "4 点",
    "tiers": [
@@ -1042,7 +1011,7 @@ window.WIKI_CODEX = {
    "tiersText": "1 / 2 / 3",
    "lines": [
     "词条 · 生命 +25.5%",
-    "说明：生命 +25.5%（标准值，随品质浮动）"
+    "说明：生命 +25.5%"
    ],
    "kv": [
     [
@@ -1055,7 +1024,7 @@ window.WIKI_CODEX = {
     "slot": "hp",
     "category": "生命强化",
     "quality": "common",
-    "name": "生命强化·百分比（3 点）",
+    "name": "生命强化·百分比 · 3 点",
     "affixes": [
      {
       "id": "hp_pct",
@@ -1074,11 +1043,10 @@ window.WIKI_CODEX = {
    "id": "rp_hp_flat_c1",
    "cat": "rolePlugin",
    "kind": "rolePlugin",
-   "name": "生命强化·数值（1 点）",
+   "name": "生命强化·数值 · 1 点",
    "sub": "生命强化",
    "quality": "common",
    "qualityCn": "绿",
-   "qualityNote": "图鉴配色按点数档取色；实际品质生成时随机（绿→青），数值按品质系数浮动",
    "points": 1,
    "pointsText": "1 点",
    "tiers": [
@@ -1089,7 +1057,7 @@ window.WIKI_CODEX = {
    "tiersText": "1 / 2 / 3",
    "lines": [
     "词条 · 生命 +8.075",
-    "说明：生命 +8.075（标准值，随品质浮动）"
+    "说明：生命 +8.075"
    ],
    "kv": [
     [
@@ -1102,7 +1070,7 @@ window.WIKI_CODEX = {
     "slot": "hp",
     "category": "生命强化",
     "quality": "common",
-    "name": "生命强化·数值（1 点）",
+    "name": "生命强化·数值 · 1 点",
     "affixes": [
      {
       "id": "hp_flat",
@@ -1125,7 +1093,6 @@ window.WIKI_CODEX = {
    "sub": "生命强化",
    "quality": "rare",
    "qualityCn": "蓝",
-   "qualityNote": "图鉴配色按点数档取色；实际品质生成时随机（绿→青），数值按品质系数浮动",
    "points": 2,
    "pointsText": "2 点",
    "tiers": [
@@ -1136,7 +1103,7 @@ window.WIKI_CODEX = {
    "tiersText": "1 / 2 / 3",
    "lines": [
     "词条 · 生命 +16.15",
-    "说明：生命 +16.15（标准值，随品质浮动）"
+    "说明：生命 +16.15"
    ],
    "kv": [
     [
@@ -1168,11 +1135,10 @@ window.WIKI_CODEX = {
    "id": "rp_hp_flat_c3",
    "cat": "rolePlugin",
    "kind": "rolePlugin",
-   "name": "生命强化·数值（3 点）",
+   "name": "生命强化·数值 · 3 点",
    "sub": "生命强化",
    "quality": "rare",
    "qualityCn": "蓝",
-   "qualityNote": "图鉴配色按点数档取色；实际品质生成时随机（绿→青），数值按品质系数浮动",
    "points": 2,
    "pointsText": "2 点",
    "tiers": [
@@ -1183,7 +1149,7 @@ window.WIKI_CODEX = {
    "tiersText": "1 / 2 / 3",
    "lines": [
     "词条 · 生命 +24.225",
-    "说明：生命 +24.225（标准值，随品质浮动）"
+    "说明：生命 +24.225"
    ],
    "kv": [
     [
@@ -1196,7 +1162,7 @@ window.WIKI_CODEX = {
     "slot": "hp",
     "category": "生命强化",
     "quality": "rare",
-    "name": "生命强化·数值（3 点）",
+    "name": "生命强化·数值 · 3 点",
     "affixes": [
      {
       "id": "hp_flat",
@@ -1215,11 +1181,10 @@ window.WIKI_CODEX = {
    "id": "rp_def_flat_c1",
    "cat": "rolePlugin",
    "kind": "rolePlugin",
-   "name": "防御强化·数值（1 点）",
+   "name": "防御强化·数值 · 1 点",
    "sub": "防御强化",
    "quality": "common",
    "qualityCn": "绿",
-   "qualityNote": "图鉴配色按点数档取色；实际品质生成时随机（绿→青），数值按品质系数浮动",
    "points": 1,
    "pointsText": "1 点",
    "tiers": [
@@ -1230,7 +1195,7 @@ window.WIKI_CODEX = {
    "tiersText": "1 / 2 / 3",
    "lines": [
     "词条 · 防御 +4.08",
-    "说明：防御 +4.08（标准值，按 (def+defK) 基准；随品质浮动）"
+    "说明：防御 +4.08"
    ],
    "kv": [
     [
@@ -1243,7 +1208,7 @@ window.WIKI_CODEX = {
     "slot": "def",
     "category": "防御强化",
     "quality": "common",
-    "name": "防御强化·数值（1 点）",
+    "name": "防御强化·数值 · 1 点",
     "affixes": [
      {
       "id": "def_flat",
@@ -1266,7 +1231,6 @@ window.WIKI_CODEX = {
    "sub": "防御强化",
    "quality": "rare",
    "qualityCn": "蓝",
-   "qualityNote": "图鉴配色按点数档取色；实际品质生成时随机（绿→青），数值按品质系数浮动",
    "points": 2,
    "pointsText": "2 点",
    "tiers": [
@@ -1277,7 +1241,7 @@ window.WIKI_CODEX = {
    "tiersText": "1 / 2 / 3",
    "lines": [
     "词条 · 防御 +8.16",
-    "说明：防御 +8.16（标准值，按 (def+defK) 基准；随品质浮动）"
+    "说明：防御 +8.16"
    ],
    "kv": [
     [
@@ -1309,11 +1273,10 @@ window.WIKI_CODEX = {
    "id": "rp_def_flat_c3",
    "cat": "rolePlugin",
    "kind": "rolePlugin",
-   "name": "防御强化·数值（3 点）",
+   "name": "防御强化·数值 · 3 点",
    "sub": "防御强化",
    "quality": "epic",
    "qualityCn": "紫",
-   "qualityNote": "图鉴配色按点数档取色；实际品质生成时随机（绿→青），数值按品质系数浮动",
    "points": 3,
    "pointsText": "3 点",
    "tiers": [
@@ -1324,7 +1287,7 @@ window.WIKI_CODEX = {
    "tiersText": "1 / 2 / 3",
    "lines": [
     "词条 · 防御 +12.24",
-    "说明：防御 +12.24（标准值，按 (def+defK) 基准；随品质浮动）"
+    "说明：防御 +12.24"
    ],
    "kv": [
     [
@@ -1337,7 +1300,7 @@ window.WIKI_CODEX = {
     "slot": "def",
     "category": "防御强化",
     "quality": "epic",
-    "name": "防御强化·数值（3 点）",
+    "name": "防御强化·数值 · 3 点",
     "affixes": [
      {
       "id": "def_flat",
@@ -1356,11 +1319,10 @@ window.WIKI_CODEX = {
    "id": "rp_sp_opt_c1",
    "cat": "rolePlugin",
    "kind": "rolePlugin",
-   "name": "SP 优化·上限（1 点）",
+   "name": "SP 优化·上限 · 1 点",
    "sub": "SP 优化",
    "quality": "common",
    "qualityCn": "绿",
-   "qualityNote": "图鉴配色按点数档取色；实际品质生成时随机（绿→青），数值按品质系数浮动",
    "points": 1,
    "pointsText": "1 点",
    "tiers": [
@@ -1371,7 +1333,7 @@ window.WIKI_CODEX = {
    "tiersText": "1 / 2 / 3",
    "lines": [
     "词条 · SP 上限 +8.5%",
-    "说明：SP 上限 +8.5%（标准值，随品质浮动）"
+    "说明：SP 上限 +8.5%"
    ],
    "kv": [
     [
@@ -1384,7 +1346,7 @@ window.WIKI_CODEX = {
     "slot": "sp",
     "category": "SP 优化",
     "quality": "common",
-    "name": "SP 优化·上限（1 点）",
+    "name": "SP 优化·上限 · 1 点",
     "affixes": [
      {
       "id": "sp_cap",
@@ -1407,7 +1369,6 @@ window.WIKI_CODEX = {
    "sub": "SP 优化",
    "quality": "common",
    "qualityCn": "绿",
-   "qualityNote": "图鉴配色按点数档取色；实际品质生成时随机（绿→青），数值按品质系数浮动",
    "points": 1,
    "pointsText": "1 点",
    "tiers": [
@@ -1418,7 +1379,7 @@ window.WIKI_CODEX = {
    "tiersText": "1 / 2 / 3",
    "lines": [
     "词条 · SP 上限 +17%",
-    "说明：SP 上限 +17%（标准值，随品质浮动）"
+    "说明：SP 上限 +17%"
    ],
    "kv": [
     [
@@ -1450,11 +1411,10 @@ window.WIKI_CODEX = {
    "id": "rp_sp_opt_c3",
    "cat": "rolePlugin",
    "kind": "rolePlugin",
-   "name": "SP 优化·上限（3 点）",
+   "name": "SP 优化·上限 · 3 点",
    "sub": "SP 优化",
    "quality": "common",
    "qualityCn": "绿",
-   "qualityNote": "图鉴配色按点数档取色；实际品质生成时随机（绿→青），数值按品质系数浮动",
    "points": 1,
    "pointsText": "1 点",
    "tiers": [
@@ -1465,7 +1425,7 @@ window.WIKI_CODEX = {
    "tiersText": "1 / 2 / 3",
    "lines": [
     "词条 · SP 上限 +25.5%",
-    "说明：SP 上限 +25.5%（标准值，随品质浮动）"
+    "说明：SP 上限 +25.5%"
    ],
    "kv": [
     [
@@ -1478,7 +1438,7 @@ window.WIKI_CODEX = {
     "slot": "sp",
     "category": "SP 优化",
     "quality": "common",
-    "name": "SP 优化·上限（3 点）",
+    "name": "SP 优化·上限 · 3 点",
     "affixes": [
      {
       "id": "sp_cap",
@@ -1497,11 +1457,10 @@ window.WIKI_CODEX = {
    "id": "rp_sp_flat_c1",
    "cat": "rolePlugin",
    "kind": "rolePlugin",
-   "name": "SP 强化·数值（1 点）",
+   "name": "SP 强化·数值 · 1 点",
    "sub": "SP 强化",
    "quality": "common",
    "qualityCn": "绿",
-   "qualityNote": "图鉴配色按点数档取色；实际品质生成时随机（绿→青），数值按品质系数浮动",
    "points": 1,
    "pointsText": "1 点",
    "tiers": [
@@ -1512,7 +1471,7 @@ window.WIKI_CODEX = {
    "tiersText": "1 / 2 / 3",
    "lines": [
     "词条 · SP +6.205",
-    "说明：SP +6.205（标准值，随品质浮动）"
+    "说明：SP +6.205"
    ],
    "kv": [
     [
@@ -1525,7 +1484,7 @@ window.WIKI_CODEX = {
     "slot": "sp",
     "category": "SP 强化",
     "quality": "common",
-    "name": "SP 强化·数值（1 点）",
+    "name": "SP 强化·数值 · 1 点",
     "affixes": [
      {
       "id": "sp_flat",
@@ -1548,7 +1507,6 @@ window.WIKI_CODEX = {
    "sub": "SP 强化",
    "quality": "common",
    "qualityCn": "绿",
-   "qualityNote": "图鉴配色按点数档取色；实际品质生成时随机（绿→青），数值按品质系数浮动",
    "points": 1,
    "pointsText": "1 点",
    "tiers": [
@@ -1559,7 +1517,7 @@ window.WIKI_CODEX = {
    "tiersText": "1 / 2 / 3",
    "lines": [
     "词条 · SP +12.41",
-    "说明：SP +12.41（标准值，随品质浮动）"
+    "说明：SP +12.41"
    ],
    "kv": [
     [
@@ -1591,11 +1549,10 @@ window.WIKI_CODEX = {
    "id": "rp_sp_flat_c3",
    "cat": "rolePlugin",
    "kind": "rolePlugin",
-   "name": "SP 强化·数值（3 点）",
+   "name": "SP 强化·数值 · 3 点",
    "sub": "SP 强化",
    "quality": "common",
    "qualityCn": "绿",
-   "qualityNote": "图鉴配色按点数档取色；实际品质生成时随机（绿→青），数值按品质系数浮动",
    "points": 1,
    "pointsText": "1 点",
    "tiers": [
@@ -1606,7 +1563,7 @@ window.WIKI_CODEX = {
    "tiersText": "1 / 2 / 3",
    "lines": [
     "词条 · SP +18.615",
-    "说明：SP +18.615（标准值，随品质浮动）"
+    "说明：SP +18.615"
    ],
    "kv": [
     [
@@ -1619,7 +1576,7 @@ window.WIKI_CODEX = {
     "slot": "sp",
     "category": "SP 强化",
     "quality": "common",
-    "name": "SP 强化·数值（3 点）",
+    "name": "SP 强化·数值 · 3 点",
     "affixes": [
      {
       "id": "sp_flat",
@@ -1638,11 +1595,10 @@ window.WIKI_CODEX = {
    "id": "rp_mp_opt_c1",
    "cat": "rolePlugin",
    "kind": "rolePlugin",
-   "name": "MP 优化·上限（1 点）",
+   "name": "MP 优化·上限 · 1 点",
    "sub": "MP 优化",
    "quality": "common",
    "qualityCn": "绿",
-   "qualityNote": "图鉴配色按点数档取色；实际品质生成时随机（绿→青），数值按品质系数浮动",
    "points": 1,
    "pointsText": "1 点",
    "tiers": [
@@ -1653,7 +1609,7 @@ window.WIKI_CODEX = {
    "tiersText": "1 / 2 / 3",
    "lines": [
     "词条 · MP 上限 +8.5%",
-    "说明：MP 上限 +8.5%（标准值，随品质浮动）"
+    "说明：MP 上限 +8.5%"
    ],
    "kv": [
     [
@@ -1666,7 +1622,7 @@ window.WIKI_CODEX = {
     "slot": "mp",
     "category": "MP 优化",
     "quality": "common",
-    "name": "MP 优化·上限（1 点）",
+    "name": "MP 优化·上限 · 1 点",
     "affixes": [
      {
       "id": "mp_cap",
@@ -1689,7 +1645,6 @@ window.WIKI_CODEX = {
    "sub": "MP 优化",
    "quality": "common",
    "qualityCn": "绿",
-   "qualityNote": "图鉴配色按点数档取色；实际品质生成时随机（绿→青），数值按品质系数浮动",
    "points": 1,
    "pointsText": "1 点",
    "tiers": [
@@ -1700,7 +1655,7 @@ window.WIKI_CODEX = {
    "tiersText": "1 / 2 / 3",
    "lines": [
     "词条 · MP 上限 +17%",
-    "说明：MP 上限 +17%（标准值，随品质浮动）"
+    "说明：MP 上限 +17%"
    ],
    "kv": [
     [
@@ -1732,11 +1687,10 @@ window.WIKI_CODEX = {
    "id": "rp_mp_opt_c3",
    "cat": "rolePlugin",
    "kind": "rolePlugin",
-   "name": "MP 优化·上限（3 点）",
+   "name": "MP 优化·上限 · 3 点",
    "sub": "MP 优化",
    "quality": "common",
    "qualityCn": "绿",
-   "qualityNote": "图鉴配色按点数档取色；实际品质生成时随机（绿→青），数值按品质系数浮动",
    "points": 1,
    "pointsText": "1 点",
    "tiers": [
@@ -1747,7 +1701,7 @@ window.WIKI_CODEX = {
    "tiersText": "1 / 2 / 3",
    "lines": [
     "词条 · MP 上限 +25.5%",
-    "说明：MP 上限 +25.5%（标准值，随品质浮动）"
+    "说明：MP 上限 +25.5%"
    ],
    "kv": [
     [
@@ -1760,7 +1714,7 @@ window.WIKI_CODEX = {
     "slot": "mp",
     "category": "MP 优化",
     "quality": "common",
-    "name": "MP 优化·上限（3 点）",
+    "name": "MP 优化·上限 · 3 点",
     "affixes": [
      {
       "id": "mp_cap",
@@ -1779,11 +1733,10 @@ window.WIKI_CODEX = {
    "id": "rp_mp_flat_c1",
    "cat": "rolePlugin",
    "kind": "rolePlugin",
-   "name": "MP 强化·数值（1 点）",
+   "name": "MP 强化·数值 · 1 点",
    "sub": "MP 强化",
    "quality": "common",
    "qualityCn": "绿",
-   "qualityNote": "图鉴配色按点数档取色；实际品质生成时随机（绿→青），数值按品质系数浮动",
    "points": 1,
    "pointsText": "1 点",
    "tiers": [
@@ -1794,7 +1747,7 @@ window.WIKI_CODEX = {
    "tiersText": "1 / 2 / 3",
    "lines": [
     "词条 · MP +5.27",
-    "说明：MP +5.27（标准值，随品质浮动）"
+    "说明：MP +5.27"
    ],
    "kv": [
     [
@@ -1807,7 +1760,7 @@ window.WIKI_CODEX = {
     "slot": "mp",
     "category": "MP 强化",
     "quality": "common",
-    "name": "MP 强化·数值（1 点）",
+    "name": "MP 强化·数值 · 1 点",
     "affixes": [
      {
       "id": "mp_flat",
@@ -1830,7 +1783,6 @@ window.WIKI_CODEX = {
    "sub": "MP 强化",
    "quality": "common",
    "qualityCn": "绿",
-   "qualityNote": "图鉴配色按点数档取色；实际品质生成时随机（绿→青），数值按品质系数浮动",
    "points": 1,
    "pointsText": "1 点",
    "tiers": [
@@ -1841,7 +1793,7 @@ window.WIKI_CODEX = {
    "tiersText": "1 / 2 / 3",
    "lines": [
     "词条 · MP +10.54",
-    "说明：MP +10.54（标准值，随品质浮动）"
+    "说明：MP +10.54"
    ],
    "kv": [
     [
@@ -1873,11 +1825,10 @@ window.WIKI_CODEX = {
    "id": "rp_mp_flat_c3",
    "cat": "rolePlugin",
    "kind": "rolePlugin",
-   "name": "MP 强化·数值（3 点）",
+   "name": "MP 强化·数值 · 3 点",
    "sub": "MP 强化",
    "quality": "common",
    "qualityCn": "绿",
-   "qualityNote": "图鉴配色按点数档取色；实际品质生成时随机（绿→青），数值按品质系数浮动",
    "points": 1,
    "pointsText": "1 点",
    "tiers": [
@@ -1888,7 +1839,7 @@ window.WIKI_CODEX = {
    "tiersText": "1 / 2 / 3",
    "lines": [
     "词条 · MP +15.81",
-    "说明：MP +15.81（标准值，随品质浮动）"
+    "说明：MP +15.81"
    ],
    "kv": [
     [
@@ -1901,7 +1852,7 @@ window.WIKI_CODEX = {
     "slot": "mp",
     "category": "MP 强化",
     "quality": "common",
-    "name": "MP 强化·数值（3 点）",
+    "name": "MP 强化·数值 · 3 点",
     "affixes": [
      {
       "id": "mp_flat",
@@ -1924,7 +1875,6 @@ window.WIKI_CODEX = {
    "sub": "回复",
    "quality": "common",
    "qualityCn": "绿",
-   "qualityNote": "图鉴配色按点数档取色；实际品质生成时随机（绿→青），数值按品质系数浮动",
    "points": 1,
    "pointsText": "1 点",
    "tiers": [
@@ -1933,7 +1883,7 @@ window.WIKI_CODEX = {
    "tiersText": "1",
    "lines": [
     "词条 · 每 tick 生命 +1",
-    "说明：每 tick 生命 +1（基准场次 T=20 时 EP ≈ 21%；随品质浮动）"
+    "说明：每 tick 生命 +1"
    ],
    "kv": [
     [
@@ -1969,7 +1919,6 @@ window.WIKI_CODEX = {
    "sub": "SP 优化",
    "quality": "common",
    "qualityCn": "绿",
-   "qualityNote": "图鉴配色按点数档取色；实际品质生成时随机（绿→青），数值按品质系数浮动",
    "points": 1,
    "pointsText": "1 点",
    "tiers": [
@@ -1978,7 +1927,7 @@ window.WIKI_CODEX = {
    "tiersText": "1",
    "lines": [
     "词条 · 每 tick SP +1",
-    "说明：每 tick SP +1（价值 ∝ 战斗时长与资源模型）"
+    "说明：每 tick SP +1"
    ],
    "kv": [
     [
@@ -2014,7 +1963,6 @@ window.WIKI_CODEX = {
    "sub": "MP 优化",
    "quality": "common",
    "qualityCn": "绿",
-   "qualityNote": "图鉴配色按点数档取色；实际品质生成时随机（绿→青），数值按品质系数浮动",
    "points": 1,
    "pointsText": "1 点",
    "tiers": [
@@ -2023,7 +1971,7 @@ window.WIKI_CODEX = {
    "tiersText": "1",
    "lines": [
     "词条 · 每 tick MP +1",
-    "说明：每 tick MP +1（价值 ∝ 战斗时长与资源模型）"
+    "说明：每 tick MP +1"
    ],
    "kv": [
     [
@@ -2059,7 +2007,6 @@ window.WIKI_CODEX = {
    "sub": "闪避",
    "quality": "epic",
    "qualityCn": "紫",
-   "qualityNote": "图鉴配色按点数档取色；实际品质生成时随机（绿→青），数值按品质系数浮动",
    "points": 3,
    "pointsText": "3 点",
    "tiers": [
@@ -2070,7 +2017,7 @@ window.WIKI_CODEX = {
    "tiersText": "1 / 2 / 3",
    "lines": [
     "词条 · 闪避率 +14.53%",
-    "说明：闪避率 +14.53%（标准值，随品质浮动；累加封顶 100%）"
+    "说明：闪避率 +14.53%"
    ],
    "kv": [
     [
@@ -2102,11 +2049,10 @@ window.WIKI_CODEX = {
    "id": "rp_dodge_c3",
    "cat": "rolePlugin",
    "kind": "rolePlugin",
-   "name": "闪避（3 点）",
+   "name": "闪避 · 3 点",
    "sub": "闪避",
    "quality": "common",
    "qualityCn": "绿",
-   "qualityNote": "图鉴配色按点数档取色；实际品质生成时随机（绿→青），数值按品质系数浮动",
    "points": 5,
    "pointsText": "5 点",
    "tiers": [
@@ -2117,7 +2063,7 @@ window.WIKI_CODEX = {
    "tiersText": "1 / 2 / 3",
    "lines": [
     "词条 · 闪避率 +20.32%",
-    "说明：闪避率 +20.32%（标准值，随品质浮动）"
+    "说明：闪避率 +20.32%"
    ],
    "kv": [
     [
@@ -2130,7 +2076,7 @@ window.WIKI_CODEX = {
     "slot": "special",
     "category": "闪避",
     "quality": "common",
-    "name": "闪避（3 点）",
+    "name": "闪避 · 3 点",
     "affixes": [
      {
       "id": "dodge_chance",
@@ -2153,7 +2099,6 @@ window.WIKI_CODEX = {
    "sub": "暴击",
    "quality": "rare",
    "qualityCn": "蓝",
-   "qualityNote": "图鉴配色按点数档取色；实际品质生成时随机（绿→青），数值按品质系数浮动",
    "points": 2,
    "pointsText": "2 点",
    "tiers": [
@@ -2164,7 +2109,7 @@ window.WIKI_CODEX = {
    "tiersText": "1 / 2 / 3",
    "lines": [
     "词条 · 暴击率 +17%",
-    "说明：暴击率 +17%（标准值，随品质浮动；暴击倍率 2.0）"
+    "说明：暴击率 +17%"
    ],
    "kv": [
     [
@@ -2196,11 +2141,10 @@ window.WIKI_CODEX = {
    "id": "rp_crit_c3",
    "cat": "rolePlugin",
    "kind": "rolePlugin",
-   "name": "暴击（3 点）",
+   "name": "暴击 · 3 点",
    "sub": "暴击",
    "quality": "epic",
    "qualityCn": "紫",
-   "qualityNote": "图鉴配色按点数档取色；实际品质生成时随机（绿→青），数值按品质系数浮动",
    "points": 3,
    "pointsText": "3 点",
    "tiers": [
@@ -2211,7 +2155,7 @@ window.WIKI_CODEX = {
    "tiersText": "1 / 2 / 3",
    "lines": [
     "词条 · 暴击率 +25.5%",
-    "说明：暴击率 +25.5%（标准值，随品质浮动）"
+    "说明：暴击率 +25.5%"
    ],
    "kv": [
     [
@@ -2224,7 +2168,7 @@ window.WIKI_CODEX = {
     "slot": "special",
     "category": "暴击",
     "quality": "epic",
-    "name": "暴击（3 点）",
+    "name": "暴击 · 3 点",
     "affixes": [
      {
       "id": "crit_chance",
@@ -2247,7 +2191,6 @@ window.WIKI_CODEX = {
    "sub": "吸血",
    "quality": "rare",
    "qualityCn": "蓝",
-   "qualityNote": "图鉴配色按点数档取色；实际品质生成时随机（绿→青），数值按品质系数浮动",
    "points": 2,
    "pointsText": "2 点",
    "tiers": [
@@ -2258,7 +2201,7 @@ window.WIKI_CODEX = {
    "tiersText": "1 / 2 / 3",
    "lines": [
     "词条 · 吸血 +17%",
-    "说明：吸血 +17%（标准值，随品质浮动）"
+    "说明：吸血 +17%"
    ],
    "kv": [
     [
@@ -2290,11 +2233,10 @@ window.WIKI_CODEX = {
    "id": "rp_lifesteal_c3",
    "cat": "rolePlugin",
    "kind": "rolePlugin",
-   "name": "吸血（3 点）",
+   "name": "吸血 · 3 点",
    "sub": "吸血",
    "quality": "epic",
    "qualityCn": "紫",
-   "qualityNote": "图鉴配色按点数档取色；实际品质生成时随机（绿→青），数值按品质系数浮动",
    "points": 3,
    "pointsText": "3 点",
    "tiers": [
@@ -2305,7 +2247,7 @@ window.WIKI_CODEX = {
    "tiersText": "1 / 2 / 3",
    "lines": [
     "词条 · 吸血 +25.5%",
-    "说明：吸血 +25.5%（标准值，随品质浮动）"
+    "说明：吸血 +25.5%"
    ],
    "kv": [
     [
@@ -2318,7 +2260,7 @@ window.WIKI_CODEX = {
     "slot": "special",
     "category": "吸血",
     "quality": "epic",
-    "name": "吸血（3 点）",
+    "name": "吸血 · 3 点",
     "affixes": [
      {
       "id": "lifesteal",
@@ -2341,7 +2283,6 @@ window.WIKI_CODEX = {
    "sub": "荆棘",
    "quality": "epic",
    "qualityCn": "紫",
-   "qualityNote": "图鉴配色按点数档取色；实际品质生成时随机（绿→青），数值按品质系数浮动",
    "points": 3,
    "pointsText": "3 点",
    "tiers": [
@@ -2352,7 +2293,7 @@ window.WIKI_CODEX = {
    "tiersText": "1 / 2 / 3",
    "lines": [
     "词条 · 受击反弹 攻击者攻击力 × 11.33%",
-    "说明：受击反弹 攻击者攻击力 × 11.33%（标准值，随品质浮动）"
+    "说明：受击反弹 攻击者攻击力 × 11.33%"
    ],
    "kv": [
     [
@@ -2384,11 +2325,10 @@ window.WIKI_CODEX = {
    "id": "rp_thorns_c3",
    "cat": "rolePlugin",
    "kind": "rolePlugin",
-   "name": "荆棘（3 点）",
+   "name": "荆棘 · 3 点",
    "sub": "荆棘",
    "quality": "common",
    "qualityCn": "绿",
-   "qualityNote": "图鉴配色按点数档取色；实际品质生成时随机（绿→青），数值按品质系数浮动",
    "points": 4,
    "pointsText": "4 点",
    "tiers": [
@@ -2399,7 +2339,7 @@ window.WIKI_CODEX = {
    "tiersText": "1 / 2 / 3",
    "lines": [
     "词条 · 受击反弹 攻击者攻击力 × 17%",
-    "说明：受击反弹 攻击者攻击力 × 17%（标准值，随品质浮动）"
+    "说明：受击反弹 攻击者攻击力 × 17%"
    ],
    "kv": [
     [
@@ -2412,7 +2352,7 @@ window.WIKI_CODEX = {
     "slot": "special",
     "category": "荆棘",
     "quality": "common",
-    "name": "荆棘（3 点）",
+    "name": "荆棘 · 3 点",
     "affixes": [
      {
       "id": "thorns",
@@ -2435,7 +2375,6 @@ window.WIKI_CODEX = {
    "sub": "致命",
    "quality": "rare",
    "qualityCn": "蓝",
-   "qualityNote": "图鉴配色按点数档取色；实际品质生成时随机（绿→青），数值按品质系数浮动",
    "points": 2,
    "pointsText": "2 点",
    "tiers": [
@@ -2446,7 +2385,7 @@ window.WIKI_CODEX = {
    "tiersText": "1 / 2 / 3",
    "lines": [
     "词条 · 暴击倍率 +0.34",
-    "说明：暴击倍率 +0.34（标准值，随品质浮动；需配合暴击率使用）"
+    "说明：暴击倍率 +0.34"
    ],
    "kv": [
     [
@@ -2482,7 +2421,6 @@ window.WIKI_CODEX = {
    "sub": "背水",
    "quality": "epic",
    "qualityCn": "紫",
-   "qualityNote": "图鉴配色按点数档取色；实际品质生成时随机（绿→青），数值按品质系数浮动",
    "points": 3,
    "pointsText": "3 点",
    "tiers": [
@@ -2493,7 +2431,7 @@ window.WIKI_CODEX = {
    "tiersText": "1 / 2 / 3",
    "lines": [
     "词条 · 生命低于 50% 时 攻击 +51%",
-    "说明：生命低于 50% 时 攻击 +51%（标准值，随品质浮动）"
+    "说明：生命低于 50% 时 攻击 +51%"
    ],
    "kv": [
     [
@@ -2529,9 +2467,8 @@ window.WIKI_CODEX = {
    "sub": "增伤",
    "quality": "rare",
    "qualityCn": "蓝",
-   "qualityNote": "图鉴配色按点数档取色；实际品质生成时随机（绿→青），数值按品质系数浮动",
    "points": null,
-   "pointsText": "—（技能插件不吃角色点数）",
+   "pointsText": "—",
    "tiers": [
     1,
     2,
@@ -2540,7 +2477,7 @@ window.WIKI_CODEX = {
    "tiersText": "1 / 2 / 3",
    "lines": [
     "词条 · 倍率 +8.5%",
-    "说明：倍率 +8.5%（标准值，随品质浮动）"
+    "说明：倍率 +8.5%"
    ],
    "kv": [
     [
@@ -2574,9 +2511,8 @@ window.WIKI_CODEX = {
    "sub": "暴击",
    "quality": "rare",
    "qualityCn": "蓝",
-   "qualityNote": "图鉴配色按点数档取色；实际品质生成时随机（绿→青），数值按品质系数浮动",
    "points": null,
-   "pointsText": "—（技能插件不吃角色点数）",
+   "pointsText": "—",
    "tiers": [
     1,
     2,
@@ -2585,7 +2521,7 @@ window.WIKI_CODEX = {
    "tiersText": "1 / 2 / 3",
    "lines": [
     "词条 · 暴击率 +8.5%",
-    "说明：暴击率 +8.5%（标准值，随品质浮动）"
+    "说明：暴击率 +8.5%"
    ],
    "kv": [
     [
@@ -2619,9 +2555,8 @@ window.WIKI_CODEX = {
    "sub": "致命",
    "quality": "rare",
    "qualityCn": "蓝",
-   "qualityNote": "图鉴配色按点数档取色；实际品质生成时随机（绿→青），数值按品质系数浮动",
    "points": null,
-   "pointsText": "—（技能插件不吃角色点数）",
+   "pointsText": "—",
    "tiers": [
     1,
     2,
@@ -2630,7 +2565,7 @@ window.WIKI_CODEX = {
    "tiersText": "1 / 2 / 3",
    "lines": [
     "词条 · 暴击倍率 +0.17",
-    "说明：暴击倍率 +0.17（标准值，按 50% 暴击率折算 = +8.5% 伤害）"
+    "说明：暴击倍率 +0.17"
    ],
    "kv": [
     [
@@ -2664,9 +2599,8 @@ window.WIKI_CODEX = {
    "sub": "冷却",
    "quality": "rare",
    "qualityCn": "蓝",
-   "qualityNote": "图鉴配色按点数档取色；实际品质生成时随机（绿→青），数值按品质系数浮动",
    "points": null,
-   "pointsText": "—（技能插件不吃角色点数）",
+   "pointsText": "—",
    "tiers": [
     1,
     2,
@@ -2675,7 +2609,7 @@ window.WIKI_CODEX = {
    "tiersText": "1 / 2 / 3",
    "lines": [
     "词条 · 冷却 −25%",
-    "说明：冷却 −25%（向下取整，下限 1）"
+    "说明：冷却 −25%"
    ],
    "kv": [
     [
@@ -2709,9 +2643,8 @@ window.WIKI_CODEX = {
    "sub": "减耗",
    "quality": "rare",
    "qualityCn": "蓝",
-   "qualityNote": "图鉴配色按点数档取色；实际品质生成时随机（绿→青），数值按品质系数浮动",
    "points": null,
-   "pointsText": "—（技能插件不吃角色点数）",
+   "pointsText": "—",
    "tiers": [
     1,
     2,
@@ -2754,9 +2687,8 @@ window.WIKI_CODEX = {
    "sub": "减耗",
    "quality": "rare",
    "qualityCn": "蓝",
-   "qualityNote": "图鉴配色按点数档取色；实际品质生成时随机（绿→青），数值按品质系数浮动",
    "points": null,
-   "pointsText": "—（技能插件不吃角色点数）",
+   "pointsText": "—",
    "tiers": [
     1,
     2,
@@ -2799,9 +2731,8 @@ window.WIKI_CODEX = {
    "sub": "真伤",
    "quality": "rare",
    "qualityCn": "蓝",
-   "qualityNote": "图鉴配色按点数档取色；实际品质生成时随机（绿→青），数值按品质系数浮动",
    "points": null,
-   "pointsText": "—（技能插件不吃角色点数）",
+   "pointsText": "—",
    "tiers": [
     1,
     2,
@@ -2811,7 +2742,7 @@ window.WIKI_CODEX = {
    "lines": [
     "词条 · 倍率 −10%",
     "词条 · 改为真实伤害",
-    "说明：倍率 −10%，整次命中改为真实伤害（无视防御）"
+    "说明：倍率 −10%，整次命中改为真实伤害"
    ],
    "kv": [
     [
@@ -2852,15 +2783,13 @@ window.WIKI_CODEX = {
    "sub": "近战·双刀",
    "quality": "legendary",
    "qualityCn": "橙",
-   "qualityNote": "图鉴配色按\"专属\"统一取橙；实际品质生成时随机，形态覆盖不随品质浮动",
    "points": null,
-   "pointsText": "—（占技能的唯一专属槽，不花角色点数）",
+   "pointsText": "—",
    "tiers": [],
-   "tiersText": "不浮动（专属形态固定）",
+   "tiersText": "不浮动",
    "lines": [
-    "归属：近战技能（近战）",
-    "真实数值：射程 0 – 3 格 · 等级 弹幕 2 · 消耗 MP 8 · SP 25 · 冷却 5 帧 · 倍率 ×1.00",
-    "表内说明：范围改为 [0,3]"
+    "归属：近战技能",
+    "真实数值：射程 0 – 3 格 · 等级 弹幕 2 · 消耗 MP 8 · SP 25 · 冷却 5 帧 · 倍率 ×1.00"
    ],
    "kv": [
     [
@@ -2886,16 +2815,14 @@ window.WIKI_CODEX = {
    "sub": "近战·匕首",
    "quality": "legendary",
    "qualityCn": "橙",
-   "qualityNote": "图鉴配色按\"专属\"统一取橙；实际品质生成时随机，形态覆盖不随品质浮动",
    "points": null,
-   "pointsText": "—（占技能的唯一专属槽，不花角色点数）",
+   "pointsText": "—",
    "tiers": [],
-   "tiersText": "不浮动（专属形态固定）",
+   "tiersText": "不浮动",
    "lines": [
-    "归属：近战技能（近战）",
+    "归属：近战技能",
     "真实数值：射程 0 – 1 格 · 等级 弹幕 2 · 消耗 MP 3 · SP 10 · 冷却 2 帧 · 倍率 ×0.90 · 命中效果 暴击率 +25% / 暴击倍率 +0.50",
-    "命中/施放效果：暴击率 +25% / 暴击倍率 +0.50",
-    "表内说明：范围改为 [0,1]；暴击率 +25%、暴击倍率 +0.50"
+    "命中/施放效果：暴击率 +25% / 暴击倍率 +0.50"
    ],
    "kv": [
     [
@@ -2921,15 +2848,13 @@ window.WIKI_CODEX = {
    "sub": "近战·旋风斩",
    "quality": "legendary",
    "qualityCn": "橙",
-   "qualityNote": "图鉴配色按\"专属\"统一取橙；实际品质生成时随机，形态覆盖不随品质浮动",
    "points": null,
-   "pointsText": "—（占技能的唯一专属槽，不花角色点数）",
+   "pointsText": "—",
    "tiers": [],
-   "tiersText": "不浮动（专属形态固定）",
+   "tiersText": "不浮动",
    "lines": [
-    "归属：近战技能（近战）",
-    "真实数值：射程 -1 – 1 格 · 等级 弹幕 2 · 消耗 MP 4 · SP 13 · 冷却 3 帧 · 倍率 ×1.00",
-    "表内说明：范围改为 [-1,1]"
+    "归属：近战技能",
+    "真实数值：射程 -1 – 1 格 · 等级 弹幕 2 · 消耗 MP 4 · SP 13 · 冷却 3 帧 · 倍率 ×1.00"
    ],
    "kv": [
     [
@@ -2955,16 +2880,14 @@ window.WIKI_CODEX = {
    "sub": "近战·重锤",
    "quality": "legendary",
    "qualityCn": "橙",
-   "qualityNote": "图鉴配色按\"专属\"统一取橙；实际品质生成时随机，形态覆盖不随品质浮动",
    "points": null,
-   "pointsText": "—（占技能的唯一专属槽，不花角色点数）",
+   "pointsText": "—",
    "tiers": [],
-   "tiersText": "不浮动（专属形态固定）",
+   "tiersText": "不浮动",
    "lines": [
-    "归属：近战技能（近战）",
+    "归属：近战技能",
     "真实数值：射程 0 – 2 格 · 等级 弹幕 2 · 消耗 MP 10 · SP 29 · 冷却 5 帧 · 倍率 ×1.00 · 命中效果 眩晕 1 帧",
-    "命中/施放效果：眩晕 1 帧",
-    "表内说明：命中后施加 1 tick 眩晕"
+    "命中/施放效果：眩晕 1 帧"
    ],
    "kv": [
     [
@@ -2990,15 +2913,13 @@ window.WIKI_CODEX = {
    "sub": "平射·穿甲",
    "quality": "legendary",
    "qualityCn": "橙",
-   "qualityNote": "图鉴配色按\"专属\"统一取橙；实际品质生成时随机，形态覆盖不随品质浮动",
    "points": null,
-   "pointsText": "—（占技能的唯一专属槽，不花角色点数）",
+   "pointsText": "—",
    "tiers": [],
-   "tiersText": "不浮动（专属形态固定）",
+   "tiersText": "不浮动",
    "lines": [
-    "归属：平射技能（平射）",
-    "真实数值：射程 5 格 · 弹幕 等级 1 · 1 发 · 消耗 MP 14 · SP 4 · 冷却 5 帧 · 倍率 ×1.10",
-    "表内说明：弹幕等级 +2；倍率 1.40"
+    "归属：平射技能",
+    "真实数值：射程 5 格 · 弹幕 等级 1 · 1 发 · 消耗 MP 14 · SP 4 · 冷却 5 帧 · 倍率 ×1.10"
    ],
    "kv": [
     [
@@ -3024,15 +2945,13 @@ window.WIKI_CODEX = {
    "sub": "平射·连射",
    "quality": "legendary",
    "qualityCn": "橙",
-   "qualityNote": "图鉴配色按\"专属\"统一取橙；实际品质生成时随机，形态覆盖不随品质浮动",
    "points": null,
-   "pointsText": "—（占技能的唯一专属槽，不花角色点数）",
+   "pointsText": "—",
    "tiers": [],
-   "tiersText": "不浮动（专属形态固定）",
+   "tiersText": "不浮动",
    "lines": [
-    "归属：平射技能（平射）",
-    "真实数值：射程 5 格 · 弹幕 等级 4 · 3 发 · 消耗 MP 11 · SP 3 · 冷却 2 帧 · 倍率 ×0.45",
-    "表内说明：弹幕数随品质；单发伤害降低；弹幕等级 −1"
+    "归属：平射技能",
+    "真实数值：射程 5 格 · 弹幕 等级 4 · 3 发 · 消耗 MP 11 · SP 3 · 冷却 2 帧 · 倍率 ×0.45"
    ],
    "kv": [
     [
@@ -3058,16 +2977,14 @@ window.WIKI_CODEX = {
    "sub": "平射·霰弹",
    "quality": "legendary",
    "qualityCn": "橙",
-   "qualityNote": "图鉴配色按\"专属\"统一取橙；实际品质生成时随机，形态覆盖不随品质浮动",
    "points": null,
-   "pointsText": "—（占技能的唯一专属槽，不花角色点数）",
+   "pointsText": "—",
    "tiers": [],
-   "tiersText": "不浮动（专属形态固定）",
+   "tiersText": "不浮动",
    "lines": [
-    "归属：平射技能（平射）",
-    "真实数值：射程 2 格 · 弹幕 等级 4 · 5 发 · 消耗 MP 21 · SP 7 · 冷却 5 帧 · 倍率 ×0.50 · 命中效果 击退 1 格（1 帧）",
-    "命中/施放效果：击退 1 格（1 帧）",
-    "表内说明：射程 −3、弹幕 +4、单发伤害降低、命中击退、弹幕等级 −1"
+    "归属：平射技能",
+    "真实数值：射程 2 格 · 弹幕 等级 4 · 5 发 · 消耗 MP 21 · SP 7 · 冷却 5 帧 · 倍率 ×0.50 · 命中效果 击退 1 格 · 1 帧",
+    "命中/施放效果：击退 1 格 · 1 帧"
    ],
    "kv": [
     [
@@ -3093,16 +3010,14 @@ window.WIKI_CODEX = {
    "sub": "平射·狙击",
    "quality": "legendary",
    "qualityCn": "橙",
-   "qualityNote": "图鉴配色按\"专属\"统一取橙；实际品质生成时随机，形态覆盖不随品质浮动",
    "points": null,
-   "pointsText": "—（占技能的唯一专属槽，不花角色点数）",
+   "pointsText": "—",
    "tiers": [],
-   "tiersText": "不浮动（专属形态固定）",
+   "tiersText": "不浮动",
    "lines": [
-    "归属：平射技能（平射）",
+    "归属：平射技能",
     "真实数值：射程 8 格 · 弹幕 等级 2 · 1 发 · 消耗 MP 17 · SP 5 · 冷却 3 帧 · 倍率 ×1.00 · 命中效果 暴击率 +30% / 暴击倍率 +0.50",
-    "命中/施放效果：暴击率 +30% / 暴击倍率 +0.50",
-    "表内说明：弹幕等级 +1、射程 +3；暴击率 +30%、暴击倍率 +0.50"
+    "命中/施放效果：暴击率 +30% / 暴击倍率 +0.50"
    ],
    "kv": [
     [
@@ -3128,16 +3043,14 @@ window.WIKI_CODEX = {
    "sub": "定点·火球",
    "quality": "legendary",
    "qualityCn": "橙",
-   "qualityNote": "图鉴配色按\"专属\"统一取橙；实际品质生成时随机，形态覆盖不随品质浮动",
    "points": null,
-   "pointsText": "—（占技能的唯一专属槽，不花角色点数）",
+   "pointsText": "—",
    "tiers": [],
-   "tiersText": "不浮动（专属形态固定）",
+   "tiersText": "不浮动",
    "lines": [
-    "归属：定点技能（定点）",
+    "归属：定点技能",
     "真实数值：射程 5 格 · 范围 3 格 · 等级 弹幕 1 · 消耗 MP 29 · SP 10 · 冷却 6 帧 · 倍率 ×1.00 · 衰减 0.2 · 命中效果 持续伤害 20% 攻击力 × 3 帧",
-    "命中/施放效果：持续伤害 20% 攻击力 × 3 帧",
-    "表内说明：范围改为 [-1,1]；命中后每 tick 造成 20% 攻击力伤害，持续 3 tick"
+    "命中/施放效果：持续伤害 20% 攻击力 × 3 帧"
    ],
    "kv": [
     [
@@ -3163,15 +3076,13 @@ window.WIKI_CODEX = {
    "sub": "定点·箭雨",
    "quality": "legendary",
    "qualityCn": "橙",
-   "qualityNote": "图鉴配色按\"专属\"统一取橙；实际品质生成时随机，形态覆盖不随品质浮动",
    "points": null,
-   "pointsText": "—（占技能的唯一专属槽，不花角色点数）",
+   "pointsText": "—",
    "tiers": [],
-   "tiersText": "不浮动（专属形态固定）",
+   "tiersText": "不浮动",
    "lines": [
-    "归属：定点技能（定点）",
-    "真实数值：射程 7 格 · 范围 5 格 · 等级 弹幕 1 · 消耗 MP 25 · SP 8 · 冷却 5 帧 · 倍率 ×0.50 · 衰减 无",
-    "表内说明：射程 +2、范围改为 [-2,2]、伤害降低、不再衰减"
+    "归属：定点技能",
+    "真实数值：射程 7 格 · 范围 5 格 · 等级 弹幕 1 · 消耗 MP 25 · SP 8 · 冷却 5 帧 · 倍率 ×0.50 · 衰减 无"
    ],
    "kv": [
     [
@@ -3197,16 +3108,14 @@ window.WIKI_CODEX = {
    "sub": "定点·藤蔓",
    "quality": "legendary",
    "qualityCn": "橙",
-   "qualityNote": "图鉴配色按\"专属\"统一取橙；实际品质生成时随机，形态覆盖不随品质浮动",
    "points": null,
-   "pointsText": "—（占技能的唯一专属槽，不花角色点数）",
+   "pointsText": "—",
    "tiers": [],
-   "tiersText": "不浮动（专属形态固定）",
+   "tiersText": "不浮动",
    "lines": [
-    "归属：定点技能（定点）",
+    "归属：定点技能",
     "真实数值：射程 3 格 · 范围 1 格 · 等级 弹幕 1 · 消耗 MP 27 · SP 9 · 冷却 6 帧 · 倍率 ×1.00 · 衰减 0.2 · 命中效果 眩晕 2 帧",
-    "命中/施放效果：眩晕 2 帧",
-    "表内说明：射程 −2；命中 2 tick 眩晕"
+    "命中/施放效果：眩晕 2 帧"
    ],
    "kv": [
     [
@@ -3232,16 +3141,14 @@ window.WIKI_CODEX = {
    "sub": "定点·诅咒",
    "quality": "legendary",
    "qualityCn": "橙",
-   "qualityNote": "图鉴配色按\"专属\"统一取橙；实际品质生成时随机，形态覆盖不随品质浮动",
    "points": null,
-   "pointsText": "—（占技能的唯一专属槽，不花角色点数）",
+   "pointsText": "—",
    "tiers": [],
-   "tiersText": "不浮动（专属形态固定）",
+   "tiersText": "不浮动",
    "lines": [
-    "归属：定点技能（定点）",
+    "归属：定点技能",
     "真实数值：射程 5 格 · 范围 3 格 · 等级 弹幕 1 · 消耗 MP 25 · SP 8 · 冷却 5 帧 · 倍率 ×1.00 · 衰减 0.2 · 命中效果 目标防御 -4 × 3 帧",
-    "命中/施放效果：目标防御 -4 × 3 帧",
-    "表内说明：范围改为 [-1,1]；命中 −4 防御 × 3 tick"
+    "命中/施放效果：目标防御 -4 × 3 帧"
    ],
    "kv": [
     [
@@ -3267,16 +3174,14 @@ window.WIKI_CODEX = {
    "sub": "位移·盾突",
    "quality": "legendary",
    "qualityCn": "橙",
-   "qualityNote": "图鉴配色按\"专属\"统一取橙；实际品质生成时随机，形态覆盖不随品质浮动",
    "points": null,
-   "pointsText": "—（占技能的唯一专属槽，不花角色点数）",
+   "pointsText": "—",
    "tiers": [],
-   "tiersText": "不浮动（专属形态固定）",
+   "tiersText": "不浮动",
    "lines": [
-    "归属：位移技能（位移）",
-    "真实数值：位移 3 格 · 穿人 不可 · 消耗 MP 10 · SP 30 · 冷却 5 帧 · 倍率 ×0.80 · 命中效果 击退 1 格（1 帧） / 自身防御 +4 × 2 帧",
-    "命中/施放效果：击退 1 格（1 帧） / 自身防御 +4 × 2 帧",
-    "表内说明：造成伤害；释放时自身 防御 +4 × 2 tick"
+    "归属：位移技能",
+    "真实数值：位移 3 格 · 穿人 不可 · 消耗 MP 10 · SP 30 · 冷却 5 帧 · 倍率 ×0.80 · 命中效果 击退 1 格 · 1 帧 / 自身防御 +4 × 2 帧",
+    "命中/施放效果：击退 1 格 · 1 帧 / 自身防御 +4 × 2 帧"
    ],
    "kv": [
     [
@@ -3302,15 +3207,13 @@ window.WIKI_CODEX = {
    "sub": "位移·瞬移",
    "quality": "legendary",
    "qualityCn": "橙",
-   "qualityNote": "图鉴配色按\"专属\"统一取橙；实际品质生成时随机，形态覆盖不随品质浮动",
    "points": null,
-   "pointsText": "—（占技能的唯一专属槽，不花角色点数）",
+   "pointsText": "—",
    "tiers": [],
-   "tiersText": "不浮动（专属形态固定）",
+   "tiersText": "不浮动",
    "lines": [
-    "归属：位移技能（位移）",
-    "真实数值：位移 5 格 · 穿人 可 · 消耗 MP 11 · SP 31 · 冷却 8 帧 · 倍率 无（不造成伤害）",
-    "表内说明：穿过敌人、全程闪避、距离改为 5"
+    "归属：位移技能",
+    "真实数值：位移 5 格 · 穿人 可 · 消耗 MP 11 · SP 31 · 冷却 8 帧 · 倍率 无"
    ],
    "kv": [
     [
@@ -3336,16 +3239,14 @@ window.WIKI_CODEX = {
    "sub": "位移·突刺",
    "quality": "legendary",
    "qualityCn": "橙",
-   "qualityNote": "图鉴配色按\"专属\"统一取橙；实际品质生成时随机，形态覆盖不随品质浮动",
    "points": null,
-   "pointsText": "—（占技能的唯一专属槽，不花角色点数）",
+   "pointsText": "—",
    "tiers": [],
-   "tiersText": "不浮动（专属形态固定）",
+   "tiersText": "不浮动",
    "lines": [
-    "归属：位移技能（位移）",
+    "归属：位移技能",
     "真实数值：位移 2 格 · 穿人 可 · 消耗 MP 7 · SP 19 · 冷却 5 帧 · 倍率 ×0.80 · 命中效果 暴击率 +25% / 暴击倍率 +0.50",
-    "命中/施放效果：暴击率 +25% / 暴击倍率 +0.50",
-    "表内说明：造成伤害；暴击率 +25%、暴击倍率 +0.50；距离 −1"
+    "命中/施放效果：暴击率 +25% / 暴击倍率 +0.50"
    ],
    "kv": [
     [
@@ -3371,16 +3272,14 @@ window.WIKI_CODEX = {
    "sub": "位移·后撤",
    "quality": "legendary",
    "qualityCn": "橙",
-   "qualityNote": "图鉴配色按\"专属\"统一取橙；实际品质生成时随机，形态覆盖不随品质浮动",
    "points": null,
-   "pointsText": "—（占技能的唯一专属槽，不花角色点数）",
+   "pointsText": "—",
    "tiers": [],
-   "tiersText": "不浮动（专属形态固定）",
+   "tiersText": "不浮动",
    "lines": [
-    "归属：位移技能（位移）",
-    "真实数值：位移 2 格（背向） · 穿人 不可 · 消耗 MP 4 · SP 11 · 冷却 4 帧 · 倍率 无（不造成伤害） · 命中效果 自身攻击 +4.5 × 2 帧",
-    "命中/施放效果：自身攻击 +4.5 × 2 帧",
-    "表内说明：向背向位移 2 格；释放时自身 攻击 +4.5 × 2 tick"
+    "归属：位移技能",
+    "真实数值：位移 背向 2 格 · 穿人 不可 · 消耗 MP 4 · SP 11 · 冷却 4 帧 · 倍率 无 · 命中效果 自身攻击 +4.5 × 2 帧",
+    "命中/施放效果：自身攻击 +4.5 × 2 帧"
    ],
    "kv": [
     [
@@ -3413,11 +3312,9 @@ window.WIKI_CODEX = {
       title: '物品图鉴',
       en: 'ITEM CODEX',
       body:
-        '<p>11 个角色 + 63 个插件（40 角色插件 / 7 技能通用 / 16 专属技能）的<b>一页图鉴</b>：' +
+        '<p>11 个角色 + 63 个插件：40 角色插件 / 7 技能通用 / 16 专属技能的<b>一页图鉴</b>：' +
         '左边是分类图标网格，点任意一格在右边看详情；点开<b>专属技能插件</b>时，详情里会直接插入' +
-        '它把技能改成什么样的<b>实机演示</b>（画法取自 battle.html）。</p>' +
-        '<p>图标用游戏内同一套图标引擎（<code>ui/iconkit.js</code>），数值全部来自 ' +
-        '<code>server/data/plugins.json</code> 与 <code>role-templates.json</code>。</p>' +
+        '它把技能改成什么样的<b>实机演示</b>。</p>' +
         '<div data-demo="codex" data-id="codex"></div>'
     }]
   });
@@ -3429,14 +3326,11 @@ window.WIKI_CODEX = {
     en: 'SKILL FORMS',
     entries: [{
       id: 'skill-demos',
-      title: '技能演示（20 形态）',
+      title: '技能演示 · 20 形态',
       en: 'SKILL DEMOS',
       body:
-        '<p>四类技能各一段<b>实机画法</b>：近战（刀光弧）、平射（光矛 + 拖尾）、定点（天坠贯穿的光柱）、' +
-        '位移（冲刺残影 + 擦痕）。下面 4 块是默认形态，再往下 16 块是 16 个专属插件把技能改成的样子。</p>' +
-        '<p>画法全部由 <code>scripts/build-skillart.cjs</code> 从 <code>public/battle.html</code> 逐字抽取' +
-        '（4 段基础 + 16 段专属 + 21 个工具箱函数 + 粒子系统）；数值由 <code>scripts/build-codex.cjs</code> ' +
-        '从 <code>skill-templates.json</code> 与 <code>plugins.json</code> 的 overrides 合并而来，标签一律中文。</p>' +
+        '<p>四类技能各一段：近战、平射、定点、' +
+        '位移。下面 4 块是默认形态，再往下 16 块是 16 个专属插件把技能改成的样子。</p>' +
         '<h3>默认形态 4</h3>' +
         '<div data-demo="skill" data-id="skill_melee" data-title="近战 · 三格扇刃"></div>' +
         '<div data-demo="skill" data-id="skill_straight" data-title="平射 · 单发光矛"></div>' +

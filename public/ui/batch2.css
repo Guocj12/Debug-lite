@@ -1,5 +1,5 @@
 /* =====================================================================
-   batch2.css —— 第二批新增页面的样式（插槽装配 / 配置页 / 开箱页）
+   batch2.css —— 第二批新增页面的样式（插槽装配 / 配置页）
    ---------------------------------------------------------------------
    只补"新结构"需要的类，颜色一律引用 palette.css 的变量，不新造色值。
    约定：.panel 是壳（切角+描边），这里只排版；主操作 .btn.primary、危险 .btn.danger 已在
@@ -137,20 +137,11 @@
   box-shadow:inset 0 0 0 1px #5c1c28; font-size:11px; letter-spacing:1px;
 }
 
-/* ------------------------------------------------------------- 开箱页 */
-/* 整页只讲"开一箱"：箱子 + 结果 + 一个主按钮，竖着居中排成一组 */
-.page-body.box-body { align-items:center; justify-content:center; gap:14px; }
-.box-stage { flex:0 0 auto; }
-.box-acts { display:flex; gap:10px; justify-content:center; }
-.box-err { color:#ff9db0; letter-spacing:1px; text-align:center; min-height:16px; }
-
-.box-result { display:flex; flex-direction:column; gap:10px; align-items:center;
-  flex:0 1 auto; min-height:0; }
-.drop-head { display:flex; gap:16px; align-items:baseline; }
-.drop-head .cap { letter-spacing:3px; }
-
+/* --------------------------------------------------------- 掉落卡（结算屏） */
+/* 开箱页与开包结果弹窗已下线，这一组只剩"结算屏本场掉落"在用：
+   settle.js 的 dropCard 产出 .drops > .drop.q-* > (canvas + .txt > .nm/.q)。
+   开箱专用的整页布局 / 结果面板 / 分组小标题样式已随开箱界面一起删掉。 */
 .drops { display:flex; gap:12px; flex-wrap:wrap; justify-content:center; }
-.drops.many { max-width:900px; }
 .drop {
   --cut:10px; position:relative; width:176px; padding:12px 10px 10px;
   display:flex; flex-direction:column; align-items:center; gap:6px;

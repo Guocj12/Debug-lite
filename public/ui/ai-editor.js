@@ -47,7 +47,9 @@ var S = {
   busy: false, els: null, scroll: 0,
   hotEl: null, lineEl: null,
   /* 出战/引用（需求 4）：cfgRef = aiId → [配置号 1/2/3]；activeNo = 出战配置号 */
-  cfgRef: {}, activeNo: 0, cfgOk: false, usage: {}, listErr: false
+  cfgRef: {}, activeNo: 0, cfgOk: false, usage: {}, listErr: false,
+  /* 积木数量（2026-11-22）：owned = 仓库里每种节点的拥有数；ownedReady = 仓库是否已读到 */
+  owned: {}, ownedReady: false, legacyOnly: false
 };
 
 /* ----------------------------------------------------------------- 小工具 */
@@ -154,23 +156,58 @@ function renderShell() {
 }
 
 /* ============================================================ 2. 调色板 */
+/* 积木数量（2026-11-22 用户拍板）：每个积木显示「剩余/拥有」
+     · 拥有 = 仓库 aiNode 桶里该 nodeId 的堆叠数量之和（基础 5 个恒 ∞，不走仓库）；
+     · 剩余 = 拥有 − **本程序里已放的同类型积木数**（口径见 M.countBlocks：编辑器积木实例数）；
+     · 剩余 0 → 该积木变暗（仍可见，拖不动）；拥有 0 → 整项不显示。 */
+function ownedOfNode(nodeId) {
+  if (M.isUnlimited(nodeId)) return Infinity;
+  return S.owned[nodeId] || 0;
+}
+function placedBlocks() {
+  return M.countBlocks(S.root, { lockedUid: S.lockedUid });
+}
+
 function renderPalette() {
-  var pal = S.els.pal;
+  var pal = S.els && S.els.pal;
+  if (!pal) return;
   pal.innerHTML = '';
+  var placed = placedBlocks();
   M.GROUPS.forEach(function (g) {
     var box = el('div', 'pal-grp');
-    box.appendChild(el('div', 'pal-h', g.name));
+    var head = el('div', 'pal-h', g.name);
+    var shown = 0;
     g.items.forEach(function (it) {
-      var d = M.defOf(it.t);
-      var label = it.label || (d ? d.name : it.t);
-      var item = el('div', 'pal-item' + (kindOf({ t: it.t }) === 'stmt' ? ' stmt' : ' cond'));
+      var nodeId = it.node || it.t;
+      var unlimited = M.isUnlimited(nodeId);
+      var own = ownedOfNode(nodeId);
+      /* 拥有 0 → 整项不显示（仓库还没读到时先不隐藏，避免首帧把调色板清空） */
+      if (!unlimited && S.ownedReady && own <= 0) return;
+      var used = placed[nodeId] || 0;
+      var left = unlimited ? Infinity : Math.max(0, own - used);
+      var label = it.label || (M.defOf(it.t) ? M.defOf(it.t).name : it.t);
+      var cls = 'pal-item' + (kindOf({ t: it.t }) === 'stmt' ? ' stmt' : ' cond');
+      if (left <= 0) cls += ' off';
+      var item = el('div', cls);
       item.setAttribute('data-tpl', it.t);
       item.setAttribute('data-grip', '1');
+      item.setAttribute('data-node', nodeId);
+      item.setAttribute('data-own', unlimited ? 'inf' : String(own));
+      item.setAttribute('data-left', unlimited ? 'inf' : String(left));
+      if (left <= 0) item.setAttribute('data-off', '1');
       if (it.preset) item.setAttribute('data-preset', JSON.stringify(it.preset));
       item.setAttribute('data-label', label);
       item.appendChild(el('span', 'pal-t', label));
+      var q = M.blockDef(nodeId) ? M.blockDef(nodeId).quality : '';
+      if (q) item.setAttribute('data-q', q);
+      var cnt = el('span', 'pal-n', unlimited ? '∞'
+        : (S.ownedReady ? (left + '/' + own) : '…'));
+      item.appendChild(cnt);
       box.appendChild(item);
+      shown += 1;
     });
+    if (shown === 0) return;
+    box.insertBefore(head, box.firstChild);
     pal.appendChild(box);
   });
 }
@@ -400,6 +437,7 @@ function renderProgram() {
   holder.appendChild(slot);
   cv.appendChild(holder);
   cv.scrollTop = keep;
+  renderPalette();   /* 放了/删了积木 → 调色板的「剩余」立刻跟着变 */
   applyErrors();
 }
 
@@ -605,6 +643,16 @@ function onDown(e) {
   var nodeEl = t.closest('[data-uid]');
 
   if (palItem) {
+    /* 数量拦截（2026-11-22）：剩余 0 的积木在**拖拽入口**直接拒绝 —— 不是拖到一半才提示 */
+    if (palItem.getAttribute('data-off') === '1' || palItem.getAttribute('data-left') === '0') {
+      var nm = palItem.getAttribute('data-label') || '这个积木';
+      DL.toast(nm + ' 已经用完了', 'warn', 2200);
+      palItem.classList.remove('pal-nope');
+      void palItem.offsetWidth;              /* 重启动画 */
+      palItem.classList.add('pal-nope');
+      setTimeout(function () { palItem.classList.remove('pal-nope'); }, 700);
+      return;
+    }
     var tpl = palItem.getAttribute('data-tpl');
     var preset = null;
     try { preset = JSON.parse(palItem.getAttribute('data-preset') || 'null'); } catch (err) { preset = null; }
@@ -780,23 +828,48 @@ function clearIndicator() {
   S.lineEl = null;
 }
 
+/* 数量超配（本地预检，口径与服务端一致：每种有数量的积木 ≤ 仓库拥有数；基础 5 个豁免） */
+function quotaProblems() {
+  var out = [];
+  if (!S.ownedReady) return out;
+  var placed = placedBlocks();
+  Object.keys(placed).forEach(function (id) {
+    if (M.isUnlimited(id)) return;
+    if (placed[id] > ownedOfNode(id)) out.push({ uid: null, code: 'node_quota', message: '节点不足' });
+  });
+  return out;
+}
+
 /* ============================================================ 7. 校验 */
 function scheduleValidate(force) {
   if (!S.active || !S.els) return;
-  S.local = M.validateLocal(S.root);
+  S.local = M.validateLocal(S.root).concat(quotaProblems());
   renderProblems();
   updateBadge();
   if (S.timer) clearTimeout(S.timer);
   S.timer = setTimeout(runRemote, force ? 0 : 260);
 }
 
+/* 随 AI 一起提交/落库的积木用量（权威口径 = 编辑器积木实例数，未经编译重写）：
+   · body.nodeCounts  → 服务端配额主判定（本次请求）；
+   · program.ui.nodeCounts → 跟着程序一起持久化（下次打开/复查仍可核对）。 */
+function attachedCounts(built) {
+  var limited = M.limitedCounts(S.root, { lockedUid: S.lockedUid });
+  if (built && built.program) {
+    if (!built.program.ui) built.program.ui = { version: 1, root: JSON.parse(JSON.stringify(S.root)) };
+    built.program.ui.nodeCounts = limited;
+  }
+  return limited;
+}
+
 function runRemote() {
   if (!S.active) return;
   var built = M.buildProgram(S.root);
+  var counts = attachedCounts(built);
   var mine = ++S.tx;
   S.busy = true;
   updateBadge();
-  DL.post('/api/v1/me/ai/validate', { program: built.program }, { silent: true }).then(function (r) {
+  DL.post('/api/v1/me/ai/validate', { program: built.program, nodeCounts: counts }, { silent: true }).then(function (r) {
     if (!S.active || mine !== S.tx) return;
     S.busy = false;
     if (r.ok) {
@@ -1039,6 +1112,30 @@ function fetchCfgRef() {
   });
 }
 
+/* 积木拥有数（2026-11-22）：仓库 aiNode 桶按 nodeId 累加。基础 5 个恒 ∞（不读仓库）。
+   读不到（未登录/接口失败）→ ownedReady 保持 false：调色板显示「…」且不隐藏任何项（服务端仍会兜底拦）。
+   旧档案兼容：仓库里只有**已下线 id**（54 原语时代存下的堆叠）时同样按"数量未知"处理，
+   否则整块调色板会被 0 拥有全部隐藏掉（那些 id 已不对应任何积木）。 */
+function fetchWarehouse() {
+  return DL.get('/api/v1/me/warehouse', { silent: true }).then(function (r) {
+    if (!S.active || !r.ok || !r.data) return;
+    var own = {};
+    var stacks = (r.data.buckets && r.data.buckets.aiNode) || [];
+    var known = 0;
+    stacks.forEach(function (st) {
+      if (!st || typeof st.nodeId !== 'string') return;
+      if (M.blockDef(st.nodeId)) known += 1;
+      var c = (typeof st.count === 'number' && st.count > 0) ? st.count : 1;
+      own[st.nodeId] = (own[st.nodeId] || 0) + c;
+    });
+    S.legacyOnly = stacks.length > 0 && known === 0;
+    S.owned = own;
+    S.ownedReady = !S.legacyOnly;
+    renderPalette();
+    scheduleValidate();
+  });
+}
+
 /* 列表 + 出战标记一起刷（两者都回来后只重画一次，避免角标闪一帧） */
 function refresh() {
   return Promise.all([fetchList(), fetchCfgRef()]).then(function () {
@@ -1101,7 +1198,8 @@ function save(status) {
   }
   S.name = name;
   var built = M.buildProgram(S.root);
-  var body = { name: name, program: built.program, status: status };
+  var counts = attachedCounts(built);
+  var body = { name: name, program: built.program, status: status, nodeCounts: counts };
   S.busy = true;
   updateBadge();
   var req;
@@ -1119,6 +1217,8 @@ function save(status) {
       updateBadge();
       return;
     }
+    var e = r.error || {};
+    if (e.code === 'node_quota') { DL.toast('节点不足', 'err', 3200); updateBadge(); return; }
     DL.toast('保存失败', 'err', 3200);
     updateBadge();
   });
@@ -1146,11 +1246,15 @@ function mount(host) {
   S.cfgOk = false;
   S.usage = {};
   S.listErr = false;
+  S.owned = {};
+  S.ownedReady = false;
+  S.legacyOnly = false;
   renderShell();
   renderProgram();
   renderList();
   scheduleValidate(true);
   refresh();
+  fetchWarehouse();
 }
 
 function unmount() {
@@ -1176,6 +1280,9 @@ function unmount() {
   S.cfgRef = {};
   S.activeNo = 0;
   S.usage = {};
+  S.owned = {};
+  S.ownedReady = false;
+  S.legacyOnly = false;
   S.host = null;
 }
 
@@ -1194,6 +1301,20 @@ function _state() {
       });
     });
   }
+  /* 调色板数量（截图/断言用）：node / label / own / left / off / shown */
+  var pal = [];
+  if (S.els) {
+    Array.prototype.forEach.call(S.els.pal.querySelectorAll('[data-node]'), function (b) {
+      pal.push({
+        node: b.getAttribute('data-node'),
+        label: b.getAttribute('data-label') || '',
+        own: b.getAttribute('data-own'),
+        left: b.getAttribute('data-left'),
+        off: b.getAttribute('data-off') === '1',
+        text: (b.querySelector('.pal-n') || {}).textContent || ''
+      });
+    });
+  }
   return {
     name: S.name, aiId: S.aiId, local: S.local, server: S.server,
     problems: totalProblems(),
@@ -1204,7 +1325,13 @@ function _state() {
     cfgRef: JSON.parse(JSON.stringify(S.cfgRef)),
     activeNo: S.activeNo,
     rows: rows,
-    popOpen: !!POP.el
+    popOpen: !!POP.el,
+    ownedReady: S.ownedReady,
+    legacyOnly: S.legacyOnly,
+    owned: JSON.parse(JSON.stringify(S.owned)),
+    placed: placedBlocks(),
+    limited: M ? M.limitedCounts(S.root, { lockedUid: S.lockedUid }) : {},
+    palette: pal
   };
 }
 

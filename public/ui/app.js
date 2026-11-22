@@ -6,7 +6,6 @@
      #/hub          主界面（Hub，canvas 场景）
      #/warehouse    仓库独立页（与主界面弹窗同一套 Warehouse 组件）
      #/configs      出战配置页（三份配置：查看 / 设为出战 / 改名）
-     #/box          开箱页（POST /me/box + 开箱演出）
      #/quick        快速对战发起页（POST /quick/run → 立刻进 #/battle）  ← 第三批
      #/battle       战斗承载（iframe + battle.html?replay=<id>&embed=1）  ← 第三批改造
      #/settle       结算屏（胜负 / 积分滚动 / 掉落 / 再打一场）            ← 第三批
@@ -52,11 +51,9 @@ var ROUTES = [
   { path: '#/warehouse', needAuth: true, mount: function (host) { Pages.warehouse(host); },
     unmount: function () { Warehouse.unmount(); } },
 
-  /* 本批：出战配置页 + 开箱页 */
+  /* 本批：出战配置页（开箱页已整体下线：路由、脚本、入口全删） */
   { path: '#/configs', needAuth: true, mount: function (host) { Configs.mount(host); },
     unmount: function () { Configs.unmount(); } },
-  { path: '#/box', needAuth: true, mount: function (host) { BoxPage.mount(host); },
-    unmount: function () { BoxPage.unmount(); } },
 
   /* ------------------------------------------------------- 第四批：榜单/战绩/账号 */
   { path: '#/leaderboard', needAuth: true,

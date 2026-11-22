@@ -97,9 +97,9 @@
         en: 'MISSING',
         body:
           '<p>百科的正文来自 <code>public/wiki/data/</code> 下的分文件，' +
-          '由 <code>index.html</code> 在 <code>ui/wiki.js</code> 之前逐个引入：' +
-          '<code>intro.js / attributes.js / combat.js / skills.js / items.js / ai.js / modes.js / faq.js</code>。</p>' +
-          '<p>当前一个都没载入（全部 404 或被浏览器拦下）。百科本身仍可打开、目录仍可用，' +
+          '由 <code>index.html</code> 在 <code></code> 之前逐个引入：' +
+          '<code></code>。</p>' +
+          '<p>当前一个都没载入。百科本身仍可打开、目录仍可用，' +
           '补齐这些文件即可恢复。</p>' +
           '<p>排查：打开开发者工具的 Network 面板，筛 <code>wiki/data</code>，看是哪几个文件红了。</p>'
       }]
