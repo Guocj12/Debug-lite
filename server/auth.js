@@ -361,8 +361,9 @@ function createAuth(options) {
 
   // 惰性重建：扫描 players/*（archive.auth.usernameLower）。store 的 index.json 不含 username，
   // 故冷启动首次注册/登录需扫描一次；运行期由 register 增量维护。
-  async function ensureUsernameIndex() {
-    if (usernameIndexBuilt) return usernameIndex;
+  // 调用方必须已持有注册临界区（§6.5）：与 register 的"检查 + 建档案"、releaseUsername 的摘除互斥，
+  // 否则可能扫到"已被删除"的档案而把用户名错误地留在索引里。
+  async function buildUsernameIndex() {
     usernameIndex.clear();
     const ids = store.listPlayerIds();
     for (const playerId of ids) {
@@ -373,6 +374,35 @@ function createAuth(options) {
     usernameIndexBuilt = true;
     log.debug('store', 'store.read', `用户名索引已建立（${usernameIndex.size} 条）`, { accounts: usernameIndex.size });
     return usernameIndex;
+  }
+
+  async function ensureUsernameIndex() {
+    if (usernameIndexBuilt) return usernameIndex;
+    return withRegisterLock(async () => (usernameIndexBuilt ? usernameIndex : buildUsernameIndex()));
+  }
+
+  /* 释放用户名占用：账号被删除（store.removeArchive）后调用，否则内存索引会一直认为该用户名存在，
+   * 直到进程重启（本次缺陷）。只按 playerId 精确摘除，绝不按用户名盲删——并发注册可能刚把同名
+   * （同 lower）映射到新 playerId，盲删会把新账号的用户名也放掉。返回摘除条数；索引尚未建立时
+   * 返回 0（此时内存里没有占用状态，下次 ensureUsernameIndex 会从磁盘重建，已删档案不会出现）。
+   * 整个摘除动作走注册临界区：删除与"同名并发注册"不会交错。
+   */
+  async function releaseUsername(playerId) {
+    if (typeof playerId !== 'string' || playerId === '') return 0;
+    return withRegisterLock(async () => {
+      if (!usernameIndexBuilt) return 0;
+      let removed = 0;
+      for (const [lower, pid] of usernameIndex) {
+        if (pid === playerId) {
+          usernameIndex.delete(lower);
+          removed += 1;
+        }
+      }
+      if (removed > 0) {
+        log.debug('store', 'store.write', `用户名占用已释放（${removed} 条）`, { op: 'username.released', playerId, removed });
+      }
+      return removed;
+    });
   }
 
   /* ---------- 会话（§4.3） ---------- */
@@ -461,7 +491,7 @@ function createAuth(options) {
       const auth = Object.assign(hashPassword(o.password, authCfg), { username, usernameLower: lower });
       // 注册临界区（§6.5）：唯一性检查 + 建档案必须原子；scrypt 摘要留在锁外算（慢操作不占锁）
       const outcome = await withRegisterLock(async () => {
-        await ensureUsernameIndex();
+        if (!usernameIndexBuilt) await buildUsernameIndex();
         if (usernameIndex.has(lower)) return { taken: true };
         const res = await account.createPlayerArchive({
           playerId: o.playerId,
@@ -715,6 +745,7 @@ function createAuth(options) {
     revokeAllSessions,
     // 测试/诊断
     ensureUsernameIndex,
+    releaseUsername,
     usernameIndexOf: (username) => (typeof username === 'string' ? usernameIndex.get(username.toLowerCase()) || null : null),
   };
 }

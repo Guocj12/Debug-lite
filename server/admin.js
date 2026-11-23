@@ -91,6 +91,9 @@ function createAdmin(options) {
   const nowFn = typeof opts.now === 'function' ? opts.now
     : (typeof store.now === 'function' ? store.now : () => Date.now());
   const env = envOf(opts.env);
+  // 删除账号后释放用户名占用（server/auth.js 的进程内 usernameIndex）；由 server/index.js 注入。
+  // 不注入时退化为旧行为（仅删档案），保证本模块可独立用于测试。
+  const releaseUsername = typeof opts.releaseUsername === 'function' ? opts.releaseUsername : null;
 
   // DL_ADMIN_TOKEN 语义（P7-4 接线口径，tests/api/api-admin.test.js AD-1/AD-2）：
   //   · 变量**未配置或为空串** → 管理面整体不可用 → 503 admin_token_missing（不得把空令牌当成"放行"）
@@ -287,6 +290,8 @@ function createAdmin(options) {
         const botKey = archive.flags.botKey;
         if (typeof botKey !== 'string' || !botKey.startsWith(BOT_KEY_PREFIX)) continue;
         await store.removeArchive(playerId);
+        // 释放用户名占用（否则调试账号删掉后用户名仍 409，直到重启）
+        if (releaseUsername) await releaseUsername(playerId);
         removed.push({ playerId, botKey });
       }
       log.info('store', 'store.write', `调试账号已清理 ${removed.length} 个`, { op: 'clearDebugBots', removed: removed.length });
@@ -384,9 +389,12 @@ function createAdmin(options) {
       const archive = await store.loadArchive(target.playerId);
       if (!archive) return { status: 404, code: 'store_not_found', message: `档案 ${target.playerId} 不存在` };
       const publicId = archive.publicId;
+      const usernameLower = archive.auth && archive.auth.usernameLower ? archive.auth.usernameLower : null;
       await store.removeArchive(target.playerId);
+      // 关键：同步摘除 auth 进程内 usernameIndex，否则删除后同名注册仍 409（需重启才恢复）
+      const released = releaseUsername ? await releaseUsername(target.playerId) : null;
       log.warn('store', 'store.player.removed', `管理端删除账号 ${publicId}（${target.playerId}）`, {
-        op: 'deleteAccount', playerId: target.playerId, publicId, via: checkAccess(o).via,
+        op: 'deleteAccount', playerId: target.playerId, publicId, usernameLower, usernameReleased: released, via: checkAccess(o).via,
       });
       return { status: 200, data: { removed: true, playerId: target.playerId, publicId } };
     });

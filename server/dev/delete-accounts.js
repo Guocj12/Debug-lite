@@ -15,6 +15,8 @@
  *       ① journal 追加墓碑 → ② 删该玩家的**单个** `players/<shard>/pl_*.json` 文件 →
  *       ③ 失效档案缓存 → ④ 摘掉派生索引条目 → ⑤ 记内存墓碑水位。
  *     重启恢复/索引重建时按 seq 重放 journal，末尾墓碑生效 → **不会复活**（D-134）。
+ *   · 每个账号删除后调用 `options.releaseUsername(playerId)`（server/auth.js 注入）摘除进程内
+ *     usernameIndex，否则同名注册会一直 409 到重启为止（本次缺陷）。
  *   · 绝不删除分片目录（同目录还有其它账号），也不碰快照/仓库/journal 段文件。
  *   · 删除后逐个断言：档案文件不存在、loadArchive() === null、索引无该 playerId；任一不满足 → 500 报告。
  */
@@ -91,9 +93,10 @@ async function resolveTargets(store, names, resolvePlayerId) {
 }
 
 /**
- * deleteAccounts({ store, logger?, env?, usernames, dryRun?, reason?, resolvePlayerId? })
+ * deleteAccounts({ store, logger?, env?, usernames, dryRun?, reason?, resolvePlayerId?, releaseUsername? })
  *   → { status, data?, code?, message?, details? }（与 admin.js 同形状，供 index.js respond() 使用）
  *   dryRun=true 只解析并回带 plan（publicId / 档案路径），不写任何文件。
+ *   releaseUsername(playerId) 可选：删除成功后释放 auth 的用户名占用（server/index.js 注入）。
  */
 async function deleteAccounts(options) {
   const o = options || {};
@@ -152,13 +155,15 @@ async function deleteAccounts(options) {
       });
     // 墓碑路径：append(player.removed) → apply（删文件 / 清缓存 / 摘索引 / 记水位）
     const tombstone = await store.removeArchive(t.playerId, { reason: o.reason || DEFAULT_REASON });
+    // 关键：同步释放 auth 的进程内用户名索引，否则同进程内同名注册仍 409（需重启才恢复）
+    const usernameReleased = typeof o.releaseUsername === 'function' ? await o.releaseUsername(t.playerId) : null;
     const fileDeleted = !fs.existsSync(t.file);
     const after = await store.loadArchive(t.playerId);
     const indexRemoved = store.index && typeof store.index.has === 'function' ? store.index.has(t.playerId) === false : null;
     const row = {
       username: t.username, playerId: t.playerId, publicId: t.publicId, nickname: t.nickname,
       tier: t.tier, file: t.file, fileDeleted, tombstone: tombstone === true,
-      indexRemoved, loadArchiveNull: after === null,
+      indexRemoved, loadArchiveNull: after === null, usernameReleased,
     };
     removed.push(row);
     files.push(t.file);

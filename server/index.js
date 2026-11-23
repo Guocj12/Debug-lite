@@ -493,6 +493,8 @@ async function createRuntime(logger, options) {
       adminUsers: rt.adminUsers,
       // 用户名 → playerId 复用 auth 的用户名索引（不在 admin 层重复实现）
       resolveUsername: (name) => (rt.auth && typeof rt.auth.usernameIndexOf === 'function' ? rt.auth.usernameIndexOf(name) : null),
+      // 删除账号后释放 auth 的用户名占用（否则同名注册 409 到重启为止）
+      releaseUsername: (playerId) => (rt.auth && typeof rt.auth.releaseUsername === 'function' ? rt.auth.releaseUsername(playerId) : 0),
     });
     // 开发种子器接入点（**默认关闭**，`DL_DEV_ROSTER=1` 才生效）：启动即幂等落地 20 人测试阵容
     //   （server/dev/roster.js：真实档案 + 服务端权威仓库 + 已校验的正式 AI；用于把 20 个技能的特效全打出来）。
@@ -1803,6 +1805,8 @@ function createHandler(logger, extraRoutes, runtime) {
           dryRun: body.dryRun === true,
           reason: typeof body.reason === 'string' && body.reason !== '' ? body.reason : undefined,
           resolvePlayerId: (name) => (rt.auth && typeof rt.auth.usernameIndexOf === 'function' ? rt.auth.usernameIndexOf(name) : null),
+          // 删除后释放 auth 的进程内用户名索引（dev 删除与 admin 删除必须同一语义）
+          releaseUsername: (playerId) => (rt.auth && typeof rt.auth.releaseUsername === 'function' ? rt.auth.releaseUsername(playerId) : 0),
         });
         return respond(r);
       },
