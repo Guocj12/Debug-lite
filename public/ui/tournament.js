@@ -26,7 +26,7 @@
           → iframe 的 `?replay=` 缺失 → battle.html 停在「就绪」，既不报 end 也不报 error
           → 逐场播放器永远停在那一场，屏幕看着就是"空白"。现在这类场次**不开承载直接跳过**
           （结果行显示「无效」），并且每一场都加了超时兜底。
-        ⚠ results[] 里**没有**昵称、也没有单场积分变化：昵称查 GET /api/v1/dev/roster。
+        ⚠ results[] 里没有单场积分变化；对手昵称用 `opponentNickname`（2026-11-23 起服务端回带）。
      POST /api/v1/ranked/promote  body {wins} → { tier, promoted, reward, wins }
      GET  /api/v1/me → progress:{tier,...} rating:{points,peakPoints,games,wins,losses,draws}
      GET  /api/v1/leaderboard?scope=tier:<tier>&order=points&offset=&limit=
@@ -61,13 +61,14 @@ function tierCn(t) { return BattleEmbed.TIER_CN[t] || t || '—'; }
 function resCn(r) { return r === 'win' ? '胜' : (r === 'loss' ? '负' : (r === 'invalid' ? '无效' : '平')); }
 function promoteWins() { return S.cfg && DL.num(S.cfg.promoteWins, 0) ? S.cfg.promoteWins : null; }
 
-/* 对手名（用户口径 2026-11-16）：有昵称用昵称；没有就 publicId 后 6 位 */
-function nameFor(publicId) {
-  var n = publicId ? S.names[publicId] : '';
+/* 对手名（用户口径 2026-11-16）：有昵称用昵称；没有就 publicId 后 6 位（2026-11-23：接口回带 opponentNickname） */
+function nameFor(publicId, nickname) {
+  var n = (nickname === undefined || nickname === null) ? '' : String(nickname).trim();
+  if (!n) n = publicId ? S.names[publicId] : '';
   n = (n === undefined || n === null) ? '' : String(n).trim();
   if (n) return n;
   var id = String(publicId === undefined || publicId === null ? '' : publicId);
-  return '对手';
+  return id || '对手';
 }
 
 /* --------------------------------------------------------------- 数据 */
@@ -281,7 +282,7 @@ function playMatch(i) {
     /* 极简承载（用户第 10 条）：战斗屏里不要场次栏/进度条，退出键叫「跳过」 */
     minimal: true,
     p1: myNick(),
-    p2: row.opponentPublicId ? nameFor(row.opponentPublicId) : '',
+    p2: row.opponentPublicId ? nameFor(row.opponentPublicId, row.opponentNickname) : '',
     onEnd: function (d) { onMatchEnd(j, row, d); },
     onError: function (d) {
       /* 单场回放拿不到（401/404/410）：该场按"已播"记账，继续下一场，不中断整轮 */
@@ -381,7 +382,7 @@ function resultRow(row, i) {
   return '<div class="tr-row ' + res + '"' +
       (row.battleId ? ' data-replay="' + DL.esc(row.battleId) + '"' : '') + '>' +
       '<span class="tr-i">#' + (idx < 10 ? '0' : '') + idx + '</span>' +
-      '<span class="tr-n">' + DL.esc(nameFor(row.opponentPublicId)) + '</span>' +
+      '<span class="tr-n">' + DL.esc(nameFor(row.opponentPublicId, row.opponentNickname)) + '</span>' +
       '<span class="tr-r">' + resCn(res) + '</span>' +
     '</div>';
 }
@@ -441,7 +442,7 @@ function rankRow(row, i) {
   var rec = st ? (st.w + '-' + st.l + '-' + st.d) : '—';
   return '<div class="tkr-row' + (me ? ' me' : '') + '" data-pid="' + DL.esc(row.publicId || '') + '">' +
       '<span class="tkr-rk">' + (i + 1) + '</span>' +
-      '<span class="tkr-nm">' + DL.esc(row.nickname || '') + '</span>' +
+      '<span class="tkr-nm">' + DL.esc(row.nickname || row.publicId || '') + '</span>' +
       '<span class="tkr-wr' + (rate < 0 ? ' none' : '') + '">' + wr + '</span>' +
       '<span class="tkr-wl' + (st ? '' : ' none') + '">' + rec + '</span>' +
     '</div>';
@@ -532,9 +533,9 @@ function openReplay(row) {
     ticks: row.ticks || (rec && rec.ticks) || null,
     frames: null,
     verdictPhase: '',
-    self: { nickname: me.nickname || '', tier: (me.progress && me.progress.tier) || '' },
+    self: { nickname: me.nickname || me.publicId || '', tier: (me.progress && me.progress.tier) || '' },
     opponent: {
-      nickname: nameFor(row.opponentPublicId),
+      nickname: nameFor(row.opponentPublicId, row.opponentNickname),
       publicId: row.opponentPublicId || '',
       tier: '', pointsBefore: null, pointsAfter: null, delta: null, isBot: false
     },

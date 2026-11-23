@@ -8,8 +8,8 @@
      GET /api/v1/dev/roster   （无需鉴权）
        → { roster:[{ nickname:'Roster12', publicId:'u_356a51c0', playerId, role, rolePlugins, skills }] }
        共 23 个账号（devroster01..23 建号，昵称 Roster01..20 + TANK/WALKER/DODGER）。
-       战绩里只有 opponentPublicId（没有昵称），所以用它做映射；
-       查不到（真人小号/测试号）→ 回 publicId 后 6 位，绝不编造昵称。
+       2026-11-23：战绩/防守/排位接口现在**直接回带 opponentNickname**，优先用它；
+       dev/roster 只作旧接口/旧数据的兜底映射；两者都没有才回 publicId。
    ===================================================================== */
 'use strict';
 
@@ -41,7 +41,7 @@ function modeCn(m) { return MODE_CN[m] || m || '—'; }
 function resCn(r) { return r === 'win' ? '胜' : (r === 'loss' ? '负' : (r === 'draw' ? '平' : '—')); }
 function sign(v) { return (v > 0 ? '+' : '') + v; }
 
-/* publicId → 昵称；查不到就回「玩家」（界面上不出现排行 ID） */
+/* publicId → 昵称；调用方给了 nickname 就直接用；都查不到才回 publicId（界面不编造名字） */
 var names = null, namesP = null;
 function loadNames() {
   if (namesP) return namesP;
@@ -56,11 +56,13 @@ function loadNames() {
   });
   return namesP;
 }
-function nameOf(publicId) {
+function nameOf(publicId, nickname) {
+  var nk = (nickname === undefined || nickname === null) ? '' : String(nickname).trim();
+  if (nk) return nk;
   var id = String(publicId === undefined || publicId === null ? '' : publicId);
   if (!id) return '—';
   if (names && names[id]) return names[id];
-  return '玩家';
+  return id;
 }
 
 /* 胜率：只在场次 > 0 时有意义，0 场回 '—'（不显示 0%，那会被读成"输光了"） */

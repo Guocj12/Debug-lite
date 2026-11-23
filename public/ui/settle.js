@@ -7,9 +7,9 @@
 
    数据源（全部真实，2026-11-15 curl 核对）：
      主   BattleEmbed.store ← POST /api/v1/quick/run 的返回摘要（字段清单见 quick.js 文件头）
-     补   GET /api/v1/me → nickname / progress.tier（quick/run 的 self 只有 playerId，没有昵称）
+     补   GET /api/v1/me → progress.tier（2026-11-23：quick/run 的 self 已带 nickname/publicId，仍以 /me 兜底）
      校   GET /api/v1/me/records?limit=20
-          → {records:[{battleId, seq, mode:'quick'|'ranked', role, opponentPublicId, mySide,
+          → {records:[{battleId, seq, mode:'quick'|'ranked', role, opponentPublicId, opponentNickname, mySide,
                        result:'win'|'loss'|'draw', reason, ticks, pointsDelta,
                        tierBefore, tierAfter, seed, at, seen}], since, latestSeq, limit, unread, maxSeq}
           按 battleId join：锦标赛单场回放没有 pointsDelta → 只能从这里取；
@@ -146,9 +146,9 @@ function mount(host) {
       '<div class="settle-verdict ' + v + '">' +
         '<div class="sv-main">' + verdictText(v) + '</div>' +
         '<div class="sv-sub">' +
-          '<b data-self-name>' + DL.esc(self.nickname || '我') + '</b>' +
+          '<b data-self-name>' + DL.esc(self.nickname || self.publicId || '我') + '</b>' +
           '<span class="cap">vs</span>' +
-          '<b>' + DL.esc(opp.nickname || '对手') + '</b>' +
+          '<b>' + DL.esc(opp.nickname || opp.publicId || '对手') + '</b>' +
           (opp.tier ? '<span class="cap">· ' + DL.esc(tierCn(opp.tier)) + '</span>' : '') +
         '</div>' +
       '</div>' +
@@ -233,13 +233,13 @@ function mount(host) {
     setTimeout(function () { rollTo(S.oppAfterEl, oBefore, oAfter, 720); }, 140);
   }
 
-  /* 本人昵称/段位：quick/run 的 self 只有 playerId，昵称从 /me 取 */
+  /* 本人昵称/段位：quick/run 已回带 nickname（旧服务端没有时从 /me 补） */
   DL.fetchMe({ silent: true }).then(function (r) {
     if (!r.ok) return;
     var nick = r.data.nickname || '';
     var tier = (r.data.progress && r.data.progress.tier) || '';
     if (!run.self) run.self = {};
-    run.self.nickname = nick;
+    run.self.nickname = nick || run.self.nickname || '';
     run.self.tier = tier;
     var node = page.querySelector('[data-self-name]');
     if (node && nick) node.textContent = nick;

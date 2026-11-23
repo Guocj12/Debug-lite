@@ -427,7 +427,8 @@ function createQuickMatch(options) {
         seed: matchSeed,
         at,
         p1: {
-          playerId: o.playerId, publicId: mine.archive.publicId, role: 'attacker',
+          playerId: o.playerId, publicId: mine.archive.publicId,
+          nickname: mine.archive.nickname || null, role: 'attacker',
           snapshotHash: mine.active.snapshot.hash, configHash: mine.active.snapshot.configHash,
           pointsBefore: selfPointsBefore, pointsAfter: elo.p1.pointsAfter,
           // 2026-11-23：连胜状态随记录落 journal（重放可按 clamp(pointsBefore+Δ+bonus) 逐值复原）
@@ -435,7 +436,8 @@ function createQuickMatch(options) {
           result: elo.p1.result, tierBefore: mine.archive.progress.tier, tierAfter: mine.archive.progress.tier,
         },
         p2: {
-          playerId: found.opponent.playerId, publicId: found.opponent.publicId, role: 'defender',
+          playerId: found.opponent.playerId, publicId: found.opponent.publicId,
+          nickname: (foeArchive && foeArchive.nickname) || found.opponent.nickname || null, role: 'defender',
           snapshotHash: found.opponent.snapshotHash, configHash: foeSnapshot.configHash,
           pointsBefore: opponentPointsBefore, pointsAfter: elo.p2.pointsAfter,
           streakBefore: elo.p2.streakBefore, streakAfter: elo.p2.streakAfter, streakBonus: elo.p2.streakBonus,
@@ -516,6 +518,9 @@ function createQuickMatch(options) {
         zeroSum: selfDelta + opponentDelta === 0,
         self: {
           playerId: o.playerId,
+          // 2026-11-23：本人昵称随响应回带（此前只能在结算页再取一次 /me；缺了就会退化成 publicId）
+          publicId: mine.archive.publicId || null,
+          nickname: mine.archive.nickname || null,
           pointsBefore: selfPointsBefore,
           pointsAfter: selfPointsAfter,
           delta: selfDelta,

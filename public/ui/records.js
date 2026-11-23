@@ -12,7 +12,7 @@
          读过之后再刷新就会返回空数组。实测：markSeen(1860) 后
          `?limit=3` → records:[] ，`?limit=3&since=0` → 3 条真实记录。
        → data:{ records:[{ battleId:'b_c72ec629e215f3f0', seq:1303, mode:'quick',
-                           role:'defender', opponentPublicId:'u_ef3938c8', mySide:'p2',
+                           role:'defender', opponentPublicId:'u_ef3938c8', opponentNickname:'Roster07', mySide:'p2',
                            result:'win', reason:null, ticks:29, pointsDelta:16,
                            tierBefore:'common', tierAfter:'common', seed:325220348,
                            at:1794712310788, seen:false }],
@@ -22,14 +22,14 @@
        · seen 是逐条已读标记（seq > fromSeq），用它画行内"新"点，不自己算
      GET /api/v1/me/defense?limit=20
        → { drawnCount:16, stats:{wins:8,losses:8,draws:0},
-           recent:[{ battleId, seq, opponentPublicId, result, ticks, at, seen }],
+           recent:[{ battleId, seq, opponentPublicId, opponentNickname, result, ticks, at, seen }],
            unread:16 }
        · recent 同 seq 升序（尾部 N 场）；防御列表**没有** mode/pointsDelta/tier/seed
      POST /api/v1/me/records/seen  body {uptoSeq:<整数>}    ← POST /api/v1/me/seen 是同一处理器的别名
        → { uptoSeq, unread:{attack:0, defense:0, fromSeq:1860}, maxSeq }
        ⚠ 一个游标管两边：调一次，attack 与 defense 的未读**同时**归零。
          未读红点因此在主界面 MATCH LOG 与本页同时消失（主界面每次 mount 重拉 /me/records）。
-   对手昵称：GET /api/v1/dev/roster（23 个账号的 publicId→nickname，见 ui/boardkit.js）
+   对手昵称：接口直接回带 opponentNickname（server 从档案/索引补）；缺失时 BoardKit 再查 dev/roster，最后回 publicId。
    ===================================================================== */
 'use strict';
 
@@ -121,9 +121,9 @@ function openReplay(rec) {
     ticks: rec.ticks === undefined ? null : rec.ticks,
     frames: null,
     verdictPhase: '',
-    self: { nickname: me.nickname || '', tier: (me.progress && me.progress.tier) || '' },
+    self: { nickname: me.nickname || me.publicId || '', tier: (me.progress && me.progress.tier) || '' },
     opponent: {
-      nickname: BoardKit.nameOf(rec.opponentPublicId),
+      nickname: BoardKit.nameOf(rec.opponentPublicId, rec.opponentNickname),
       publicId: rec.opponentPublicId || '',
       tier: '',
       pointsBefore: null, pointsAfter: null,
@@ -170,7 +170,7 @@ function attackRow(rec) {
   return '<div class="rec-row ' + rec.result + (open ? ' open' : '') + '" data-row="' + esc(k) + '">' +
       '<span class="res">' + BoardKit.resCn(rec.result) + '</span>' +
       '<span class="op">' + (rec.seen === false ? '<i class="nd"></i>' : '') +
-        '<span class="nm">' + esc(BoardKit.nameOf(rec.opponentPublicId)) + '</span>' +
+        '<span class="nm">' + esc(BoardKit.nameOf(rec.opponentPublicId, rec.opponentNickname)) + '</span>' +
         '<i class="md">' + esc(BoardKit.modeCn(rec.mode)) + '</i></span>' +
       '<span class="dl ' + deltaCls(d) + '">' + (rec.pointsDelta === null || rec.pointsDelta === undefined ? '—' : BoardKit.sign(d)) + '</span>' +
       '<span class="tm">' + esc(BoardKit.fmtTime(rec.at)) + '</span>' +
@@ -198,7 +198,7 @@ function defenseRow(rec) {
   return '<div class="rec-row ' + rec.result + (open ? ' open' : '') + '" data-row="' + esc(k) + '">' +
       '<span class="res">' + BoardKit.resCn(rec.result) + '</span>' +
       '<span class="op">' + (rec.seen === false ? '<i class="nd"></i>' : '') +
-        '<span class="nm">' + esc(BoardKit.nameOf(rec.opponentPublicId)) + '</span>' +
+        '<span class="nm">' + esc(BoardKit.nameOf(rec.opponentPublicId, rec.opponentNickname)) + '</span>' +
         '<i class="md">防守</i></span>' +
       '<span class="dl flat">—</span>' +
       '<span class="tm">' + esc(BoardKit.fmtTime(rec.at)) + '</span>' +

@@ -191,7 +191,7 @@ function renderSettings() {
           '<div class="panel set-panel">' +
             '<div class="set-h"><span class="t">会话</span></div>' +
             '<div class="set-kv"><span class="k">当前账号</span>' +
-              '<span class="v">' + esc(me.nickname || '—') + '</span>' +
+              '<span class="v">' + esc(me.nickname || me.publicId || '—') + '</span>' +
               '<span class="spacer"></span></div>' +
             '<button class="btn danger" data-logout style="width:100%;"' + (S.busy ? ' disabled' : '') + '>退出登录</button>' +
             msgHtml('outMsg') +
@@ -259,7 +259,7 @@ function renderProfile() {
   var wins = DL.num(rating.wins, 0);
   var losses = DL.num(rating.losses, 0);
   var draws = DL.num(rating.draws, 0);
-  var nick = String(me.nickname || '—');
+  var nick = String(me.nickname || me.publicId || '—');
   var initial = nick.charAt(0);
 
   var page = el('div', 'page');

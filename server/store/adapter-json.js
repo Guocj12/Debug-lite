@@ -68,6 +68,25 @@ function createJsonAdapter(options) {
   const archiveCacheSize = Number.isInteger(serviceConfig.store.archiveCacheSize) && serviceConfig.store.archiveCacheSize > 0
     ? serviceConfig.store.archiveCacheSize : 200;
 
+  // publicId → nickname 的读取侧映射（战绩/防守记录只存 publicId；索引里才有昵称）。
+  // 以 index.seq 作缓存键：昵称更新/新对局都会推进 seq → 自动失效，不会读到旧名字。
+  let publicNicknameCache = { seq: -1, map: null };
+  function nicknameByPublicId() {
+    const seq = index.seq();
+    if (publicNicknameCache.map !== null && publicNicknameCache.seq === seq) return publicNicknameCache.map;
+    const map = new Map();
+    for (const playerId of index.playerIds()) {
+      const entry = index.get(playerId);
+      if (entry && typeof entry.publicId === 'string') map.set(entry.publicId, entry.nickname || null);
+    }
+    publicNicknameCache = { seq, map };
+    return map;
+  }
+  function nicknameOfPlayer(playerId) {
+    const entry = typeof playerId === 'string' && playerId !== '' ? index.get(playerId) : null;
+    return entry && entry.nickname ? entry.nickname : null;
+  }
+
   function playerArchivePath(playerId) {
     return path.join(dataDir, archiveMod.archiveRelPath(playerId));
   }
@@ -905,6 +924,8 @@ function createJsonAdapter(options) {
     return {
       battleId: record.battleId, seq: record.seq, mode: record.mode, role,
       opponentPublicId: foe && foe.publicId ? foe.publicId : null, mySide: side,
+      // 2026-11-23：昵称（新 journal 记录自带；旧记录按 playerId 从索引补）—— publicId 字段保持不变
+      opponentNickname: (foe && foe.nickname) || nicknameOfPlayer(foe && foe.playerId),
       result: mine.result, reason: record.verdict ? record.verdict.reason : null,
       ticks: record.verdict ? record.verdict.ticks : null, pointsDelta: pointsAfter - pointsBefore,
       tierBefore: mine.tierBefore, tierAfter: mine.tierAfter, seed: record.seed, at: record.at, seen: true,
@@ -939,7 +960,15 @@ function createJsonAdapter(options) {
   async function defenseSummary(playerId, query) {
     const archive = readArchiveRaw(playerId);
     if (!archive) throw new StoreError('store_not_found', `档案 ${playerId} 不存在`);
-    return archiveMod.defenseSummaryOf(archive, query);
+    const view = archiveMod.defenseSummaryOf(archive, query);
+    // 旧档案的 recent 没有 opponentNickname（写入时补的字段只覆盖新记录）→ 按 publicId 从索引补一次。
+    const byPublicId = nicknameByPublicId();
+    for (const entry of view.recent) {
+      if (!entry.opponentNickname && entry.opponentPublicId) {
+        entry.opponentNickname = byPublicId.get(entry.opponentPublicId) || null;
+      }
+    }
+    return view;
   }
 
   async function getSummary(playerId) {

@@ -1069,6 +1069,23 @@ function createHandler(logger, extraRoutes, runtime) {
     }
     const playerId = ctx.player ? ctx.player.playerId : null;
     const meta = rt.replayMeta.get(id);
+    // 2026-11-23：回放身份带**昵称**（此前前端 HUD 只能退到 publicId/角色名）。
+    //   取值优先级：记录自带昵称（新 journal 记录）→ 索引 → 档案；publicId 原样回带，不加改。
+    const identityOf = async (rec) => {
+      const pid = rec && typeof rec.playerId === 'string' ? rec.playerId : null;
+      const entry = pid && rt.store && rt.store.index && typeof rt.store.index.get === 'function'
+        ? rt.store.index.get(pid) : null;
+      let nickname = rec && rec.nickname ? rec.nickname : null;
+      if (!nickname && entry && entry.nickname) nickname = entry.nickname;
+      if (!nickname && pid && rt.store && typeof rt.store.loadArchive === 'function') {
+        const archive = await rt.store.loadArchive(pid);
+        nickname = archive && archive.nickname ? archive.nickname : null;
+      }
+      return {
+        name: nickname,
+        publicId: (rec && rec.publicId) || (entry && entry.publicId) || null,
+      };
+    };
     if (meta && Array.isArray(meta.participants)) {
       if (!debug && !anonPreview && !meta.participants.includes(playerId)) {
         logger.warn('api', 'api.reject', 'replay_forbidden: 非参与者请求回放', { path: `/api/v1/replay/${id}`, publicId: ctx.player.publicId, code: 'replay_forbidden' });
@@ -1078,7 +1095,17 @@ function createHandler(logger, extraRoutes, runtime) {
       if (meta.frameId && !debug) {
         const cached = battleApi.getReplay(meta.frameId, from, to);
         if (cached.status === 200) {
-          return { status: 200, payload: okEnvelope({ ...cached.data, id }, logger) };
+          const data = { ...cached.data, id };
+          // 缓存可能来自未带昵称的旧调用方 → 身份字段缺失时按 meta.sides 的 playerId 从索引补齐
+          if (!data.players || !data.players.p1 || !data.players.p1.name) {
+            const sides = meta.sides || {};
+            const [p1, p2] = await Promise.all([
+              identityOf({ playerId: sides.p1 }),
+              identityOf({ playerId: sides.p2 }),
+            ]);
+            data.players = { p1, p2 };
+          }
+          return { status: 200, payload: okEnvelope(data, logger) };
         }
       }
     }
@@ -1122,11 +1149,19 @@ function createHandler(logger, extraRoutes, runtime) {
     //   修前只取 ②，会导致"不带 warehouse 保存的配置"所打的对局**回放永久 410**。
     const p1Wh = (await rt.loadWarehouse(record.p1.playerId)) || snap1.warehouse || null;
     const p2Wh = (await rt.loadWarehouse(record.p2.playerId)) || snap2.warehouse || null;
+    // 2026-11-23：回放身份带**昵称**（此前未传 p1Name/p2Name → 前端 HUD 只能退到 publicId/角色名）。
+    //   取值优先级：记录自带昵称（新 journal 记录）→ 索引 → 档案；publicId 仍原样回带，不加改。
+    const idP1 = await identityOf(record.p1);
+    const idP2 = await identityOf(record.p2);
     const r = battleApi.runBattle({
       p1: snap1.loadout, p2: snap2.loadout, seed: record.seed, tier,
       tierP1, tierP2,
       p1Warehouse: p1Wh,
       p2Warehouse: p2Wh,
+      p1Name: idP1.name,
+      p1PublicId: idP1.publicId,
+      p2Name: idP2.name,
+      p2PublicId: idP2.publicId,
       keepEvents: debug, // D-167：仅管理员调试帧携带引擎日志（events）
     });
     if (r.status !== 200) return failStatus(410, 'replay_expired', `回放过期：快照无法实例化（${r.code}）`);

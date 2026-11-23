@@ -194,6 +194,8 @@ function sideOf(input, defaultSide) {
   const out = {
     playerId: o.playerId,
     publicId: o.publicId === undefined ? null : o.publicId,
+    // 2026-11-23：昵称随 journal 记录落盘（战绩/防守/回放的展示名，publicId 字段语义不变）
+    nickname: o.nickname === undefined ? null : o.nickname,
     side: o.side || defaultSide,
     role: o.role === 'defender' ? 'defender' : 'attacker',
     snapshotHash: o.snapshotHash === undefined ? null : o.snapshotHash,

@@ -108,7 +108,7 @@ function selfBar() {
   return '<div class="lb-self">' +
     '<span class="k">我的名次</span>' +
     '<b class="rk">#' + DL.num(s.rank, 0) + '</b>' +
-    '<span class="nm">' + esc(s.nickname || '') + '</span>' +
+    '<span class="nm">' + esc(s.nickname || s.publicId || '') + '</span>' +
     '<span class="spacer"></span>' +
     '<span class="tr">' + esc(tierCn(s.tier)) + '</span>' +
     '<b class="pt">' + DL.num(s.points, 0) + '</b>' +
@@ -120,7 +120,7 @@ function rowHtml(r) {
   var cls = 'lb-row' + (r.rank <= 3 ? ' top3' : '') + (me ? ' me' : '') + (S.open === keyOf(r) ? ' open' : '');
   return '<div class="' + cls + '" data-row="' + esc(keyOf(r)) + '">' +
       '<span class="rk">' + DL.num(r.rank, 0) + '</span>' +
-      '<span class="nm">' + esc(r.nickname || '') + '</span>' +
+      '<span class="nm">' + esc(r.nickname || r.publicId || '') + '</span>' +
       '<span class="pt">' + DL.num(r.points, 0) + '</span>' +
       '<span class="tr">' + esc(tierCn(r.tier)) + '</span>' +
     '</div>';

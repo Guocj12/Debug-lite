@@ -207,7 +207,7 @@ function createIndex(options) {
     const source = order === 'arrival' ? ensureArrivalSorted() : ensureSorted();
     const all = source.filter((e) => !e.banned && (parsed.kind === 'global' || e.tier === parsed.tier));
     const rows = all.slice(offset, offset + limit).map((e, i) => ({
-      rank: offset + i + 1, publicId: e.publicId, nickname: e.nickname, points: e.points, tier: e.tier,
+      rank: offset + i + 1, publicId: e.publicId, nickname: e.nickname || e.publicId || null, points: e.points, tier: e.tier,
       // 段位榜要显示"到达时间"；积分榜也一并回带（前端不读，字段恒定存在，便于同一套行投影）
       tierUpdatedAt: Number.isInteger(e.tierUpdatedAt) ? e.tierUpdatedAt : null,
     }));
@@ -217,7 +217,7 @@ function createIndex(options) {
       if (idx >= 0) {
         const me = all[idx];
         self = {
-          rank: idx + 1, publicId: me.publicId, nickname: me.nickname, points: me.points, tier: me.tier,
+          rank: idx + 1, publicId: me.publicId, nickname: me.nickname || me.publicId || null, points: me.points, tier: me.tier,
           tierUpdatedAt: Number.isInteger(me.tierUpdatedAt) ? me.tierUpdatedAt : null,
         };
       }

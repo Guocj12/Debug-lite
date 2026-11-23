@@ -1059,6 +1059,8 @@ function applyBattleRecorded(archive, record, playerId, ctx) {
     mode: record.mode || 'quick',
     role,
     opponentPublicId: foe && foe.publicId ? foe.publicId : null,
+    // 2026-11-23：昵称随记录一起缓存（旧记录没有该字段 → 读取端按 publicId 从索引补）
+    opponentNickname: foe && foe.nickname ? foe.nickname : null,
     mySide: side,
     result,
     reason: record.verdict && record.verdict.reason ? record.verdict.reason : null,
@@ -1771,6 +1773,7 @@ function recentView(archive, query) {
     .slice(-limit)
     .map((e) => ({
       battleId: e.battleId, seq: e.seq, mode: e.mode, role: e.role, opponentPublicId: e.opponentPublicId,
+      opponentNickname: e.opponentNickname === undefined ? null : e.opponentNickname,
       mySide: e.mySide, result: e.result, reason: e.reason, ticks: e.ticks, pointsDelta: e.pointsDelta,
       tierBefore: e.tierBefore, tierAfter: e.tierAfter, seed: e.seed, at: e.at,
       seen: e.seq <= archive.record.unread.fromSeq,
@@ -1846,7 +1849,9 @@ function defenseSummaryOf(archive, query) {
       .filter((e) => e.role === 'defender')
       .slice(-limit)
       .map((e) => ({
-        battleId: e.battleId, seq: e.seq, opponentPublicId: e.opponentPublicId, result: e.result,
+        battleId: e.battleId, seq: e.seq, opponentPublicId: e.opponentPublicId,
+        opponentNickname: e.opponentNickname === undefined ? null : e.opponentNickname,
+        result: e.result,
         ticks: e.ticks, at: e.at, seen: e.seq <= archive.record.unread.fromSeq,
       })),
     unread: archive.record.unread.defense,

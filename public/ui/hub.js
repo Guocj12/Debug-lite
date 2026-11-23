@@ -210,7 +210,7 @@ function viewedConfig() {
   for (var i = 0; i < list.length; i++) if (list[i].slotId === sid) return list[i];
   return list[0] || null;
 }
-function nickname() { return (data.me && data.me.nickname) || '—'; }
+function nickname() { return (data.me && (data.me.nickname || data.me.publicId)) || '—'; }
 function tierOf() {
   var t = data.me && data.me.progress ? data.me.progress.tier : 'common';
   return TIER_CN[t] ? t : 'common';

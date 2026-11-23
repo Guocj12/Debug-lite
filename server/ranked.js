@@ -627,11 +627,14 @@ async function findPriorBatch(store, playerId, batchId) {
 // D-168：`relaxed` 字段随 strict/relaxed 双池一并废止（旧记录里的该字段被忽略、不再回带）。
 function replayBatchPayload(input) {
   const { prior, batchId, seed, requested, tier, recoveryHours } = input;
+  const nicknameOf = typeof input.nicknameOf === 'function' ? input.nicknameOf : () => null;
   const battles = prior.battles.slice().sort((a, b) => (a.matchIndex || 0) - (b.matchIndex || 0));
   const results = battles.map((rec) => ({
     match: rec.matchIndex,
     opponentPlayerId: rec.p2.playerId,
     opponentPublicId: rec.p2.publicId,
+    // 2026-11-23：对手昵称（新记录自带；旧 journal 记录按 playerId 从索引补）
+    opponentNickname: (rec.p2 && rec.p2.nickname) || nicknameOf(rec.p2 && rec.p2.playerId),
     winner: rec.verdict ? rec.verdict.winner : 'draw',
     ticks: rec.verdict ? rec.verdict.ticks : null,
     battleId: rec.battleId,
@@ -703,7 +706,13 @@ async function runBatchUnlocked(o, deps) {
       `批次重发：命中既有 ranked.batch ${batchId}（回放 ${prior.battles.length} 场，不重复结算）`, {
         playerId: o.playerId, batchId, seed, mode: 'ranked', replayed: true, matches: prior.battles.length,
       });
-    return { status: 200, data: replayBatchPayload({ prior, batchId, seed, requested, tier, recoveryHours }) };
+    return { status: 200, data: replayBatchPayload({
+      prior, batchId, seed, requested, tier, recoveryHours,
+      nicknameOf: (playerId) => {
+        const entry = store.index && typeof store.index.get === 'function' ? store.index.get(playerId) : null;
+        return entry && entry.nickname ? entry.nickname : null;
+      },
+    }) };
   }
 
   const pool = await candidatesOf(store, tier, o.playerId, L, deps.loadWarehouse);
@@ -740,7 +749,7 @@ async function runBatchUnlocked(o, deps) {
     const foeSnapshot = await loadSnapshotOf(store, foe.entry.activeSnapshotHash);
     if (!isUsableSnapshot(foeSnapshot)) {
       invalids += 1;
-      results.push({ match: matchIndex, opponentPlayerId: foe.playerId, opponentPublicId: foe.entry.publicId, winner: 'invalid', ticks: 0, battleId: null });
+      results.push({ match: matchIndex, opponentPlayerId: foe.playerId, opponentPublicId: foe.entry.publicId, opponentNickname: foe.entry.nickname || null, winner: 'invalid', ticks: 0, battleId: null });
       L && L.warn('store', 'store.snapshot.missing', `match ${matchIndex} 对手快照在结算前失效（跳过，不进 journal）`, {
         match: matchIndex, opponentPlayerId: foe.playerId, hash: foe.entry.activeSnapshotHash,
       });
@@ -758,7 +767,7 @@ async function runBatchUnlocked(o, deps) {
       : battleOne(o.loadout, foeSnapshot[RAW_SNAPSHOT_FIELD], { p1: o.warehouse, p2: foeWarehouse }, tier, matchSeed, { p1: tier, p2: foe.entry.tier || tier });
     if (r.invalid) {
       invalids += 1;
-      results.push({ match: matchIndex, opponentPlayerId: foe.playerId, opponentPublicId: foe.entry.publicId, winner: 'invalid', ticks: 0, battleId: null });
+      results.push({ match: matchIndex, opponentPlayerId: foe.playerId, opponentPublicId: foe.entry.publicId, opponentNickname: foe.entry.nickname || null, winner: 'invalid', ticks: 0, battleId: null });
       L && L.warn('ranked', 'ranked.match', `match ${matchIndex} invalid（对手快照无法实例化，不进 journal）`, {
         match: matchIndex, opponentPlayerId: foe.playerId, code: 'snapshot_invalid',
       });
@@ -773,6 +782,7 @@ async function runBatchUnlocked(o, deps) {
     const slot = results.length;
     results.push({
       match: matchIndex, opponentPlayerId: foe.playerId, opponentPublicId: foe.entry.publicId,
+      opponentNickname: foe.entry.nickname || null,
       winner, ticks: r.ticks, battleId: null, duplicate: false,
       // D-167：**逐场内联全量战斗过程**（画面数据 + 双方 aiTrace；不含引擎日志）。
       //   帧由 battleOne 直接产出（不走 battle.REPLAYS 注册表 ⇒ 无上限增长不存在）；
@@ -790,6 +800,7 @@ async function runBatchUnlocked(o, deps) {
         p1: {
           playerId: o.playerId,
           publicId: o.archive.publicId,
+          nickname: o.archive.nickname || null,
           role: 'attacker',
           snapshotHash: o.snapshotHash,
           configHash: o.configHash,
@@ -802,6 +813,7 @@ async function runBatchUnlocked(o, deps) {
         p2: {
           playerId: foe.playerId,
           publicId: foe.entry.publicId,
+          nickname: foe.entry.nickname || null,
           role: 'defender',
           snapshotHash: foe.entry.activeSnapshotHash,
           configHash: foeSnapshot.configHash,

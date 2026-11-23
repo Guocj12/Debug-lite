@@ -4042,6 +4042,8 @@ function sideName(s) {
     : (RUN && RUN.opponent && RUN.opponent.nickname);
   if (runNm) return String(runNm);
   if (ME && ME.nickname && s === MY_SIDE) return String(ME.nickname);
+  // 2026-11-23：昵称缺失时才回退 publicId（不再先退到角色名）
+  if (id && id.publicId) return String(id.publicId);
   if (id && id.role) return String(id.role);
   return s === 'p1' ? (REPLAY_MODE ? 'P1' : '你') : (REPLAY_MODE ? 'P2' : '对手');
 }
@@ -5876,10 +5878,12 @@ function applyRun(d, frames, opt) {
     p2: (identIn && identIn.p2) || null,
   };
   const idN = (s) => (IDENT[s] && IDENT[s].name) || null;
+  const p1pub = (d.self && d.self.publicId) || (IDENT.p1 && IDENT.p1.publicId) || null;
+  const p2pub = (d.opponent && d.opponent.publicId) || (IDENT.p2 && IDENT.p2.publicId) || null;
   const p1n = idN('p1') || o.p1 || (d.players && d.players.p1 && d.players.p1.nickname) ||
-    (d.self && d.self.nickname) || (ME && ME.nickname) || null;
+    (d.self && d.self.nickname) || (ME && ME.nickname) || p1pub || null;
   const p2n = idN('p2') || o.p2 || (d.players && d.players.p2 && d.players.p2.nickname) ||
-    (d.opponent && d.opponent.nickname) || null;
+    (d.opponent && d.opponent.nickname) || p2pub || null;
   RUN = {
     seed: d.seed, replayId: d.replayId, ticks: d.ticks, winner: d.winner,
     opponent: p2n ? { nickname: p2n } : (d.opponent || null),

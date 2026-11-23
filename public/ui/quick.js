@@ -8,7 +8,7 @@
      POST /api/v1/quick/run   body {seed?}
        → { battleId, seed, winner:'p1'|'p2'|'draw', ticks, window, opponentWeight,
            recoveryHours, zeroSum, duplicate,
-           self:     { playerId, pointsBefore, pointsAfter, delta, winProbability },
+           self:     { playerId, publicId, nickname, pointsBefore, pointsAfter, delta, winProbability },
            opponent: { playerId, publicId, nickname, tier, isBot,
                        pointsBefore, pointsAfter, delta },
            replayId,                                  // = battleId
@@ -16,7 +16,7 @@
            drops:    [{ uid, kind:'package', packageKind, name, quality, qualityPercent }],
            frames:   [{ tick, diff:{ players:{p1,p2:{fromX,toX,hp,mp,sp,atk,def,...}},
                                     bases, bullets, damages[], bulletHits[], verdict, aiTrace[] } }] }
-       注意：`self` **没有** nickname/tier（只有 playerId），本人昵称要另取 GET /api/v1/me；
+       注意：`self` 的 tier 仍需另取 GET /api/v1/me（2026-11-23：nickname/publicId 已随请求回带）；
              胜者是绝对口径（p1/p2），请求者恒为 p1（与本文件 mySide 一致）。
              `delta` 会被 clamp(R+Δ, 0, cap) 压到 0：新号 0 分输了就是 0 → 界面照实显示 0。
      GET  /api/v1/replay/:id   → 同一批帧（参与者鉴权，battle.html 里带同一 token 取）
@@ -45,15 +45,17 @@ function summaryOf(d) {
     verdictPhase: (verdict && verdict.phase) || (d.phase || ''),
     mySide: 'p1',
     self: d.self ? {
-      nickname: '',                       /* 由结算页用 GET /me 补（quick/run 不返回本人昵称） */
-      tier: '',                           /* 同上：progress.tier */
+      /* 2026-11-23：quick/run 已回带本人 nickname/publicId；旧服务端没有时结算页再用 GET /me 补 */
+      nickname: d.self.nickname || '',
+      publicId: d.self.publicId || '',
+      tier: '',                           /* 段位仍由结算页用 GET /me 补 */
       pointsBefore: d.self.pointsBefore,
       pointsAfter: d.self.pointsAfter,
       delta: d.self.delta,
       winProbability: d.self.winProbability
     } : null,
     opponent: d.opponent ? {
-      nickname: d.opponent.nickname || '',
+      nickname: d.opponent.nickname || d.opponent.publicId || '',
       publicId: d.opponent.publicId || '',
       tier: d.opponent.tier || '',
       pointsBefore: d.opponent.pointsBefore,
