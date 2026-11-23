@@ -6,7 +6,7 @@
       "id": "skill_melee",
       "name": "近战",
       "type": "melee",
-      "baseMultiplier": 2.6,
+      "baseMultiplier": 2.0,
       "baseCost": {
         "hp": 0,
         "mp": 6,
@@ -29,7 +29,7 @@
       "id": "skill_straight",
       "name": "平射",
       "type": "straight",
-      "baseMultiplier": 1.2,
+      "baseMultiplier": 1.0,
       "baseCost": {
         "hp": 0,
         "mp": 11,
@@ -50,7 +50,7 @@
       "id": "skill_vertical",
       "name": "定点",
       "type": "vertical",
-      "baseMultiplier": 1,
+      "baseMultiplier": 0.85,
       "baseCost": {
         "hp": 0,
         "mp": 3,
