@@ -1,13 +1,29 @@
 'use strict';
-/* server/store/ledger.js —— 积分/排位记账的存储原语（D-133 非对称 Elo、D-132 攻守差异、D-135 回放引用）
+/* server/store/ledger.js —— 积分/排位记账的存储原语（D-133 倾斜 Elo、D-132 攻守差异、D-135 回放引用）
  * 权威：docs/systems/11-account-store.md §8.3（公式与性质）、§8.4（双向结算/bot 例外）、§7.3（攻守差异）、
  *      §9.1（battleId 内容寻址）、§6.2（battle.recorded 记录格式）
  * 定位：本模块是**纯函数 + 记录构造器**；真正的落盘由 adapter 的 settleBattle()（append journal → apply 双方档案）
  *       完成。后续 B31/B32 的 ranked.js/quickmatch.js 只负责抽人与跑引擎，记账统一走这里，保证 json/sqlite 可替换。
+ *
+ * 积分公式（2026-11-23 改造，所有系数来自 rating-config.json；本文件不写任何公式数值字面量）：
+ *   t      = clamp((balance - R) / balance, -1, 1)
+ *   K_gain = kBase * (1 + slope * t)
+ *   K_loss = kBase * (1 - slope * t)
+ *   胜 Δ   = +round(K_gain * (1 - E));   负 Δ = -round(K_loss * E);   平 Δ 语义不变
+ *   连胜   streakAfter = 胜 ? streakBefore + 1 : 0（平局/失败清零）
+ *          bonus = min(streakAfter * streakStep, streakMax)
+ *   结果   = clamp(R + Δ + bonus, 0, cap)
+ *
+ * 性质：R = balance 时 K_gain = K_loss = kBase（平衡点，同分对手一胜一负净变化 0）；
+ *   R < balance 赢多输少，R > balance 输多赢少。三个特殊点（kBase=32, slope=0.5）：
+ *   R=0 → K_gain 48 / K_loss 16；R=balance → 32 / 32；R=cap → 16 / 48。
+ * 为什么不再需要 kMin/kMax：K_gain 的取值区间恰为 [kBase*(1-slope), kBase*(1+slope)]（R 从 cap 到 0），
+ *   K_loss 为其镜像；上下界由 balance/slope 唯一决定，独立硬编码的 kMin/kMax 已被删除（D-133 修订）。
  */
 const { StoreError } = require('./errors.js');
 const { deepClone, shortDigest } = require('./canonical.js');
 const { RECORD_VERSION, TIERS, isTier, nextTier } = require('./archive.js');
+const { DEFAULT_RATING_CONFIG } = require('./config.js');
 
 function clamp(value, lo, hi) {
   return value < lo ? lo : value > hi ? hi : value;
@@ -28,64 +44,122 @@ function ratingConfigOf(config) {
   return (config && config.rating) || config || {};
 }
 
+// 配置取值：缺省回落到 config.js 的 DEFAULT_RATING_CONFIG（**数值单一来源仍是 rating-config.json**；
+//   这里只是给纯函数单测/旧调用方一个同值兜底，公式里不出现任何字面量）。
+function cfgNum(cfg, key) {
+  const value = cfg[key];
+  return value === undefined ? DEFAULT_RATING_CONFIG[key] : value;
+}
+
 // E_self = 1 / (1 + 10 ^ ((R_opp - R_self) / scale))（§8.3）
 function expectedScore(selfPoints, opponentPoints, config) {
   const cfg = ratingConfigOf(config);
-  const scale = cfg.scale === undefined ? 400 : cfg.scale;
+  const scale = cfgNum(cfg, 'scale');
   return 1 / (1 + Math.pow(10, (opponentPoints - selfPoints) / scale));
 }
 
-// K_gain(R) = clamp(kBase * (1 - R/cap), kMin, kBase)
+// t = clamp((balance - R) / balance, -1, 1)：R 低于平衡点为正（赢多输少），高于平衡点为负（输多赢少）
+function tiltOf(points, config) {
+  const cfg = ratingConfigOf(config);
+  const balance = cfgNum(cfg, 'balance');
+  return clamp((balance - points) / balance, -1, 1);
+}
+
+// K_gain(R) = kBase * (1 + slope * t)（R=0 最大、R=cap 最小）
 function gainFactor(points, config) {
   const cfg = ratingConfigOf(config);
-  const cap = cfg.cap === undefined ? 3000 : cfg.cap;
-  const kBase = cfg.kBase === undefined ? 32 : cfg.kBase;
-  const kMin = cfg.kMin === undefined ? 8 : cfg.kMin;
-  return clamp(kBase * (1 - points / cap), kMin, kBase);
+  return cfgNum(cfg, 'kBase') * (1 + cfgNum(cfg, 'slope') * tiltOf(points, cfg));
 }
 
-// K_loss(R) = clamp(kBase * (1 + R/cap), kBase, kMax)
+// K_loss(R) = kBase * (1 - slope * t)（R=0 最小、R=cap 最大）
 function lossFactor(points, config) {
   const cfg = ratingConfigOf(config);
-  const cap = cfg.cap === undefined ? 3000 : cfg.cap;
-  const kBase = cfg.kBase === undefined ? 32 : cfg.kBase;
-  const kMax = cfg.kMax === undefined ? 64 : cfg.kMax;
-  return clamp(kBase * (1 + points / cap), kBase, kMax);
+  return cfgNum(cfg, 'kBase') * (1 - cfgNum(cfg, 'slope') * tiltOf(points, cfg));
 }
 
-// 单方 Δ（胜/负/平）；结果为 clamp(R + Δ, 0, cap)（§8.3）
+// 连胜计数：非负整数；缺失/非法按 0（"读档时若缺失按 0 处理"）
+function streakOf(value) {
+  return Number.isInteger(value) && value > 0 ? value : 0;
+}
+
+// 本场结算后的连胜：胜利 +1，失败/平局清零
+function nextStreakOf(streakBefore, result) {
+  return result === 'win' ? streakOf(streakBefore) + 1 : 0;
+}
+
+// 连胜奖励：第 1 场 streakStep、第 2 场 2×streakStep …… 封顶 streakMax
+function streakBonusOf(streakAfter, config) {
+  const cfg = ratingConfigOf(config);
+  return Math.min(streakOf(streakAfter) * cfgNum(cfg, 'streakStep'), cfgNum(cfg, 'streakMax'));
+}
+
+// 单场最大连胜奖励（积分突变告警上界用：kBase 极值 + 此值）
+function maxStreakBonus(config) {
+  return cfgNum(ratingConfigOf(config), 'streakMax');
+}
+
+// 单方 Δ（胜/负/平）+ 连胜奖励；结果为 clamp(R + Δ + bonus, 0, cap)（§8.3）
+//   返回的 `delta` 仍是**纯 Elo Δ**（不含 bonus），`streakBonus` 单列 —— journal 写入后可按
+//   `clamp(pointsBefore + eloDelta + streakBonus, 0, cap)` 逐值复算。
 function ratingDelta(input) {
   const o = input || {};
   const cfg = ratingConfigOf(o.config);
-  const cap = cfg.cap === undefined ? 3000 : cfg.cap;
-  const drawFactor = cfg.drawFactor === undefined ? 0.5 : cfg.drawFactor;
+  const cap = cfgNum(cfg, 'cap');
+  const drawFactor = cfgNum(cfg, 'drawFactor');
   const rounding = cfg.rounding || 'half_up';
   const points = Number.isInteger(o.points) ? o.points : 0;
   const opponentPoints = Number.isInteger(o.opponentPoints) ? o.opponentPoints : 0;
+  const streakBefore = streakOf(o.streak);
   const expected = expectedScore(points, opponentPoints, cfg);
   let delta;
   let k;
+  let streakAfter;
   if (o.result === 'win') {
     k = gainFactor(points, cfg);
     delta = roundBy(k * (1 - expected), rounding);
+    streakAfter = streakBefore + 1;
   } else if (o.result === 'loss') {
     k = lossFactor(points, cfg);
     delta = -roundBy(k * expected, rounding);
+    streakAfter = 0;
   } else {
-    k = cfg.kBase === undefined ? 32 : cfg.kBase;
+    k = cfgNum(cfg, 'kBase');
     delta = roundBy(drawFactor * k * (0.5 - expected), rounding);
+    streakAfter = 0; // 平局不产生连胜，并把连胜清零
   }
-  return { delta: delta === 0 ? 0 : delta, expected, k, pointsAfter: clamp(points + delta, 0, cap) };
+  const streakBonus = streakBonusOf(streakAfter, cfg);
+  return {
+    delta: delta === 0 ? 0 : delta,
+    expected,
+    k,
+    streakBefore,
+    streakAfter,
+    streakBonus,
+    pointsAfter: clamp(points + delta + streakBonus, 0, cap),
+  };
 }
 
 // 一场快速对战的双向结算（非零和，D-133：Δ_self + Δ_opp ≠ 0 属有意设计）
+//   p1Streak/p2Streak = 赛前连胜计数（缺省 0）；双方各自带 bonus 落进 pointsAfter。
 function settleRating(input) {
   const o = input || {};
   const winner = o.winner === 'p1' || o.winner === 'p2' ? o.winner : 'draw';
   const p1Result = winner === 'p1' ? 'win' : winner === 'p2' ? 'loss' : 'draw';
   const p2Result = winner === 'p2' ? 'win' : winner === 'p1' ? 'loss' : 'draw';
-  const p1 = { result: p1Result, ...ratingDelta({ points: o.p1Points, opponentPoints: o.p2Points, result: p1Result, config: o.config }) };
-  const p2 = { result: p2Result, ...ratingDelta({ points: o.p2Points, opponentPoints: o.p1Points, result: p2Result, config: o.config }) };
+  const p1 = {
+    result: p1Result,
+    ...ratingDelta({
+      points: o.p1Points, opponentPoints: o.p2Points, result: p1Result,
+      streak: o.p1Streak, config: o.config,
+    }),
+  };
+  const p2 = {
+    result: p2Result,
+    ...ratingDelta({
+      points: o.p2Points, opponentPoints: o.p1Points, result: p2Result,
+      streak: o.p2Streak, config: o.config,
+    }),
+  };
   return {
     winner,
     p1: { pointsBefore: o.p1Points, ...p1 },
@@ -381,6 +455,10 @@ function buildAccountPatchRecord(input) {
   const rec = { type: 'account.patched', v: RECORD_VERSION, at: o.at, playerId: o.playerId };
   if (typeof o.tier === 'string') rec.tier = o.tier;
   if (Number.isInteger(o.points)) rec.points = o.points;
+  // 2026-11-23：显式重置历史峰值与连胜（**仅供离线重置脚本/运维**；管理员 HTTP 接口不传这两个字段，
+  //   因此"峰值只升不降"的既有语义对常规改档仍然成立）。两者都写 journal → 可重放。
+  if (Number.isInteger(o.peakPoints)) rec.peakPoints = o.peakPoints;
+  if (Number.isInteger(o.streak)) rec.streak = o.streak;
   if (typeof o.inPool === 'boolean') rec.inPool = o.inPool;
   // 2026-11-21：档案标记位（如 `{aiPlayer:true}`，AI 号不限量装备）——只合并显式给出的键
   if (o.flags && typeof o.flags === 'object' && !Array.isArray(o.flags)) rec.flags = deepClone(o.flags);
@@ -432,8 +510,13 @@ module.exports = {
   roundHalfUp,
   roundBy,
   expectedScore,
+  tiltOf,
   gainFactor,
   lossFactor,
+  streakOf,
+  nextStreakOf,
+  streakBonusOf,
+  maxStreakBonus,
   ratingDelta,
   settleRating,
   promoteAfterBatch,

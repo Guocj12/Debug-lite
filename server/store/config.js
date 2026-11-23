@@ -46,14 +46,19 @@ const DEFAULT_SERVICE_CONFIG = Object.freeze({
   ai: { maxPerPlayer: 100 },
 });
 
+// 2026-11-23：积分公式改为「围绕 balance 倾斜」的单一公式（低分赢多输少、高分输多赢少），
+//   K_gain = kBase*(1 + slope*t)、K_loss = kBase*(1 - slope*t)、t = clamp((balance-R)/balance,-1,1)。
+//   原 kMin/kMax 退役：极值已由 balance/slope 决定（见 ledger.js 注释），不再保留独立上下界键。
 const DEFAULT_RATING_CONFIG = Object.freeze({
   base: 0,
   cap: 3000,
   scale: 400,
+  balance: 1500,
+  slope: 0.5,
   kBase: 32,
-  kMin: 8,
-  kMax: 64,
   drawFactor: 0.5,
+  streakStep: 2,
+  streakMax: 10,
   matchWindowStart: 100,
   matchWindowStep: 100,
   matchWindowMax: 600,

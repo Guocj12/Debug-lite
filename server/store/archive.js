@@ -345,7 +345,8 @@ function createArchiveShell(playerId, at) {
       lastBatchId: null, lastPromotedBatchId: null,
     },
     rating: {
-      points: 0, peakPoints: 0, games: 0, wins: 0, losses: 0, draws: 0, lastBattleAt: null, seasonId: 's0',
+      // 2026-11-23：`streak` = 当前连胜场数（快速积分的连胜奖励用；缺失/老档案按 0 处理）
+      points: 0, peakPoints: 0, streak: 0, games: 0, wins: 0, losses: 0, draws: 0, lastBattleAt: null, seasonId: 's0',
     },
     // D-186：`viewedSlotId` = 「主界面当前显示哪份配置」（与出战配置 `activeSlotId` **完全分开**）。
     //   注册时=出战槽；写它**不触发**任何完整性校验（不是出战，只是"在看哪一份"）。
@@ -550,6 +551,10 @@ function validateArchive(archive, options) {
   if (!Number.isInteger(rating.points) || rating.points < 0) pushError(errors, 'store_inconsistent', 'rating.points 非法', 'rating.points');
   if (!Number.isInteger(rating.peakPoints) || rating.peakPoints < rating.points) {
     pushError(errors, 'store_inconsistent', 'rating.peakPoints 非法', 'rating.peakPoints');
+  }
+  // 连胜：老档案没有该字段（按 0 处理）；有则必须是非负整数
+  if (rating.streak !== undefined && (!Number.isInteger(rating.streak) || rating.streak < 0)) {
+    pushError(errors, 'store_inconsistent', 'rating.streak 非法', 'rating.streak');
   }
   if (!isTier(archive.progress.tier)) pushError(errors, 'store_inconsistent', `非法段位 ${archive.progress.tier}`, 'progress.tier');
   if (!isTier(archive.progress.peakTier)) pushError(errors, 'store_inconsistent', `非法峰值段位 ${archive.progress.peakTier}`, 'progress.peakTier');
@@ -869,6 +874,10 @@ function isRecordApplied(archive, record) {
     case 'account.patched': {
       if (isTier(record.tier) && archive.progress.tier !== record.tier) return false;
       if (Number.isInteger(record.points) && archive.rating.points !== record.points) return false;
+      // 2026-11-23：显式峰值/连胜重置也纳入幂等键（否则 points 已是 0 时会误判"已应用"而跳过峰值清零）
+      if (Number.isInteger(record.peakPoints)
+        && archive.rating.peakPoints !== Math.max(record.peakPoints, archive.rating.points)) return false;
+      if (Number.isInteger(record.streak) && (archive.rating.streak || 0) !== record.streak) return false;
       if (typeof record.inPool === 'boolean' && archive.pool.inPool !== record.inPool) return false;
       return true;
     }
@@ -1026,6 +1035,7 @@ function applyAccountFields(archive, record, at) {
   if (Number.isInteger(record.points) && record.points >= 0) {
     archive.rating.points = record.points;
     archive.rating.peakPoints = Math.max(archive.rating.peakPoints, record.points);
+    archive.rating.streak = 0; // 新建账号（account.created / bot.injected）从零连胜开始
     changed = true;
   }
   return changed;
@@ -1075,8 +1085,14 @@ function applyBattleRecorded(archive, record, playerId, ctx) {
   if (!isBot) {
     if (record.mode === 'quick') {
       // 积分轨道（D-133）：只有快速对战改积分；排位不影响积分
-      archive.rating.points = Math.max(0, pointsAfter);
+      const cap = ctx.ratingConfig && Number.isInteger(ctx.ratingConfig.cap) ? ctx.ratingConfig.cap : null;
+      const nextPoints = Math.max(0, pointsAfter);
+      archive.rating.points = cap === null ? nextPoints : Math.min(cap, nextPoints);
       archive.rating.peakPoints = Math.max(archive.rating.peakPoints, archive.rating.points);
+      // 2026-11-23：连胜状态由**记录**携带（streakAfter/streakBefore/streakBonus），重放逐场可复原；
+      //   老记录没有这些字段 → 按 0 处理（无法证明历史连胜，宁可不奖）。ranked 是积分冻结的双轨，
+      //   不推进积分连胜（否则排位胜负会间接改变快速积分的奖励）。
+      archive.rating.streak = Number.isInteger(mine.streakAfter) ? Math.max(0, mine.streakAfter) : 0;
       archive.rating.games += 1;
       if (result === 'win') archive.rating.wins += 1;
       else if (result === 'loss') archive.rating.losses += 1;
@@ -1099,6 +1115,8 @@ function applyCheckpoint(archive, record, playerId) {
   if (totals.isBot) archive.flags.isBot = true;
   if (isTier(totals.tier)) { archive.progress.tier = totals.tier; archive.progress.peakTier = totals.peakTier || totals.tier; }
   if (Number.isInteger(totals.points)) { archive.rating.points = totals.points; archive.rating.peakPoints = totals.peakPoints || totals.points; }
+  // 2026-11-23：检查点也保留连胜（老检查点缺失 → 0）
+  archive.rating.streak = Number.isInteger(totals.streak) ? Math.max(0, totals.streak) : 0;
   if (Number.isInteger(totals.createdAt)) archive.createdAt = totals.createdAt;
   archive.rating.games += totals.quickGames || 0;
   archive.rating.wins += totals.quickWins || 0;
@@ -1284,6 +1302,22 @@ async function applyRecordToArchive(archive, record, playerId, ctx) {
         if (archive.rating.points !== p) {
           archive.rating.points = p;
           archive.rating.peakPoints = Math.max(archive.rating.peakPoints, p);
+          changed = true;
+        }
+      }
+      // 2026-11-23：**显式重置**历史峰值/连胜（仅离线重置脚本传；管理员 HTTP 接口不传，故常规改档仍"峰值只升不降"）。
+      //   peakPoints 与 points 的不变量（peakPoints ≥ points）在此处强制维持：取 max(请求值, 当前 points)。
+      if (Number.isInteger(record.peakPoints)) {
+        const pp = Math.max(Math.max(0, record.peakPoints), archive.rating.points);
+        if (archive.rating.peakPoints !== pp) {
+          archive.rating.peakPoints = pp;
+          changed = true;
+        }
+      }
+      if (Number.isInteger(record.streak)) {
+        const st = Math.max(0, record.streak);
+        if ((archive.rating.streak || 0) !== st) {
+          archive.rating.streak = st;
           changed = true;
         }
       }
@@ -1575,7 +1609,7 @@ function aggregateRecords(records) {
     if (!perPlayer[playerId]) {
       perPlayer[playerId] = {
         playerId, publicId: null, nickname: null, auth: null, isBot: false,
-        tier: null, peakTier: null, points: null, peakPoints: null, createdAt: null,
+        tier: null, peakTier: null, points: null, peakPoints: null, streak: 0, createdAt: null,
         quickGames: 0, quickWins: 0, quickLosses: 0, quickDraws: 0, drawnCount: 0,
         stats: { attack: { wins: 0, losses: 0, draws: 0 }, defense: { wins: 0, losses: 0, draws: 0 } },
         lastAt: null,
@@ -1600,6 +1634,7 @@ function aggregateRecords(records) {
       t.peakTier = t.tier;
       t.points = Number.isInteger(record.points) ? record.points : t.points;
       t.peakPoints = t.points;
+      t.streak = 0;
       t.createdAt = Number.isInteger(record.createdAt) ? record.createdAt : t.createdAt;
       if (record.warehouse) t.warehouse = normalizeWarehouse(record.warehouse);
       if (Array.isArray(record.aiLibrary)) {
@@ -1668,6 +1703,20 @@ function aggregateRecords(records) {
       t.ai = t.ai.filter((x) => !x || x.aiId !== record.aiId);
       continue;
     }
+    // 2026-11-23：管理员/离线重置（`account.patched`）在检查点里也要保留 —— 否则压缩掉重置记录后
+    //   points/peakPoints/streak 会从更早的 battle.recorded 重新推导，重启/重建时"复活"旧积分。
+    if (record.type === 'account.patched') {
+      const t = ensure(record.playerId);
+      if (Number.isInteger(record.points)) {
+        t.points = Math.max(0, record.points);
+        t.peakPoints = Math.max(t.peakPoints === null ? t.points : t.peakPoints, t.points);
+      }
+      if (Number.isInteger(record.peakPoints)) {
+        t.peakPoints = Math.max(Math.max(0, record.peakPoints), t.points === null ? 0 : t.points);
+      }
+      if (Number.isInteger(record.streak)) t.streak = Math.max(0, record.streak);
+      continue;
+    }
     if (record.type === 'ranked.promoted') {
       const t = ensure(record.playerId);
       t.tier = isTier(record.tierAfter) ? record.tierAfter : t.tier;
@@ -1691,6 +1740,8 @@ function aggregateRecords(records) {
         else t.quickDraws += 1;
         if (Number.isInteger(part.pointsAfter)) t.points = part.pointsAfter;
         if (t.points !== null) t.peakPoints = Math.max(t.peakPoints === null ? t.points : t.peakPoints, t.points);
+        // 连胜：新记录带 streakAfter；老记录（无该字段）按 0，无法证明历史连胜
+        t.streak = Number.isInteger(part.streakAfter) ? Math.max(0, part.streakAfter) : 0;
       }
       if (isTier(part.tierAfter)) t.tier = part.tierAfter;
       t.lastAt = record.at === undefined ? t.lastAt : record.at;
@@ -1760,6 +1811,8 @@ function summaryOf(archive) {
     rating: {
       points: archive.rating.points,
       peakPoints: archive.rating.peakPoints,
+      // 老档案无 streak → 0（读档缺省口径）
+      streak: Number.isInteger(archive.rating.streak) ? archive.rating.streak : 0,
       games: archive.rating.games,
       wins: archive.rating.wins,
       losses: archive.rating.losses,

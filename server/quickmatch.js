@@ -7,11 +7,14 @@
  * 🚫 无占位 bot：匹配池**只能**由真实玩家档案构成（服务端 `index` + 快照库），无候选 → `no_opponent`；
  *    服务器**不接受**客户端自选对手（D-136）。调试 bot 只能由 `server/admin.js` 以真实档案注入注册表。
  *
- * 非对称 Elo（D-133，公式与数值全部来自 `rating-config.json`，本文件零数值字面量）：
+ * 倾斜 Elo（2026-11-23，公式与数值全部来自 `rating-config.json`，本文件零数值字面量）：
  *   E_self = 1 / (1 + 10 ^ ((R_opp - R_self) / scale))
- *   K_gain(R) = clamp(kBase * (1 - R/cap), kMin, kBase)     K_loss(R) = clamp(kBase * (1 + R/cap), kBase, kMax)
+ *   t = clamp((balance - R) / balance, -1, 1)
+ *   K_gain(R) = kBase * (1 + slope * t)     K_loss(R) = kBase * (1 - slope * t)
  *   胜 Δ = +round(K_gain * (1 - E))   负 Δ = -round(K_loss * E)   平 Δ = +round(drawFactor * kBase * (0.5 - E))
- *   结果 = clamp(R + Δ, 0, cap)；均衡点（同分对手）r = R/cap = 2p - 1 → R = cap × (2 × 胜率 − 1)。
+ *   连胜：胜 streak+1、负/平清零；bonus = min(streak * streakStep, streakMax)
+ *   结果 = clamp(R + Δ + bonus, 0, cap)
+ *   平衡点 R=balance（K_gain=K_loss=kBase）；低于平衡点赢多输少、高于则输多赢少。
  *   **有意非零和**：Δ_self + Δ_opp ≠ 0（系统存在分数汇，抑制通胀，属设计）。
  */
 const { nullLogger } = require('../shared/log.js');
@@ -39,22 +42,24 @@ function ratingDelta(input) {
 }
 
 // 一场的双向结算（非零和：zeroSum 恒 false 属有意设计，D-133）
+//   p1Streak/p2Streak = 赛前连胜计数（缺省 0），奖励写进各自 pointsAfter 并随记录落 journal。
 function settle(input) {
   const o = input || {};
   return ledger.settleRating({
     p1Points: o.p1Points, p2Points: o.p2Points, winner: o.winner, config: o.config,
+    p1Streak: o.p1Streak, p2Streak: o.p2Streak,
   });
 }
 
 // 单场 |Δ| 的真实理论上界（§8.5 突变告警的判据；**不是** kBase/2）：
-//   加分上界 = K_gain(base) = kBase（E→0 时取满，低分玩家赢满积分对手 → +32）；
-//   扣分上界 = K_loss(cap) = kMax（E→1 时取满，满积分玩家输 0 分对手 → −64）。
-//   旧口径误用 "kBase × 0.5 = 16"（同分对手的加分），把合法败局（R=2900 输同分对手 ≈ −31）判成突变（P1-3）。
+//   加分上界 = K_gain(base) = kBase*(1+slope)（低分玩家赢满积分对手）；
+//   扣分上界 = K_loss(cap) = kBase*(1+slope)（满积分玩家输 0 分对手）；
+//   2026-11-23：再加连胜奖励封顶 streakMax（bonus 不计入 Elo Δ，但计入 pointsAfter）。
 function maxSingleMatchDelta(config) {
   const cfg = (config && config.rating) || config || {};
-  const cap = Number.isInteger(cfg.cap) ? cfg.cap : 3000;
+  const cap = Number.isInteger(cfg.cap) ? cfg.cap : 0;
   const base = Number.isInteger(cfg.base) ? cfg.base : 0;
-  return Math.max(ledger.gainFactor(base, cfg), ledger.lossFactor(cap, cfg));
+  return Math.max(ledger.gainFactor(base, cfg), ledger.lossFactor(cap, cfg)) + ledger.maxStreakBonus(cfg);
 }
 
 /* ---------- 匹配（§8.2，纯函数） ---------- */
@@ -384,7 +389,16 @@ function createQuickMatch(options) {
     // 结算前取值：settleBattle 会按模式规整 pointsAfter/tierAfter，故先取一份供记录构造及公式复算使用
     const selfPointsBefore = mine.archive.rating.points;
     const opponentPointsBefore = found.opponent.points;
-    const elo = settle({ p1Points: selfPointsBefore, p2Points: opponentPointsBefore, winner, config });
+    // 2026-11-23：连胜奖励需要**双方赛前连胜**。自己来自已加载档案；对手档案在匹配池里只有索引项，
+    //   这里补一次读取（store 有 LRU，离线跑批另有 memo），缺失/老档案按 0 处理。
+    const foeArchive = await store.loadArchive(found.opponent.playerId);
+    const selfStreakBefore = Number.isInteger(mine.archive.rating.streak) ? Math.max(0, mine.archive.rating.streak) : 0;
+    const opponentStreakBefore = foeArchive && foeArchive.rating && Number.isInteger(foeArchive.rating.streak)
+      ? Math.max(0, foeArchive.rating.streak) : 0;
+    const elo = settle({
+      p1Points: selfPointsBefore, p2Points: opponentPointsBefore, winner, config,
+      p1Streak: selfStreakBefore, p2Streak: opponentStreakBefore,
+    });
     // 幂等（D-134/§9.1）：同一场（同 seed + 同双方快照）→ 同 battleId，journal 内容寻址。
     // 已存在的记录**不重新构造**（否则重放写入的 pointsBefore 会取自当前档案而非原始值，破坏 journal 逐字节可复现），
     // 响应里的 Δ 一律取 **档案落盘值之差**（重复结算时为 0）。
@@ -416,12 +430,15 @@ function createQuickMatch(options) {
           playerId: o.playerId, publicId: mine.archive.publicId, role: 'attacker',
           snapshotHash: mine.active.snapshot.hash, configHash: mine.active.snapshot.configHash,
           pointsBefore: selfPointsBefore, pointsAfter: elo.p1.pointsAfter,
+          // 2026-11-23：连胜状态随记录落 journal（重放可按 clamp(pointsBefore+Δ+bonus) 逐值复原）
+          streakBefore: elo.p1.streakBefore, streakAfter: elo.p1.streakAfter, streakBonus: elo.p1.streakBonus,
           result: elo.p1.result, tierBefore: mine.archive.progress.tier, tierAfter: mine.archive.progress.tier,
         },
         p2: {
           playerId: found.opponent.playerId, publicId: found.opponent.publicId, role: 'defender',
           snapshotHash: found.opponent.snapshotHash, configHash: foeSnapshot.configHash,
           pointsBefore: opponentPointsBefore, pointsAfter: elo.p2.pointsAfter,
+          streakBefore: elo.p2.streakBefore, streakAfter: elo.p2.streakAfter, streakBonus: elo.p2.streakBonus,
           result: elo.p2.result, tierBefore: found.opponent.tier, tierAfter: found.opponent.tier,
         },
         verdict: { winner, reason: null, ticks: r.ticks },

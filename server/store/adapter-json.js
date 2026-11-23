@@ -523,11 +523,13 @@ function createJsonAdapter(options) {
   }
 
   // D-170：管理员直接改账号（段位/积分/入池）——写 journal 留痕（可重放、可审计）
+  // 2026-11-23：额外接受 `peakPoints`/`streak`（**仅离线重置脚本使用**；HTTP 管理端不传，故其"峰值只升不降"语义不变）
   async function accountPatch(input) {
     const o = input || {};
     const record = ledger.buildAccountPatchRecord({
       playerId: o.playerId, tier: o.tier, points: o.points, inPool: o.inPool, reason: o.reason, at: nowFn(),
       flags: o.flags, // 2026-11-21：档案标记位（`{aiPlayer:true}`）——journal 留痕，可重放
+      peakPoints: o.peakPoints, streak: o.streak,
     });
     await appendAndApply([record]);
     return loadArchive(o.playerId);
@@ -751,14 +753,22 @@ function createJsonAdapter(options) {
     }
     const declared = (part) => (Number.isInteger(part.pointsBefore) ? part.pointsBefore : 0);
     const declaredAfter = (part) => (Number.isInteger(part.pointsAfter) ? part.pointsAfter : declared(part));
+    const declaredStreak = (part) => (Number.isInteger(part.streakBefore) ? Math.max(0, part.streakBefore) : 0);
     const fresh = (s) => (s.archive.flags.isBot === true ? declared(s.part) : s.archive.rating.points);
     const stale = sides.some((s) => fresh(s) !== declared(s.part));
     if (!stale) return false;
     if (mode === 'quick') {
       const b1 = declared(sides[0].part);
       const b2 = declared(sides[1].part);
-      const e1 = ledger.ratingDelta({ points: b1, opponentPoints: b2, result: sides[0].part.result, config: ratingConfig });
-      const e2 = ledger.ratingDelta({ points: b2, opponentPoints: b1, result: sides[1].part.result, config: ratingConfig });
+      // 2026-11-23：公式校验必须带上**记录声明的赛前连胜**，否则带奖励的合法记录会被误判为"非公式值"
+      const e1 = ledger.ratingDelta({
+        points: b1, opponentPoints: b2, result: sides[0].part.result,
+        streak: declaredStreak(sides[0].part), config: ratingConfig,
+      });
+      const e2 = ledger.ratingDelta({
+        points: b2, opponentPoints: b1, result: sides[1].part.result,
+        streak: declaredStreak(sides[1].part), config: ratingConfig,
+      });
       const formulaConsistent = e1.pointsAfter === declaredAfter(sides[0].part)
         && e2.pointsAfter === declaredAfter(sides[1].part);
       if (!formulaConsistent) return false; // 非公式值（手工/管理端/夹具）→ 原样落账，不补正
@@ -766,9 +776,12 @@ function createJsonAdapter(options) {
     if (mode === 'quick') {
       const winner = record.verdict && (record.verdict.winner === 'p1' || record.verdict.winner === 'p2')
         ? record.verdict.winner : 'draw';
+      const streakOf = (s) => (Number.isInteger(s.archive.rating.streak) ? Math.max(0, s.archive.rating.streak) : 0);
       const settled = ledger.settleRating({
         p1Points: sides[0].archive.rating.points,
         p2Points: sides[1].archive.rating.points,
+        p1Streak: streakOf(sides[0]),
+        p2Streak: streakOf(sides[1]),
         winner, config: ratingConfig,
       });
       for (let i = 0; i < sides.length; i += 1) {
@@ -777,6 +790,11 @@ function createJsonAdapter(options) {
         const next = i === 0 ? settled.p1 : settled.p2;
         s.part.pointsBefore = s.archive.rating.points;
         s.part.pointsAfter = next.pointsAfter;
+        // 连胜随重算一起补正，保证 journal 记录自洽（可逐值复算）
+        s.part.eloDelta = next.delta;
+        s.part.streakBefore = next.streakBefore;
+        s.part.streakAfter = next.streakAfter;
+        s.part.streakBonus = next.streakBonus;
         s.part.tierBefore = s.archive.progress.tier;
         s.part.tierAfter = s.archive.progress.tier;
       }

@@ -100,14 +100,17 @@ const SERVICE_CONFIG_FROZEN = Object.freeze({
   ai: { maxPerPlayer: 100 },
 });
 
+// 2026-11-23：公式改为「围绕 balance 的倾斜 Elo」+ 连胜奖励；原 kMin/kMax 退役（极值由 balance/slope 决定）。
 const RATING_CONFIG_FROZEN = Object.freeze({
   base: 0,
   cap: 3000,
   scale: 400,
+  balance: 1500,
+  slope: 0.5,
   kBase: 32,
-  kMin: 8,
-  kMax: 64,
   drawFactor: 0.5,
+  streakStep: 2,
+  streakMax: 10,
   matchWindowStart: 100,
   matchWindowStep: 100,
   matchWindowMax: 600,
@@ -902,11 +905,11 @@ function validateStructure(dataDir, assetsDir) {
     if (!isNum(rc.cap) || rc.cap <= 0) problems.push('rating-config.cap 应为正数（积分上限 D-133）');
     if (!isNum(rc.scale) || rc.scale <= 0) problems.push('rating-config.scale 应为正数（Elo 尺度）');
     if (!isNum(rc.kBase) || rc.kBase <= 0) problems.push('rating-config.kBase 应为正数');
-    if (!isNum(rc.kMin) || rc.kMin <= 0) problems.push('rating-config.kMin 应为正数');
-    if (!isNum(rc.kMax) || rc.kMax <= 0) problems.push('rating-config.kMax 应为正数');
-    if (isNum(rc.kMin) && isNum(rc.kBase) && isNum(rc.kMax) && !(rc.kMin <= rc.kBase && rc.kBase <= rc.kMax)) {
-      problems.push('rating-config 应满足 kMin ≤ kBase ≤ kMax（非对称 Elo 的加分/扣分系数上下界）');
-    }
+    // 2026-11-23：倾斜 Elo 的平衡点与斜率（K_gain/K_loss 由二者+积分唯一决定，故不再校验 kMin/kMax）
+    if (!isNum(rc.balance) || rc.balance <= 0) problems.push('rating-config.balance 应为正数（倾斜 Elo 的平衡点）');
+    if (!isNum(rc.slope) || rc.slope < 0 || rc.slope >= 1) problems.push('rating-config.slope 应在 [0,1)（否则 R=cap 时 K_gain ≤ 0）');
+    if (!isInt(rc.streakStep) || rc.streakStep < 0) problems.push('rating-config.streakStep 应为 ≥0 的整数（每场连胜奖励分）');
+    if (!isInt(rc.streakMax) || rc.streakMax < 0) problems.push('rating-config.streakMax 应为 ≥0 的整数（连胜奖励封顶）');
     if (!isNum(rc.drawFactor) || rc.drawFactor < 0 || rc.drawFactor > 1) problems.push('rating-config.drawFactor 应在 [0,1]');
     if (!isNum(rc.matchWindowStart) || rc.matchWindowStart <= 0) problems.push('rating-config.matchWindowStart 应为正数');
     if (!isNum(rc.matchWindowStep) || rc.matchWindowStep <= 0) problems.push('rating-config.matchWindowStep 应为正数');
