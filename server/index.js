@@ -1700,6 +1700,34 @@ function createHandler(logger, extraRoutes, runtime) {
       },
     },
     // 回放索引/帧缓存现状：GET /api/v1/dev/replay-stats（见 GET 段，按 method 分表，POST 段不重复挂）
+    // 2026-11-23：开发用删除测试账号（只在 DL_DEV_ROSTER=1 时挂载，默认 404）。
+    //   body: { usernames:["btier1",…], dryRun?:true, reason?:string }
+    //   流程：先 dryRun 打印 publicId + 档案路径 → 再实删；删除走 store.removeArchive（journal 墓碑），
+    //   重启重放不复活；范围严格限定为传入的用户名（不实现通配）。实现在 server/dev/delete-accounts.js。
+    '/api/v1/dev/delete-accounts': {
+      auth: false,
+      tolerant: true,
+      handler: async (ctx) => {
+        if (String(process.env.DL_DEV_ROSTER || '') !== '1') {
+          return failStatus(404, 'unknown_endpoint', '未知端点 POST /api/v1/dev/delete-accounts');
+        }
+        const body = bodyOf(ctx);
+        if (body === null) return failStatus(400, 'bad_json', '请求体不是合法 JSON');
+        const store = rt.store;
+        if (!store) return failStatus(503, 'store_off', '存储层未开启');
+        const devDelete = require('./dev/delete-accounts.js');
+        // 用户名 → playerId 复用 auth 的用户名索引（惰性建立；登录/注册也走同一份索引）
+        if (rt.auth && typeof rt.auth.ensureUsernameIndex === 'function') await rt.auth.ensureUsernameIndex();
+        const r = await devDelete.deleteAccounts({
+          store, logger, env: process.env,
+          usernames: body.usernames,
+          dryRun: body.dryRun === true,
+          reason: typeof body.reason === 'string' && body.reason !== '' ? body.reason : undefined,
+          resolvePlayerId: (name) => (rt.auth && typeof rt.auth.usernameIndexOf === 'function' ? rt.auth.usernameIndexOf(name) : null),
+        });
+        return respond(r);
+      },
+    },
     // 2026-11-21：开发者发装（AI 号"青色不限量"用）。只在 DL_DEV_ROSTER=1 **或** DL_AI_PLAYER=1 时挂载，默认 404。
     //   body: { account:"pA-b1"|昵称|publicId|playerId, quality?:'mythic', all?:true, copies?:1..10,
     //           standard?:true（默认）, markAi?:true（默认，打 flags.aiPlayer） }
