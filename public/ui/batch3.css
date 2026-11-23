@@ -46,6 +46,11 @@
 }
 @keyframes qsSweep { from { left:-40%; } to { left:100%; } }
 .quick-state .qs-acts { display:flex; gap:10px; margin-top:4px; }
+/* 匹配 8s 后的「仍在匹配…（已 Xs）+ 重试」（quick.js SLOW_HINT_MS）。
+   默认 hidden（UA 样式表就够），这里只补排版；颜色仍只取 palette.css 的变量。 */
+.quick-state .qs-slow { display:flex; flex-direction:column; align-items:center; gap:10px; }
+.quick-state .qs-slow[hidden] { display:none; }
+.quick-state .qs-slow b { color:var(--cyan); font-weight:normal; }
 
 /* ------------------------------------------------------------ 结算屏 */
 .page-body.settle-body {

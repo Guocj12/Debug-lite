@@ -91,7 +91,14 @@ var Session = {
    · 自动带 Authorization（有 token 时）
    · HTTP 401 → 清会话 + 回 #/login + toast（除非 opts.noAuthRedirect）
    · {ok:false,error} → 默认 toast，并把 error 挂在返回值上；调用方想看细节就传 opts.silent
+   · **超时**：默认 30s（opts.timeoutMs 可覆盖，<=0 关闭）→ abort → error.code='timeout'
    · 返回 Promise<{status, ok, data, error, json}>，永不 throw（网络异常折成 status:0） */
+/* 为什么要超时（2026-11-23）：此前这条链路**没有上限**——只要服务端迟迟不把响应写完
+   （实测 quick/run 在 4 场并发时单场 11.6s，历史样本里还有 13.3s；排队更久时会到几十秒），
+   调用方的 .then() 就永远不执行：界面停在「正在匹配对手」，既不进战斗也不报失败。
+   abort 后 fetch 会 reject，这里按 'timeout' 返回，与真正的网络错误 'network' 区分开，
+   调用方可以给不同的文案（快速对战页就是这么用的）。 */
+var API_TIMEOUT_MS = 30000;
 function api(path, opts) {
   opts = opts || {};
   var headers = { 'content-type': 'application/json' };
@@ -100,6 +107,18 @@ function api(path, opts) {
   if (opts.headers) for (var k in opts.headers) headers[k] = opts.headers[k];
   var init = { method: opts.method || 'GET', headers: headers };
   if (opts.body !== undefined) init.body = JSON.stringify(opts.body);
+
+  var timeoutMs = opts.timeoutMs === undefined ? API_TIMEOUT_MS : opts.timeoutMs;
+  var ctrl = null, timer = null, timedOut = false;
+  if (timeoutMs > 0 && typeof AbortController === 'function') {
+    try { ctrl = new AbortController(); init.signal = ctrl.signal; } catch (e) { ctrl = null; }
+    if (ctrl) {
+      timer = setTimeout(function () {
+        timedOut = true;                 /* 只有本定时器会把它置 true → abort 归因可靠 */
+        try { ctrl.abort(); } catch (e) { }
+      }, timeoutMs);
+    }
+  }
 
   return fetch(API_BASE + path, init).then(function (r) {
     return r.text().then(function (txt) {
@@ -123,8 +142,16 @@ function api(path, opts) {
       return out;
     });
   }).catch(function () {
+    if (timedOut) {
+      if (!opts.silent) toast('请求超时（' + Math.round(timeoutMs / 1000) + ' 秒没有回应）', 'err');
+      return { status: 0, ok: false, data: null, error: { code: 'timeout', message: '请求超时' }, json: null };
+    }
     if (!opts.silent) toast('连不上服务器', 'err');
     return { status: 0, ok: false, data: null, error: { code: 'network', message: '网络不可达' }, json: null };
+  }).then(function (out) {
+    /* 成功/失败/超时都走这里：定时器一律回收，避免悬挂的 setTimeout 在测试里撑住事件循环 */
+    if (timer) { clearTimeout(timer); timer = null; }
+    return out;
   });
 }
 /* 常用短写 */
@@ -395,7 +422,7 @@ function boot() {
 
 window.DL = {
   FILE_MODE: FILE_MODE, API_BASE: API_BASE,
-  api: api, get: get, post: post,
+  api: api, get: get, post: post, API_TIMEOUT_MS: API_TIMEOUT_MS,
   Session: Session, bus: bus, toast: toast,
   openModal: openModal, closeModal: closeModal, closeAllModals: dropModals,
   modalCount: function () { return modalStack.length; },
