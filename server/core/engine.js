@@ -15,11 +15,14 @@ const field = require('./field.js');
 const skillsMod = require('./skills.js');
 const effectsMod = require('./effects.js');
 const bulletsMod = require('./bullets.js');
+const specialsMod = require('./specials.js'); // 概率类 special 叠加的唯一口径（面板 + 技能 payload 合并）
 
 const ACTIONS = new Set(['move_left', 'move_right', 'dodge_left', 'dodge_right', 'wait', 'defend', 'turn']);
 const round1 = Math.round;
 // L9：全部战斗数值默认自 battle-config.json（createBattle 覆盖注入）；引擎无字面量兜底
 const DEFAULT_CFG = require('../data/battle-config.json');
+// 段位词表 = 品质表顺序（单一来源；基地数值表 basesByTier 的键必须落在这里）
+const TIERS = require('../data/qualities.json').qualities.map((q) => q.id);
 // 词条语义注册表（命中类/释放类词条由本模块按表结算，不按 id 写分支）
 const AFFIXES = require('../data/affix-registry.json').affixes;
 
@@ -184,23 +187,27 @@ function createBattle(cfgIn, options) {
       logger.debug('damage', 'damage.dodge', `${defender.id} 位移全程免疫（D-72）`, { target: defender.id, fullDodgeDuring: true });
       return { dmg: 0, dodged: true, fullDodgeDuring: true, dodgeChanceTotal: 0, lifesteal: 0 };
     }
-    // 步骤 1 闪避判定（§4.4：dodgeChance + 本 tick dodge 行动的 dodgeChanceBonus）——持续伤害跳过（D-175）
+    // 步骤 1 闪避判定（§4.4：面板闪避 + 本 tick dodge 行动的 dodgeChanceBonus）——持续伤害跳过（D-175）
+    //   2026-11-23：面板闪避已是 1 − Π(1 − v_i)（items.applyAffixes → core/specials.js）；
+    //   行动的 +0.2 是**动作加成**（不是词条），仍按加法叠加后封顶 1。
     const dodgeChanceTotal = isDot ? 0 : Math.min(1, ((defender.special && defender.special.dodgeChance) || 0) + (defender.dodging ? cfg.dodgeChanceBonus : 0));
     if (dodgeChanceTotal > 0 && rng.chance(dodgeChanceTotal, 'dodge')) {
       logger.debug('damage', 'damage.dodge', `${defender.id} 闪避`, { target: defender.id, chance: dodgeChanceTotal });
       return { dmg: 0, dodged: true, dodgeChanceTotal };
     }
-    // 技能插件携带的概率类词条（crit_chance/lifesteal）叠加在面板值之上，累加封顶 1（D-46）
+    // 技能插件携带的概率类词条（crit_chance/lifesteal）按**同一口径**叠加在面板值之上：
+    //   dodgeChance/lifesteal 乘法、critChance 加法封顶（core/specials.js；2026-11-23）
     const skillSpecials = p.specials || {};
+    const attackerSpecials = specialsMod.mergeSpecials(attacker.special, skillSpecials);
     // 步骤 2-3 攻防属性：defending def×1.6（D-43）；真实伤害不吃护甲（reduction=1）
     const mult = p.mult === undefined ? cfg.baseHitMul : p.mult;
     const def = defender.defending ? defender.def * cfg.defendDefMul : defender.def;
     const reduction = p.trueDamage ? 1 : 1 - def / (def + cfg.defK);
     // 步骤 4-5 背击 ×1.5（D-42/D-50）与暴击（暴击率消耗 crit 流）——持续伤害两者都不判（D-175）
-    //   暴击倍率 = 1 + battle-config.critBonus（2026-09-28 起 = 2.0）+ 面板/技能词条 special.critMul（`rp_critdmg`，无上限）
+    //   暴击倍率 = 1 + battle-config.critBonus + 面板/技能词条 special.critMul（`rp_critdmg`，无上限）
     const backM = p.backstab ? cfg.backstab : 1;
-    const critChance = Math.min(1, ((attacker.special && attacker.special.critChance) || 0) + (skillSpecials.critChance || 0));
-    const critMulBonus = ((attacker.special && attacker.special.critMul) || 0) + (skillSpecials.critMul || 0);
+    const critChance = typeof attackerSpecials.critChance === 'number' ? attackerSpecials.critChance : 0;
+    const critMulBonus = attackerSpecials.critMul || 0;
     const crit = isDot ? false : !!(critChance > 0 && rng.chance(critChance, 'crit'));
     const critM = crit ? 1 + cfg.critBonus + critMulBonus : 1;
     // 步骤 6 倍率相乘后只取整一次（D-41），下限 1（atk 取有效值：含低血加攻）
@@ -211,7 +218,7 @@ function createBattle(cfgIn, options) {
     const dmg = Math.max(1, Math.floor(raw));
     // 步骤 7 吸血（角色伤害；基地不吸血由调用方不走本函数）——持续伤害不吸血（D-175）
     let lifesteal = 0;
-    const ls = isDot ? 0 : Math.min(1, ((attacker.special && attacker.special.lifesteal) || 0) + (skillSpecials.lifesteal || 0));
+    const ls = isDot ? 0 : (attackerSpecials.lifesteal || 0);
     if (ls > 0) {
       lifesteal = Math.floor(dmg * ls);
       attacker.hp = Math.min(attacker.maxHp, attacker.hp + lifesteal);
@@ -619,14 +626,12 @@ function createBattle(cfgIn, options) {
       battleState._frameDamages.push({ target: 'p2', amount: c1.dmg, atX: resolved.collision.contactX, kind: 'collision', srcUid: null, attacker: 'p1', crit: c1.crit === true, critM: c1.crit ? c1.critM : 1, backstab: c1.backstab === true, backM: c1.backstab ? cfg.backstab : 1, dodged: c1.dodged === true });
       battleState._frameDamages.push({ target: 'p1', amount: c2.dmg, atX: resolved.collision.contactX, kind: 'collision', srcUid: null, attacker: 'p2', crit: c2.crit === true, critM: c2.crit ? c2.critM : 1, backstab: c2.backstab === true, backM: c2.backstab ? cfg.backstab : 1, dodged: c2.dodged === true });
     }
-    // 撞基地：atk × baseHitMul 走基地 def 减伤（D-34/D-61；无暴击/背击/吸血）。
+    // 撞基地：atk × baseHitMul 走**该侧基地**的 def 减伤（D-34/D-61；无暴击/背击/吸血）。
     // D-167：**逐条**结算（修前只看 `baseHit` 首项 ⇒ 同 tick 双方各自撞基地时第二个不掉血）
     for (const bh of resolved.baseHits || []) {
       const base = battleState.bases[bh.owner];
       const atk = bh.by;
-      const reduction = 1 - base.def / (base.def + cfg.defK);
-      // 撞基地：有效 atk（含低血加攻）× baseHitMul 走基地 def 减伤（D-34/D-61；无暴击/背击/吸血）。
-      const amount = Math.max(1, Math.floor(effectiveAtk(atk) * cfg.baseHitMul * reduction));
+      const amount = baseHitDamage(atk, bh.owner);
       base.hp = Math.max(0, base.hp - amount);
       battleState._frameDamages.push({ target: bh.owner, amount, atX: bh.atX, kind: 'base', srcUid: null, attacker: atk.owner || null, crit: false, critM: 1, backstab: false, backM: 1, dodged: false });
     }
@@ -710,8 +715,8 @@ function createBattle(cfgIn, options) {
       players: { p1: sideFrame('p1'), p2: sideFrame('p2') },
       bullets: bulletsLifecycleOf(battleState._frameBullets, bulletEvents),
       bases: {
-        p1: { hp: battleState.bases.p1.hp, maxHp: battleState.bases.p1.maxHp === undefined ? null : battleState.bases.p1.maxHp, def: battleState.bases.p1.def },
-        p2: { hp: battleState.bases.p2.hp, maxHp: battleState.bases.p2.maxHp === undefined ? null : battleState.bases.p2.maxHp, def: battleState.bases.p2.def },
+        p1: { hp: battleState.bases.p1.hp, maxHp: battleState.bases.p1.maxHp === undefined ? null : battleState.bases.p1.maxHp, def: battleState.bases.p1.def, tier: battleState.bases.p1.tier || null },
+        p2: { hp: battleState.bases.p2.hp, maxHp: battleState.bases.p2.maxHp === undefined ? null : battleState.bases.p2.maxHp, def: battleState.bases.p2.def, tier: battleState.bases.p2.tier || null },
       },
       events: frameEvents ? frameEvents.filter((r) => r.tick === tick) : [],
       collision: resolved.collision,
@@ -758,20 +763,55 @@ function createBattle(cfgIn, options) {
     players[owner].dodging = false;
   }
   const seed = opts.seed === undefined ? 1 : opts.seed;
+  // ---- 基地按玩家段位（2026-11-23 机制改造）----
+  // 数据表：battle-config.basesByTier[tier] = { hp, def[, maxHp] }；bases.p1/p2 保留为**旧默认回退**
+  //   （range 等静态字段仍从这里取，数值只在 basesByTier 缺该段位时才回退）。
+  // 段位来源：调用方逐侧传入 `opts.tiers = { p1, p2 }`（battle.runBattle 用 archive.progress.tier 填）。
+  //   缺省 → opts.tier → 'common'（= 旧行为 100/64；引擎自身不读档案，避免战斗层耦合存储层）。
+  const tierOf = (owner) => {
+    const raw = opts.tiers && opts.tiers[owner] !== undefined ? opts.tiers[owner] : opts.tier;
+    return TIERS.includes(raw) ? raw : 'common';
+  };
+  function baseFor(owner) {
+    const fallback = Object.assign({ def: cfg.baseDef }, (cfg.bases || {})[owner] || {});
+    const spec = (cfg.basesByTier || {})[tierOf(owner)];
+    const hasSpec = !!spec && Number.isInteger(spec.hp) && spec.hp > 0 && Number.isInteger(spec.def) && spec.def > 0;
+    const hp = hasSpec ? spec.hp : fallback.hp;
+    const def = hasSpec ? spec.def : fallback.def;
+    const maxHp = hasSpec
+      ? (Number.isInteger(spec.maxHp) && spec.maxHp > 0 ? spec.maxHp : hp)
+      : (fallback.maxHp === undefined ? hp : fallback.maxHp);
+    return Object.assign({}, fallback, { hp, maxHp, def, tier: tierOf(owner), initialHp: hp });
+  }
   const battleState = {
     tick: 0,
     seed,
     rng: createRng(seed),
     players,
     bases: {
-      p1: Object.assign({ def: cfg.baseDef }, (cfg.bases || {}).p1),
-      p2: Object.assign({ def: cfg.baseDef }, (cfg.bases || {}).p2),
+      p1: baseFor('p1'),
+      p2: baseFor('p2'),
     },
     bullets: [],
     verdict: null,
     queuedActions: null,
   };
-  logger.info('engine', 'battle.create', `battle seed=${seed}`, { seed, tick: 0 });
+  logger.info('engine', 'battle.create', `battle seed=${seed}`, {
+    seed, tick: 0,
+    tiers: { p1: battleState.bases.p1.tier, p2: battleState.bases.p2.tier },
+    bases: {
+      p1: { hp: battleState.bases.p1.hp, maxHp: battleState.bases.p1.maxHp, def: battleState.bases.p1.def },
+      p2: { hp: battleState.bases.p2.hp, maxHp: battleState.bases.p2.maxHp, def: battleState.bases.p2.def },
+    },
+  });
+
+  // 撞基地伤害（步骤 9 的唯一实现；按**被撞基地**的 def 减伤，攻击者为进攻方）
+  //   `max(1, floor(atkEff × baseHitMul × (1 − def/(def+defK))))`（D-34/D-61；无暴击/背击/吸血）
+  function baseHitDamage(attacker, owner) {
+    const base = battleState.bases[owner];
+    const reduction = 1 - base.def / (base.def + cfg.defK);
+    return Math.max(1, Math.floor(effectiveAtk(attacker) * cfg.baseHitMul * reduction));
+  }
 
   const battle = {
     state: battleState,
@@ -780,6 +820,7 @@ function createBattle(cfgIn, options) {
     resolveActorCollision,
     judge: (st) => judge(st || battleState),
     dealDamage,
+    baseHitDamage,
     isBackstab,
     runFull: (ro) => {
       // §4.7 快进：循环 step 直到判定；返回完整 tick 序列（T-EN-2 与逐 tick 回放逐帧一致）

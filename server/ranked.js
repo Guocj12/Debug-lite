@@ -385,17 +385,22 @@ function sideInstantiable(loadoutObj, warehouse, tier) {
   }
 }
 
-function battleOne(mine, opponent, wh, tier, seed) {
+function battleOne(mine, opponent, wh, tier, seed, tiers) {
+  // 2026-11-23：逐侧段位（基地按各自段位取）；旧调用方只给 tier → 两侧同段位（改造前行为）
+  const sideTiers = {
+    p1: (tiers && tiers.p1) || tier,
+    p2: (tiers && tiers.p2) || tier,
+  };
   const sides = warehousesOf(wh);
-  const b1 = battle.buildPlayer('p1', mine, sides.p1, tier);
+  const b1 = battle.buildPlayer('p1', mine, sides.p1, sideTiers.p1);
   if (!b1.ok) return { winner: 'draw', ticks: 0, invalid: true, errors: b1.errors };
-  const b2 = battle.buildPlayer('p2', opponent, sides.p2, tier);
+  const b2 = battle.buildPlayer('p2', opponent, sides.p2, sideTiers.p2);
   if (!b2.ok) {
     runtime.destroyContext(b1.ctx);
     return { winner: 'draw', ticks: 0, invalid: true, errors: b2.errors };
   }
   const logger = require('../shared/log.js').createLogger({ level: 'silent' });
-  const b = engine.createBattle(undefined, { seed, players: { p1: b1.player, p2: b2.player }, logger });
+  const b = engine.createBattle(undefined, { seed, players: { p1: b1.player, p2: b2.player }, logger, tiers: sideTiers });
   // D-164：p2 守方镜像（runner.makeAiDriver 统一实现；与 battle.runBattle 同一口径，禁止两处各写一份）
   // D-167：把双方 aiTrace 缓冲交给引擎（`actions.aiTrace`；引擎每 tick 重置并写进 `diff.aiTrace`）——
   //   修前 battleOne 不传该缓冲 ⇒ 内联帧的 aiTrace 恒为空（前端拿不到"AI 在想什么"）。
@@ -745,11 +750,12 @@ async function runBatchUnlocked(o, deps) {
     const r = o.runBattle
       ? o.runBattle({
         p1: o.loadout, p2: foeSnapshot[RAW_SNAPSHOT_FIELD], tier, seed: matchSeed,
+        tierP1: tier, tierP2: foe.entry.tier || tier,
         warehouse: o.warehouse === undefined ? null : o.warehouse,
         p1Warehouse: o.warehouse === undefined ? null : o.warehouse,
         p2Warehouse: foeWarehouse,
       })
-      : battleOne(o.loadout, foeSnapshot[RAW_SNAPSHOT_FIELD], { p1: o.warehouse, p2: foeWarehouse }, tier, matchSeed);
+      : battleOne(o.loadout, foeSnapshot[RAW_SNAPSHOT_FIELD], { p1: o.warehouse, p2: foeWarehouse }, tier, matchSeed, { p1: tier, p2: foe.entry.tier || tier });
     if (r.invalid) {
       invalids += 1;
       results.push({ match: matchIndex, opponentPlayerId: foe.playerId, opponentPublicId: foe.entry.publicId, winner: 'invalid', ticks: 0, battleId: null });

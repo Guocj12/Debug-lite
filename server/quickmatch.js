@@ -349,6 +349,8 @@ function createQuickMatch(options) {
     const r = typeof opts.runBattle === 'function'
       ? opts.runBattle({
         p1: mine.snapshot.loadout, p2: foeSnapshot.loadout, tier: mine.archive.progress.tier, seed: matchSeed,
+        // 2026-11-23：基地按各自档案段位取（对手段位来自排行榜索引 entry.tier）
+        tierP1: mine.archive.progress.tier, tierP2: found.opponent.tier || mine.archive.progress.tier,
         warehouse: mine.warehouse === undefined ? null : mine.warehouse,
         p1Warehouse: mine.warehouse === undefined ? null : mine.warehouse,
         p2Warehouse: found.opponent.warehouse === undefined ? null : found.opponent.warehouse,
@@ -357,6 +359,7 @@ function createQuickMatch(options) {
         mine.snapshot.loadout, foeSnapshot.loadout,
         { p1: mine.warehouse, p2: found.opponent.warehouse },
         mine.archive.progress.tier, matchSeed,
+        { p1: mine.archive.progress.tier, p2: found.opponent.tier || mine.archive.progress.tier },
       );
     if (r.invalid) {
       // D1-residual：抽池已用 `ranked.sideInstantiable` 排除不可实例化候选 → 此处**不应**再发生；

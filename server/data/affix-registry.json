@@ -7,7 +7,7 @@
   "caps": { "probability": 1 },
 
   "_capVocabulary": {
-    "probability": "累加后按 caps.probability 封顶（概率类：闪避/暴击率/吸血）",
+    "probability": "概率类：闪避/吸血按 1−Π(1−v) 乘法叠加（core/specials.js，2026-11-23）；暴击率仍累加后按 caps.probability 封顶",
     "（缺省）": "不封顶（非概率类 special：荆棘/暴击倍率/低血加攻）"
   },
   "_specialConsumers": "thorns（受击反伤）/ critMul（暴击倍率加成）/ lowHpAtk（低血加攻）三者由 core/engine.js 消费：前两个在 dealDamage、lowHpAtk 在 effectiveAtk（2026-09-28 内容设计 §5.4）。",

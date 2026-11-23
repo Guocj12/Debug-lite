@@ -178,6 +178,49 @@ function problemsOf(problems) {
 function isInt(n) { return Number.isInteger(n); }
 function isNum(n) { return typeof n === 'number' && Number.isFinite(n); }
 
+// ---------- battle-config 基地数值：按段位的表（2026-11-23 机制改造） ----------
+// 权威值 = basesByTier[tier] = { hp, def[, maxHp] }：
+//   · 段位键必须齐全（common…mythic，词表见 TIERS），不得出现未登记段位；
+//   · hp / def / maxHp（可选）必须是**正整数**；
+//   · bases.p1/p2 / baseDef 保留为旧默认回退（range 等静态字段仍从这里取）——存在即做形状校验，
+//     不再冻结成 100/64（段位表初值允许后续统一调；只锁结构合法性）。
+function validateBattleBases(bc) {
+  const problems = [];
+  const config = bc && typeof bc === 'object' ? bc : {};
+  const table = config.basesByTier;
+  if (!table || typeof table !== 'object' || Array.isArray(table)) {
+    problems.push('battle-config.basesByTier 缺失（必须是按段位的表）');
+  } else {
+    for (const tier of TIERS) {
+      const spec = table[tier];
+      if (!spec || typeof spec !== 'object' || Array.isArray(spec)) {
+        problems.push(`battle-config.basesByTier.${tier} 缺失（段位键必须齐全）`);
+        continue;
+      }
+      if (!isInt(spec.hp) || spec.hp <= 0) problems.push(`battle-config.basesByTier.${tier}.hp = ${JSON.stringify(spec.hp)}（必须是正整数）`);
+      if (!isInt(spec.def) || spec.def <= 0) problems.push(`battle-config.basesByTier.${tier}.def = ${JSON.stringify(spec.def)}（必须是正整数）`);
+      if (spec.maxHp !== undefined && (!isInt(spec.maxHp) || spec.maxHp <= 0)) {
+        problems.push(`battle-config.basesByTier.${tier}.maxHp = ${JSON.stringify(spec.maxHp)}（必须是正整数或缺省）`);
+      }
+    }
+    for (const key of Object.keys(table)) {
+      if (!Object.prototype.hasOwnProperty.call(TIER_SEQ, key)) {
+        problems.push(`battle-config.basesByTier.${key} 不是合法段位（只允许 ${TIERS.join('/')}）`);
+      }
+    }
+  }
+  for (const owner of ['p1', 'p2']) {
+    const base = config.bases && config.bases[owner];
+    if (!base) { problems.push(`battle-config.bases.${owner} 缺失（旧默认回退）`); continue; }
+    for (const key of ['hp', 'maxHp', 'def']) {
+      if (base[key] !== undefined && (!isInt(base[key]) || base[key] <= 0)) {
+        problems.push(`battle-config.bases.${owner}.${key} = ${JSON.stringify(base[key])}（必须是正整数）`);
+      }
+    }
+  }
+  return problems;
+}
+
 // ---------- T-DC-1：结构 + 冻结数值 ----------
 
 function validateStructure(dataDir, assetsDir) {
@@ -251,12 +294,9 @@ function validateStructure(dataDir, assetsDir) {
   }
   if (bc.startX && (bc.startX.p1 !== 224 || bc.startX.p2 !== 800)) problems.push(`startX 应为 {p1:224,p2:800}，实际 ${JSON.stringify(bc.startX)}`);
   if (bc.startFacing && (bc.startFacing.p1 !== 1 || bc.startFacing.p2 !== -1)) problems.push('startFacing 应为 {p1:1,p2:-1}');
-  for (const owner of ['p1', 'p2']) {
-    const base = bc.bases && bc.bases[owner];
-    if (!base) { problems.push(`bases.${owner} 缺失`); continue; }
-    if (base.def !== bc.baseDef) problems.push(`bases.${owner}.def(${base.def}) 应等于 baseDef(${bc.baseDef})`);
-    if (base.hp !== 100 || base.maxHp !== 100) problems.push(`bases.${owner} hp 应为 100/100`);
-  }
+  // 基地：按段位的表（basesByTier 权威）+ 旧 bases.p1/p2/baseDef 默认回退的形状校验。
+  //   2026-11-23：不再把 hp 冻结成 100 / def 冻结成 baseDef（段位表初值后续会统一调）。
+  problems.push(...validateBattleBases(bc));
 
   // role-templates（D-110 regen 必填；D-112 unlockTier 可选）
   //   2026-09-28 内容设计：
@@ -957,4 +997,4 @@ function validate(dataDir) {
   return { ok: true, detail: 'T-DC-1/2 全部通过' };
 }
 
-module.exports = { validateStructure, validateConsistency, validate };
+module.exports = { validateStructure, validateConsistency, validate, validateBattleBases };

@@ -94,12 +94,16 @@ function entryToLine(meta) {
     return `${lo || '-'}:${wh || '-'}:${s.dupRefs ? 1 : 0}`;
   };
   const idn = (p) => (p ? [p.name || null, p.publicId || null, p.role || null, p.maxHp === undefined ? null : p.maxHp] : null);
+  const baseArr = (bs) => (bs ? [bs.hp === undefined ? null : bs.hp, bs.maxHp === undefined ? null : bs.maxHp, bs.def, bs.tier || null] : null);
   return JSON.stringify({
     i: meta.id, s: meta.seed, g: meta.tier,
+    g1: meta.tierP1 || meta.tier || null,
+    g2: meta.tierP2 || meta.tier || null,
     w: meta.winner === undefined ? null : meta.winner,
     ph: meta.phase === undefined ? null : meta.phase,
     t: meta.ticks,
     a: idn(meta.players && meta.players.p1), b: idn(meta.players && meta.players.p2),
+    bh: meta.bases ? [baseArr(meta.bases.p1), baseArr(meta.bases.p2)] : null,
     x: sideRef(meta.p1), y: sideRef(meta.p2),
     ts: meta.indexedAt, h: meta.hits || 0, o: meta.openedAt || 0,
   });
@@ -127,8 +131,15 @@ function lineToEntry(line) {
     p.roleId = side.loadout.role ? side.loadout.role.templateId : null;
     p.skills = (side.loadout.skills || []).map((s) => s && s.name).filter(Boolean).slice(0, 3);
   }
+  const baseOf = (arr) => (Array.isArray(arr) && arr.length >= 3
+    ? { hp: arr[0], maxHp: arr[1], def: arr[2], tier: arr[3] === undefined ? null : arr[3] }
+    : null);
   return {
-    id: o.i, seed: o.s, tier: o.g, winner: o.w, phase: o.ph, ticks: o.t,
+    id: o.i, seed: o.s, tier: o.g,
+    // 2026-11-23：逐侧段位与基地初始值（旧行缺 g1/g2/bh → 回落成"两侧同 tier / 基地未知"）
+    tierP1: o.g1 || o.g, tierP2: o.g2 || o.g,
+    bases: { p1: baseOf(o.bh && o.bh[0]), p2: baseOf(o.bh && o.bh[1]) },
+    winner: o.w, phase: o.ph, ticks: o.t,
     players, p1, p2, indexedAt: o.ts || 0, hits: o.h || 0, openedAt: o.o || 0,
   };
 }
@@ -423,8 +434,12 @@ function cloneData(o) {
 }
 
 // 跑一场（双方 loadout + AI + seed）：返回 {status, code?, data?}
+// 2026-11-23：段位改为**逐侧**（tierP1/tierP2）——基地数值按各自段位取（engine opts.tiers）。
+//   兼容：只给 `tier` 的旧调用方 → 两侧同段位（行为与改造前一致）。
 function runBattle(opts) {
-  const tier = opts.tier || 'mythic';
+  const tierP1 = opts.tierP1 || opts.tier || 'mythic';
+  const tierP2 = opts.tierP2 || opts.tierP1 || opts.tier || 'mythic';
+  const tier = tierP1; // 既有字段语义保持不变：meta.tier / 结算 / 回带 = p1（发起方）段位
   if (!opts.p1 || !opts.p2 || typeof opts.p1 !== 'object' || typeof opts.p2 !== 'object') {
     return { status: 400, code: 'bad_request', message: '需要 p1/p2 loadout 对象' };
   }
@@ -442,9 +457,9 @@ function runBattle(opts) {
   const workP2 = isolate ? cloneData(opts.p2) : opts.p2;
   const workWh1 = isolate ? cloneData(excerptFor(opts.p1, wh.p1)) : wh.p1;
   const workWh2 = isolate ? cloneData(excerptFor(opts.p2, wh.p2)) : wh.p2;
-  const b1 = buildPlayer('p1', workP1, workWh1, tier, { allowDuplicateRefs: dupRefs.p1 === true });
+  const b1 = buildPlayer('p1', workP1, workWh1, tierP1, { allowDuplicateRefs: dupRefs.p1 === true });
   if (!b1.ok) return { status: 409, code: 'loadout_invalid', details: b1.errors, message: 'p1 出战配置不合法' };
-  const b2 = buildPlayer('p2', workP2, workWh2, tier, { allowDuplicateRefs: dupRefs.p2 === true });
+  const b2 = buildPlayer('p2', workP2, workWh2, tierP2, { allowDuplicateRefs: dupRefs.p2 === true });
   if (!b2.ok) return { status: 409, code: 'loadout_invalid', details: b2.errors, message: 'p2 出战配置不合法' };
 
   // 整场事件缓冲（回放帧 events[] 契约：记录带 cid/tick；B22 P1-2：now 归零保证同 seed 帧字节级可复现）
@@ -454,7 +469,10 @@ function runBattle(opts) {
   const battleEvents = fast ? null : [];
   const battleLogger = fast ? null
     : createLogger({ level: 'all', ringSize: 50000, now: () => 0, onRecord: (r) => battleEvents.push(r) });
-  const b = engine.createBattle(undefined, { seed, players: { p1: b1.player, p2: b2.player }, logger: battleLogger });
+  const b = engine.createBattle(undefined, {
+    seed, players: { p1: b1.player, p2: b2.player }, logger: battleLogger,
+    tiers: { p1: tierP1, p2: tierP2 }, // 基地按各自段位取（battle-config.basesByTier）
+  });
   const aiTrace = fast ? null : [];
   // D-164：p2 走**守方镜像**——统一实现见 runner.makeAiDriver（p1 直通 / p2 镜像快照 + 反镜像动作）
   const driver = (bp) => {
@@ -476,15 +494,26 @@ function runBattle(opts) {
   const reuseId = opts.reuseId === undefined || opts.reuseId === null ? null : String(opts.reuseId);
   const id = reuseId || `r${++replaySeq}`;
   const players = { p1: sideIdentity('p1', opts.p1, opts, b1), p2: sideIdentity('p2', opts.p2, opts, b2) };
-  const summary = { id, seed, tier, winner: result.winner, phase: b.state.verdict ? b.state.verdict.phase : null, ticks: result.ticks, players };
+  // 2026-11-23：双方基地**初始值**（按各自段位表取），用于回放索引与复盘（帧里 bases.maxHp 同值）。
+  const bases = {};
+  for (const owner of ['p1', 'p2']) {
+    const b0 = b.state.bases[owner];
+    bases[owner] = {
+      hp: b0.initialHp === undefined ? b0.maxHp : b0.initialHp,
+      maxHp: b0.maxHp === undefined ? null : b0.maxHp,
+      def: b0.def,
+      tier: b0.tier || null,
+    };
+  }
+  const summary = { id, seed, tier, tierP1, tierP2, winner: result.winner, phase: b.state.verdict ? b.state.verdict.phase : null, ticks: result.ticks, players, bases };
   const frames = (!fast && opts.indexOnly !== true) ? toFrames(result.diffs, { keepEvents: opts.keepEvents === true }) : null;
 
   if (opts.recompute !== true) {
     // 索引：只留"能重算出这一场"的最小信息 + 身份（帧按需生成）
     const meta = {
-      id, seed, tier,
+      id, seed, tier, tierP1, tierP2,
       winner: summary.winner, phase: summary.phase, ticks: summary.ticks,
-      players,
+      players, bases,
       p1: {
         /* 索引冻结的是**该场实际用到的精简仓**（excerptFor 缓存共享），不是活仓库引用：
            仓库镜像日后变动（拆装/换装/配额）不会让老回放重算失败，也不会算成另一场。 */
@@ -538,6 +567,8 @@ function simulateFromIndex(meta) {
     p1Warehouse: meta.p1.warehouse, p2Warehouse: meta.p2.warehouse,
     warehouse: meta.p1.warehouse,
     tier: meta.tier, seed: meta.seed,
+    // 2026-11-23：逐侧段位（旧索引缺 tierP1/tierP2 → 回落 meta.tier，两侧同段位 = 改造前行为）
+    tierP1: meta.tierP1 || meta.tier, tierP2: meta.tierP2 || meta.tier,
     allowDuplicateRefs: { p1: meta.p1.dupRefs, p2: meta.p2.dupRefs },
     p1Name: meta.p1.name, p1PublicId: meta.p1.publicId,
     p2Name: meta.p2.name, p2PublicId: meta.p2.publicId,
@@ -582,6 +613,7 @@ function getReplay(id, from, to) {
     data: {
       id: meta.id, seed: meta.seed, winner: meta.winner, phase: meta.phase, ticks: meta.ticks,
       players: meta.players || null,
+      bases: meta.bases || null,
       frames: frames.slice(lo - 1, hi),
     },
   };
@@ -738,6 +770,8 @@ function runBatch(opts) {
         p1: A.loadout, p2: B.loadout,
         p1Warehouse: A.warehouse, p2Warehouse: B.warehouse, warehouse: A.warehouse,
         tier: A.tier || o.tier || 'mythic', seed,
+        tierP1: A.tier || o.tier || 'mythic',
+        tierP2: B.tier || o.tier || 'mythic',
         allowDuplicateRefs: { p1: A.dupRefs === true, p2: B.dupRefs === true },
         p1Name: A.name, p1PublicId: A.publicId,
         p2Name: B.name, p2PublicId: B.publicId,

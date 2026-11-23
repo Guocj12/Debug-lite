@@ -24,6 +24,7 @@
  */
 const { nullLogger } = require('../../shared/log.js');
 const { createRng } = require('./rng.js');
+const specials = require('./specials.js'); // 概率类 special 叠加的唯一口径（dodge/lifesteal 乘法、crit 加法封顶）
 
 const QUALITIES = require('../data/qualities.json');
 const ROLE_TEMPLATES = require('../data/role-templates.json').roleTemplates;
@@ -851,7 +852,11 @@ function makeItems(logger, gating) {
     return { ok: true, reserved: false, items };
   }
 
-  // 词条聚合（D-45/D-46，I-8/R-5/R-6）：base × (1+Σpct) + Σflat → 一次取整；概率类累加封顶 caps.probability
+  // 词条聚合（D-45/D-46，I-8/R-5/R-6）：base × (1+Σpct) + Σflat → 一次取整；
+  // 概率类 special 的叠加口径统一由 core/specials.js 决定（2026-11-23 机制改造）：
+  //   · dodgeChance / lifesteal：**乘法叠加** 1 − Π(1 − v_i)（边际递减、永不超 1）
+  //   · critChance：保持 Σv + caps.probability 封顶
+  //   · thorns / critMul / lowHpAtk：Σv，不封顶
   // 词条去向全部由 affix-registry.json 声明：agg（面板）、special（概率）、regen（roles 层叠加）、
   // skillOp/hitEffect/castEffect（技能链，由 skills/engine 消费）。代码不按 id 写分支。
   function applyAffixes(baseStats, affixes) {
@@ -870,10 +875,9 @@ function makeItems(logger, gating) {
         if (def.agg.mode === 'pct') pct[def.agg.target] = (pct[def.agg.target] || 0) + v;
         else flat[def.agg.target] = (flat[def.agg.target] || 0) + v;
       } else if (def.special) {
-        // 概率类词条按 caps.probability 封顶；非概率类（荆棘/暴击倍率/低血加攻）**不封顶**
-        //   （注册表 `cap` 字段声明；2026-09-28 内容设计 §5.4）
-        const cap = def.cap === 'probability' ? REGISTRY.caps.probability : Infinity;
-        special[def.special] = Math.min(cap, (special[def.special] || 0) + v);
+        // 2026-11-23：叠加口径收敛到 core/specials.js（面板与引擎逐位一致）
+        //   dodgeChance/lifesteal 乘法；critChance 加法封顶；thorns/critMul/lowHpAtk 加法不封顶。
+        specials.accumulate(special, def.special, v, def.cap === 'probability');
       }
       // regen 词条（def.regen）由 roles 层叠加；技能词条（def.skillOp/hitEffect/castEffect）由技能链读取
     }

@@ -45,5 +45,27 @@
       "maxHp": 100,
       "def": 64
     }
+  },
+  "basesByTier": {
+    "common": {
+      "hp": 100,
+      "def": 64
+    },
+    "rare": {
+      "hp": 130,
+      "def": 68
+    },
+    "epic": {
+      "hp": 170,
+      "def": 72
+    },
+    "legendary": {
+      "hp": 200,
+      "def": 76
+    },
+    "mythic": {
+      "hp": 240,
+      "def": 80
+    }
   }
 }

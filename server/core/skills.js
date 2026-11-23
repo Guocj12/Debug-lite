@@ -27,6 +27,7 @@
 const { nullLogger } = require('../../shared/log.js');
 const items = require('./items.js');
 const field = require('./field.js');
+const specials = require('./specials.js'); // 概率类 special 叠加的唯一口径（与 items.applyAffixes / engine 同源）
 
 const QUALITIES = require('../data/qualities.json');
 const SKILL_TEMPLATES = require('../data/skill-templates.json').skillTemplates;
@@ -117,10 +118,11 @@ function makeSkills(logger, tables) {
         return { ...skill, [target]: skill[target] + v };
       }
       case 'addSpecial': {
-        // 概率类（cap:'probability'）封顶 1；非概率类（critMul）不封顶（与 items.applyAffixes 同口径，2026-09-28）
-        const cap = affixDef && affixDef.cap === 'probability' ? REGISTRY_.caps.probability : Infinity;
-        const cur = (skill.specials && skill.specials[op.field]) || 0;
-        return { ...skill, specials: { ...(skill.specials || {}), [op.field]: Math.min(cap, cur + v) } };
+        // 2026-11-23：叠加口径与 items.applyAffixes / engine 同源（core/specials.js）
+        //   dodgeChance/lifesteal 乘法叠加；critChance 加法 + caps.probability 封顶；critMul 不封顶。
+        const next = { ...(skill.specials || {}) };
+        specials.accumulate(next, op.field, v, affixDef && affixDef.cap === 'probability');
+        return { ...skill, specials: next };
       }
       case 'scaleCooldownPct': {
         // 百分比减冷却（`sk_cd_down`：−25%）：向下取整，下限 = bounds.minCooldownReduced（1）
@@ -199,7 +201,8 @@ function makeSkills(logger, tables) {
       out[k] = val;
     }
     for (const [k, val] of Object.entries(ex.specials || {})) {
-      out.specials[k] = Math.min(REGISTRY_.caps.probability, (out.specials[k] || 0) + val);
+      // 2026-11-23：专属插件 specials 与通用词条同口径（乘法/加法见 core/specials.js）
+      specials.accumulate(out.specials, k, val, true);
     }
     // 内联命中/释放效果：`{effect: <规格>, params: {v}}`（值内联，不经词条注册表）
     for (const spec of (ex.hitEffects || [])) {

@@ -915,7 +915,7 @@ var FORMULAS = {
     }
   },
 
-  /* 吸血：lifesteal = floor(dmg × ls)，ls 累加封顶 1（engine.js:221-226） */
+  /* 吸血：lifesteal = floor(dmg × ls)，ls 由多条词条按 1−Π(1−v) 合并（2026-11-23；core/specials.js） */
   'lifesteal': {
     label: '吸血比例', min: 0, max: 60, step: 1, def0: 17, unit: '%',
     consts: '这一发打掉 11 点',

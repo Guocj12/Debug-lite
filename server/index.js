@@ -1111,6 +1111,10 @@ function createHandler(logger, extraRoutes, runtime) {
       return failStatus(410, 'replay_expired', `回放过期：快照已不可用（snapshot_gc）`);
     }
     const tier = (record.p1 && record.p1.tierBefore) || 'common';
+    // 2026-11-23：基地按**各自**段位取。归档记录里双方 tierBefore 就是当时档案 progress.tier 的快照，
+    //   比重算时再读当前档案更可信（段位后来晋升/降级不会改变历史对局）。
+    const tierP1 = (record.p1 && record.p1.tierBefore) || tier;
+    const tierP2 = (record.p2 && record.p2.tierBefore) || tier;
     // 缺口 2 / D-159：归档回放重算必须**逐侧**给出仓库镜像——含装配引用的一侧若拿不到镜像，
     //   buildPlayer → buildPanel 会报 missing_warehouse，本端点只能如实 410（replay_expired）。
     //   **来源优先级（D-159 起）**：① 服务端权威仓库（`rt.loadWarehouse`，真源、始终最新；
@@ -1120,6 +1124,7 @@ function createHandler(logger, extraRoutes, runtime) {
     const p2Wh = (await rt.loadWarehouse(record.p2.playerId)) || snap2.warehouse || null;
     const r = battleApi.runBattle({
       p1: snap1.loadout, p2: snap2.loadout, seed: record.seed, tier,
+      tierP1, tierP2,
       p1Warehouse: p1Wh,
       p2Warehouse: p2Wh,
       keepEvents: debug, // D-167：仅管理员调试帧携带引擎日志（events）
@@ -1552,6 +1557,9 @@ function createHandler(logger, extraRoutes, runtime) {
           p2Name: B.nickname, p2PublicId: B.publicId,
           p1Warehouse: sideA.warehouse, p2Warehouse: sideB.warehouse,
           warehouse: sideA.warehouse, tier: A.progress && A.progress.tier ? A.progress.tier : 'common', seed,
+          // 2026-11-23：基地按各自档案段位取（dev/match 双方是不同玩家）
+          tierP1: A.progress && A.progress.tier ? A.progress.tier : 'common',
+          tierP2: B.progress && B.progress.tier ? B.progress.tier : 'common',
           allowDuplicateRefs: { p1: aiPlayerMod.aiPlayerOf(A), p2: aiPlayerMod.aiPlayerOf(B) },
         });
         if (r.status !== 200) return failStatus(r.status, r.code || 'battle_failed', r.message || '对战失败');
