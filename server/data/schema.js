@@ -81,10 +81,13 @@ const SERVICE_CONFIG_FROZEN = Object.freeze({
     passwordMin: 8,
     passwordMax: 72,
     passwordMaxBytes: 256,
-    maxFailures: 5,
+    maxFailures: 1000000,
     lockMinutes: 5,
-    rateLimitPerMinute: 10,
+    rateLimitPerMinute: 1000000,
   },
+  // 本地测试放开限速：全局限速（每 token/IP 每分钟请求数）与 auth 段登录限速同口径置为实际不限制。
+  //   消费方见 server/index.js globalRateLimitOf（缺省 600）与 server/auth.js createFailureLimiter。
+  global: { rateLimitPerMinute: 1000000 },
   session: { ttlDays: 7, maxPerPlayer: 5, maxTotalDays: 30 },
   config: { maxSlots: 3, slotIdPrefix: 'slot' },
   record: { recentLimit: 100 },
@@ -859,6 +862,8 @@ function validateStructure(dataDir, assetsDir) {
     if (!isInt(a.maxFailures) || a.maxFailures < 1) problems.push('service-config.auth.maxFailures 应为正整数');
     if (!isNum(a.lockMinutes) || a.lockMinutes <= 0) problems.push('service-config.auth.lockMinutes 应为正数');
     if (!isNum(a.rateLimitPerMinute) || a.rateLimitPerMinute <= 0) problems.push('service-config.auth.rateLimitPerMinute 应为正数');
+    const gl = sc.global || {};
+    if (!isInt(gl.rateLimitPerMinute) || gl.rateLimitPerMinute <= 0) problems.push('service-config.global.rateLimitPerMinute 应为正整数（全局限速：每 token/IP 每分钟请求数）');
     const se = sc.session || {};
     if (!isNum(se.ttlDays) || se.ttlDays <= 0) problems.push('service-config.session.ttlDays 应为正数（会话 TTL）');
     if (!isInt(se.maxPerPlayer) || se.maxPerPlayer < 1) problems.push('service-config.session.maxPerPlayer 应为正整数（每人最多活跃会话数）');

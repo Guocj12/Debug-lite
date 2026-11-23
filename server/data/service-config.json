@@ -11,10 +11,11 @@
     "passwordMin": 8,
     "passwordMax": 72,
     "passwordMaxBytes": 256,
-    "maxFailures": 100,
+    "maxFailures": 1000000,
     "lockMinutes": 5,
-    "rateLimitPerMinute": 1000
+    "rateLimitPerMinute": 1000000
   },
+  "global": { "rateLimitPerMinute": 1000000 },
   "session": { "ttlDays": 7, "maxPerPlayer": 5, "maxTotalDays": 30 },
   "config": { "maxSlots": 3, "slotIdPrefix": "slot" },
   "record": { "recentLimit": 100 },
