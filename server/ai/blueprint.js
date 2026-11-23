@@ -2,7 +2,11 @@
  *
  * 设计（用户 2026-09-28 拍板）：
  *   · 玩家只与**积木节点**打交道；编译产物是**旧 AST**，故 runtime / engine / 回放 / 排名**零改动**；
- *   · 节点目录 = server/data/ai-node-catalog.json（单一数据源，**只有原语、没有战术宏**）。
+ *   · 节点目录 = server/data/ai-node-catalog.json（单一数据源）。2026-11-22 起目录 = 编辑器调色板那
+ *     **16 个积木**（move/defend/wait/dodge/skill/facing/gap/if/hp_self/hp_foe/loop/ifloop/brk/random/
+ *     mark/jump），不再是 54 个与调色板脱节的"原语"；每项的编译规则见下方 RULES。
+ *     注：`mark/jump` 在 AST 里没有 goto（编辑器编译期把含标记的逻辑块重写成 PC 状态机），
+ *     蓝图层没有重写器 → 这两个节点在本文件里退化成「等待」（占位语义，不产行动）。
  *
  * 三条必须遵守的底层事实（本文件的实现全部围绕它们）：
  *   ① **嵌套 seq 不可执行**：runtime 只把 seq 当"帧"处理于 根 body / if.then / if.else / random.then / random.else /
@@ -208,7 +212,17 @@ const RULES = {
   },
 
   action(n) { return act(NODE_BY_ID[n.node].action); },
+  // 2026-11-22：带方向参数的移动/闪避（调色板的「移动」「闪避」是同一块积木 + 方向下拉）
+  action_dir(n, ctx) {
+    const table = NODE_BY_ID[n.node].actionMap || {};
+    const dir = String(ctx.param('dir'));
+    return act(table[dir] || 'wait');
+  },
   action_skill(n, ctx) { return act(`skill:skill${ctx.param('slot')}`); },
+  // 2026-11-22：标记/跳转在 AST 里没有 goto（编辑器把它们重写成 PC 状态机）；
+  //   蓝图层没有重写器，故这两个节点在**蓝图编译路径**上退化成「等待」（不产行动，占位语义）。
+  mark_wait() { return wait(); },
+  jump_wait() { return wait(); },
   loop_count(n, ctx) { return loopCount(ctx.param('n'), branchOf([ctx.child(0)])); },
   loop_until(n, ctx) { return loopWhile(invert(ctx.child(0), ctx), branchOf([ctx.child(1)])); },
   loop_forever(n, ctx) { return loopWhile(lit(true), branchOf([ctx.child(0)])); },
@@ -250,6 +264,10 @@ const RULES = {
 
   /* ---- 条件 ---- */
   gap_cmp(n, ctx) { return cmp(NODE_BY_ID[n.node].op, GAP(), lit(ctx.param('x'))); },
+  // 2026-11-22：调色板「与对方距离」是同一块积木 + 比较下拉（四种比较都保留，绝不把严格不等归一）
+  gap_compare(n, ctx) { return cmp(String(ctx.param('op')), GAP(), lit(ctx.param('x'))); },
+  // 2026-11-22：调色板「自身朝向」= 背向对方(-1) / 朝向对方(1)
+  facing_cmp(n, ctx) { return cmp('==', get('self.facing'), lit(ctx.param('dir') === 'back' ? -1 : 1)); },
   gap_between(n, ctx) { return logic('and', cmp('>=', GAP(), lit(ctx.param('x'))), cmp('<=', GAP(), lit(ctx.param('y')))); },
   pct_below(n, ctx) {
     const cat = NODE_BY_ID[n.node];

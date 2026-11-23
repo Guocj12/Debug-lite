@@ -1,0 +1,10 @@
+
+背向位移 {{f:plugin:ex_retreat.merged.distance}} 格；{{f:plugin:ex_retreat.castText}}。绑定 
+位移
+，只吃 1 个专属槽。
+覆盖要点
+：距离 {{f:plugin:ex_retreat.merged.distance}}、背向位移、冷却 {{f:plugin:ex_retreat.merged.cooldown}}、消耗法力 {{f:plugin:ex_retreat.merged.cost.mp}} / 体力 {{f:plugin:ex_retreat.merged.cost.sp}}、{{f:plugin:ex_retreat.castText}}
+装配期
+：冷却 {{f:plugin:ex_retreat.assembly.cooldown}}、消耗法力 {{f:plugin:ex_retreat.assembly.cost.mp}} / 体力 {{f:plugin:ex_retreat.assembly.cost.sp}}：基础位移是冷却 {{f:plugin:ex_retreat.baseAssembly.cooldown}}、法力 {{f:plugin:ex_retreat.baseAssembly.cost.mp}}/体力 {{f:plugin:ex_retreat.baseAssembly.cost.sp}}
+打法
+：拉开距离反打

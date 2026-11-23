@@ -101,6 +101,8 @@ function makeRuntime(logger) {
     switch (node.type) {
       case 'literal': return node.value;
       case 'get': return getPath(snap, node.path);
+    case 'hp_self': return (snap.self && snap.self.hp) || 0;
+    case 'hp_foe': return (snap.enemy && snap.enemy.hp) || 0;
       case 'getVar': {
         const v = lookupVar(scopes, node.name);
         return v === undefined ? 0 : v;

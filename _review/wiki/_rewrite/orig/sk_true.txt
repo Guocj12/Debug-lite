@@ -1,0 +1,9 @@
+
+效果
+：{{f:plugin:sk_true.affixes.0.label}}。
+点数
+：不耗点数，只占 1 个通用槽
+档位
+：{{f:plugin:sk_true.tierLine}}
+打法
+：破高防 / 破基地级防御；对防御 0 目标反而更弱

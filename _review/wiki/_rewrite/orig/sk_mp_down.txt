@@ -1,0 +1,9 @@
+
+效果
+：{{f:plugin:sk_mp_down.affixes.0.label}}。
+点数
+：不耗点数，只占 1 个通用槽
+档位
+：{{f:plugin:sk_mp_down.tierLine}}
+打法
+：平射 / 定点：法力 {{f:skill:skill_straight.cost.mp}} → {{f:skill:skill_straight.mpMinus}}，装配期 ×1.5 后 {{f:skill:skill_straight.assembly.cost.mp}} → {{f:skill:skill_straight.mpAssemblyMinus}}

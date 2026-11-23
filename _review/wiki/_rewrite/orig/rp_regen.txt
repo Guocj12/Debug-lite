@@ -1,0 +1,70 @@
+
+本组总表 · 特殊 · {{f:plugin:rp_regen.affixes.0.value}}{{f:plugin:rp_regen.affixes.0.value}} 条
+名称
+效果
+点数
+档位
+适合什么打法
+再生
+每帧回 {{f:plugin:rp_regen.affixes.0.value}} 点生命
+{{f:plugin:rp_regen.pointCost}}
+{{f:plugin:rp_regen.tierShort}}
+长局拖延：54 帧回 54 血 = 均衡 192 血的 28%
+闪避
+闪避率 {{f:plugin:rp_dodge.affixes.0.signedValue}}
+{{f:plugin:rp_dodge.pointCost}}
+{{f:plugin:rp_dodge.tierShort}}
+通用防御型；配闪避动作 20% 叠到 {{f:plugin:rp_dodge.withDodgeActionText}}
+闪避 · 3 点
+闪避率 {{f:plugin:rp_dodge_c3.affixes.0.signedValue}}
+{{f:plugin:rp_dodge_c3.pointCost}}
+{{f:plugin:rp_dodge_c3.tierShort}}
+高闪避流：配闪避动作 40.32%
+暴击
+暴击率 {{f:plugin:rp_crit.affixes.0.signedValue}}
+{{f:plugin:rp_crit.pointCost}}
+{{f:plugin:rp_crit.tierShort}}
+通用输出；暴击基础倍率 ×2
+暴击 · 3 点
+暴击率 {{f:plugin:rp_crit_c3.affixes.0.signedValue}}
+{{f:plugin:rp_crit_c3.pointCost}}
+{{f:plugin:rp_crit_c3.tierShort}}
+暴击流主力
+吸血
+吸血 {{f:plugin:rp_lifesteal.affixes.0.signedValue}}
+{{f:plugin:rp_lifesteal.pointCost}}
+{{f:plugin:rp_lifesteal.tierShort}}
+续航；单发 11 点只回 1 点
+吸血 · 3 点
+吸血 {{f:plugin:rp_lifesteal_c3.affixes.0.signedValue}}
+{{f:plugin:rp_lifesteal_c3.pointCost}}
+{{f:plugin:rp_lifesteal_c3.tierShort}}
+高续航；单发 11 点回 2 点
+荆棘
+受击反弹：攻击者攻击力 ×{{f:plugin:rp_thorns.affixes.0.value}}
+{{f:plugin:rp_thorns.pointCost}}
+{{f:plugin:rp_thorns.tierShort}}
+反伤；对 36 攻击的专家攻击 = 4 点／次
+荆棘 · 3 点
+受击反弹：攻击者攻击力 ×{{f:plugin:rp_thorns_c3.affixes.0.value}}
+{{f:plugin:rp_thorns_c3.pointCost}}
+{{f:plugin:rp_thorns_c3.tierShort}}
+反伤主力；对 36 攻击 = 6 点／次
+致命
+暴击倍率 {{f:plugin:rp_critdmg.affixes.0.signedValue}}
+{{f:plugin:rp_critdmg.pointCost}}
+{{f:plugin:rp_critdmg.tierShort}}
+必须配暴击率：暴击倍率变 2.34
+背水
+生命低于 50% 时攻击 {{f:plugin:rp_lowhp.affixes.0.signedValue}}
+{{f:plugin:rp_lowhp.pointCost}}
+{{f:plugin:rp_lowhp.tierShort}}
+残血反打：攻击 19 → 28.69，平砍 11 → 17
+效果
+：{{f:plugin:rp_regen.affixes.0.label}}。
+点数
+：{{f:plugin:rp_regen.pointCost}} 点
+档位
+：{{f:plugin:rp_regen.tierLine}}
+打法
+：长局拖延：54 帧回 54 血 = 均衡 {{f:plugin:rp_regen.affixes.0.value}}92 血的 28%

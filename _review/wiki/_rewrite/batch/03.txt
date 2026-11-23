@@ -1,0 +1,228 @@
+===ID rp_atk_pct
+<p><b>攻击提升·百分比</b>是角色插件，占用攻击插槽，消耗 {{f:plugin:rp_atk_pct.pointCost}} 点。词条为攻击力乘算，最终攻击等于基础攻击乘 1 与百分比之和。</p>
+<p>家族共 3 个版本，机制一致，按点数与数值分 3 档，最低档为 1 点。</p>
+<h3>版本</h3>
+<table class="wg-tbl">
+<thead><tr><th>点数</th><th>词条</th><th>档位</th></tr></thead>
+<tbody>
+<tr><td>{{f:plugin:rp_atk_pct_c1.pointCost}} 点</td><td>{{f:plugin:rp_atk_pct_c1.affixes.0.label}}</td><td>{{f:plugin:rp_atk_pct_c1.tierShort}}</td></tr>
+<tr><td>{{f:plugin:rp_atk_pct.pointCost}} 点</td><td>{{f:plugin:rp_atk_pct.affixes.0.label}}</td><td>{{f:plugin:rp_atk_pct.tierShort}}</td></tr>
+<tr><td>{{f:plugin:rp_atk_pct_c3.pointCost}} 点</td><td>{{f:plugin:rp_atk_pct_c3.affixes.0.label}}</td><td>{{f:plugin:rp_atk_pct_c3.tierShort}}</td></tr>
+</tbody></table>
+<p>攻击 19 的角色，二档为 22，三档为 24；攻击 19 时三档增量为 +3。</p>
+<p>同一家族的两个版本不能叠加，一件插件只占一个槽。百分比与数值两类词条共用一条聚合链：先求百分比之和，再求数值之和，最后取整一次。</p>
+
+===ID rp_atk_flat
+<p><b>攻击提升·数值</b>是角色插件，占用攻击插槽，消耗 {{f:plugin:rp_atk_flat.pointCost}} 点。词条为固定攻击数值，不乘基础攻击。</p>
+<p>家族共 3 个版本，机制一致，按点数与数值分 3 档，最低档为 1 点。1 点档在数据表内存在多个版本，取数值较高者。</p>
+<h3>版本</h3>
+<table class="wg-tbl">
+<thead><tr><th>点数</th><th>词条</th><th>档位</th></tr></thead>
+<tbody>
+<tr><td>{{f:plugin:rp_atk_flat.pointCost}} 点</td><td>{{f:plugin:rp_atk_flat.affixes.0.label}}</td><td>{{f:plugin:rp_atk_flat.tierShort}}</td></tr>
+<tr><td>{{f:plugin:rp_atk_flat_c1.pointCost}} 点</td><td>{{f:plugin:rp_atk_flat_c1.affixes.0.label}}</td><td>{{f:plugin:rp_atk_flat_c1.tierShort}}</td></tr>
+<tr><td>{{f:plugin:rp_atk_flat_c3.pointCost}} 点</td><td>{{f:plugin:rp_atk_flat_c3.affixes.0.label}}</td><td>{{f:plugin:rp_atk_flat_c3.tierShort}}</td></tr>
+</tbody></table>
+<p>攻击 11 的角色，二档增量为 11.6%，三档增量为 34.8%；攻击 11 时固定值的占比随基数上升而下降。</p>
+<p>固定数值与百分比共用一条聚合链，先求百分比之和，再求数值之和，最后取整一次。</p>
+
+===ID rp_hp_pct
+<p><b>生命强化·百分比</b>是角色插件，占用生命插槽，消耗 {{f:plugin:rp_hp_pct.pointCost}} 点。词条为生命上限乘算，基础生命越高，同一档的绝对增量越大。</p>
+<p>家族共 3 个版本，机制一致，按点数与数值分 3 档。</p>
+<h3>版本</h3>
+<table class="wg-tbl">
+<thead><tr><th>点数</th><th>词条</th><th>档位</th></tr></thead>
+<tbody>
+<tr><td>{{f:plugin:rp_hp_pct_c1.pointCost}} 点</td><td>{{f:plugin:rp_hp_pct_c1.affixes.0.label}}</td><td>{{f:plugin:rp_hp_pct_c1.tierShort}}</td></tr>
+<tr><td>{{f:plugin:rp_hp_pct.pointCost}} 点</td><td>{{f:plugin:rp_hp_pct.affixes.0.label}}</td><td>{{f:plugin:rp_hp_pct.tierShort}}</td></tr>
+<tr><td>{{f:plugin:rp_hp_pct_c3.pointCost}} 点</td><td>{{f:plugin:rp_hp_pct_c3.affixes.0.label}}</td><td>{{f:plugin:rp_hp_pct_c3.tierShort}}</td></tr>
+</tbody></table>
+<p>192 点生命的角色一档后为 208; 192 点生命二档后为 225; 384 点生命三档后为 482。</p>
+<p>同一家族的两个版本不能叠加，一件插件只占一个槽。</p>
+
+===ID rp_hp_flat
+<p><b>生命强化·数值</b>是角色插件，占用生命插槽，消耗 {{f:plugin:rp_hp_flat.pointCost}} 点。词条为固定生命数值，不乘基础生命。</p>
+<p>家族共 3 个版本，机制一致，按点数与数值分 3 档。2 点档在数据表内有两个版本，数值不同；同为 2 点时取数值较高的一件。</p>
+<h3>版本</h3>
+<table class="wg-tbl">
+<thead><tr><th>点数</th><th>词条</th><th>档位</th></tr></thead>
+<tbody>
+<tr><td>{{f:plugin:rp_hp_flat_c1.pointCost}} 点</td><td>{{f:plugin:rp_hp_flat_c1.affixes.0.label}}</td><td>{{f:plugin:rp_hp_flat_c1.tierShort}}</td></tr>
+<tr><td>{{f:plugin:rp_hp_flat_c3.pointCost}} 点</td><td>{{f:plugin:rp_hp_flat_c3.affixes.0.label}}</td><td>{{f:plugin:rp_hp_flat_c3.tierShort}}</td></tr>
+<tr><td>{{f:plugin:rp_hp_flat.pointCost}} 点</td><td>{{f:plugin:rp_hp_flat.affixes.0.label}}</td><td>{{f:plugin:rp_hp_flat.tierShort}}</td></tr>
+</tbody></table>
+<p>基础生命越低，同一份固定数值的相对占比越高。固定数值与百分比共用一条聚合链，最后取整一次。</p>
+<div data-demo="item" data-id="rp_hp_flat" data-title="物品图鉴 · 生命强化"></div>
+
+===ID rp_def_flat
+<p><b>防御强化·数值</b>是角色插件，占用防御插槽，消耗 {{f:plugin:rp_def_flat.pointCost}} 点。防御先进入减伤公式，减伤率等于防御除以防御与 40 之和。</p>
+<p>家族共 3 个版本，机制一致，按点数与数值分 3 档。防御越高，每一点新防御带来的减伤越少。</p>
+<h3>版本</h3>
+<table class="wg-tbl">
+<thead><tr><th>点数</th><th>词条</th><th>档位</th></tr></thead>
+<tbody>
+<tr><td>{{f:plugin:rp_def_flat_c1.pointCost}} 点</td><td>{{f:plugin:rp_def_flat_c1.affixes.0.label}}</td><td>{{f:plugin:rp_def_flat_c1.tierShort}}</td></tr>
+<tr><td>{{f:plugin:rp_def_flat.pointCost}} 点</td><td>{{f:plugin:rp_def_flat.affixes.0.label}}</td><td>{{f:plugin:rp_def_flat.tierShort}}</td></tr>
+<tr><td>{{f:plugin:rp_def_flat_c3.pointCost}} 点</td><td>{{f:plugin:rp_def_flat_c3.affixes.0.label}}</td><td>{{f:plugin:rp_def_flat_c3.tierShort}}</td></tr>
+</tbody></table>
+<p>防御 8 的角色一档后为 12.08，减伤率由 16.7% 升到 23.2%; 防御 15 时二档为 23.16，减伤率由 27.3% 升到 36.7%; 防御 27 时三档为 39.24，减伤率由 40.3% 升到 49.5%。</p>
+
+===ID rp_sp_opt
+<p><b>SP 优化·上限</b>是角色插件，占用体力插槽，消耗 {{f:plugin:rp_sp_opt.pointCost}} 点。词条为体力上限乘算，不改变每帧回复速度。</p>
+<p>家族共 3 个版本，机制一致，按点数与数值分 3 档；3 个版本的点数相同，取数值最高的一版即可。</p>
+<h3>版本</h3>
+<table class="wg-tbl">
+<thead><tr><th>点数</th><th>词条</th><th>档位</th></tr></thead>
+<tbody>
+<tr><td>{{f:plugin:rp_sp_opt_c3.pointCost}} 点</td><td>{{f:plugin:rp_sp_opt_c3.affixes.0.label}}</td><td>{{f:plugin:rp_sp_opt_c3.tierShort}}</td></tr>
+<tr><td>{{f:plugin:rp_sp_opt.pointCost}} 点</td><td>{{f:plugin:rp_sp_opt.affixes.0.label}}</td><td>{{f:plugin:rp_sp_opt.tierShort}}</td></tr>
+<tr><td>{{f:plugin:rp_sp_opt_c1.pointCost}} 点</td><td>{{f:plugin:rp_sp_opt_c1.affixes.0.label}}</td><td>{{f:plugin:rp_sp_opt_c1.tierShort}}</td></tr>
+</tbody></table>
+<p>体力上限决定近战与位移类技能的连续释放次数。同一家族的两个版本不能叠加，一件插件只占一个槽。</p>
+
+===ID rp_sp_flat
+<p><b>SP 强化·数值</b>是角色插件，占用体力插槽，消耗 {{f:plugin:rp_sp_flat.pointCost}} 点。词条为固定体力数值，不改变回复速度。</p>
+<p>家族共 3 个版本，机制一致，按点数与数值分 3 档，最低档为 1 点；3 个版本的点数相同。</p>
+<h3>版本</h3>
+<table class="wg-tbl">
+<thead><tr><th>点数</th><th>词条</th><th>档位</th></tr></thead>
+<tbody>
+<tr><td>{{f:plugin:rp_sp_flat_c3.pointCost}} 点</td><td>{{f:plugin:rp_sp_flat_c3.affixes.0.label}}</td><td>{{f:plugin:rp_sp_flat_c3.tierShort}}</td></tr>
+<tr><td>{{f:plugin:rp_sp_flat.pointCost}} 点</td><td>{{f:plugin:rp_sp_flat.affixes.0.label}}</td><td>{{f:plugin:rp_sp_flat.tierShort}}</td></tr>
+<tr><td>{{f:plugin:rp_sp_flat_c1.pointCost}} 点</td><td>{{f:plugin:rp_sp_flat_c1.affixes.0.label}}</td><td>{{f:plugin:rp_sp_flat_c1.tierShort}}</td></tr>
+</tbody></table>
+<p>固定体力与体力循环分工不同：前者提高上限，后者提高每帧回复。同一家族的两个版本不能叠加。</p>
+
+===ID rp_mp_opt
+<p><b>MP 优化·上限</b>是角色插件，占用法力插槽，消耗 {{f:plugin:rp_mp_opt.pointCost}} 点。词条为法力上限乘算，不改变每帧回复速度。</p>
+<p>家族共 3 个版本，机制一致，按点数与数值分 3 档；3 个版本的点数相同，取数值最高的一版即可。</p>
+<h3>版本</h3>
+<table class="wg-tbl">
+<thead><tr><th>点数</th><th>词条</th><th>档位</th></tr></thead>
+<tbody>
+<tr><td>{{f:plugin:rp_mp_opt_c3.pointCost}} 点</td><td>{{f:plugin:rp_mp_opt_c3.affixes.0.label}}</td><td>{{f:plugin:rp_mp_opt_c3.tierShort}}</td></tr>
+<tr><td>{{f:plugin:rp_mp_opt.pointCost}} 点</td><td>{{f:plugin:rp_mp_opt.affixes.0.label}}</td><td>{{f:plugin:rp_mp_opt.tierShort}}</td></tr>
+<tr><td>{{f:plugin:rp_mp_opt_c1.pointCost}} 点</td><td>{{f:plugin:rp_mp_opt_c1.affixes.0.label}}</td><td>{{f:plugin:rp_mp_opt_c1.tierShort}}</td></tr>
+</tbody></table>
+<p>法力上限决定平射与定点类技能的连续释放次数。同一家族的两个版本不能叠加，一件插件只占一个槽。</p>
+
+===ID rp_mp_flat
+<p><b>MP 强化·数值</b>是角色插件，占用法力插槽，消耗 {{f:plugin:rp_mp_flat.pointCost}} 点。词条为固定法力数值，不改变回复速度。</p>
+<p>家族共 3 个版本，机制一致，按点数与数值分 3 档，最低档为 1 点；3 个版本的点数相同。</p>
+<h3>版本</h3>
+<table class="wg-tbl">
+<thead><tr><th>点数</th><th>词条</th><th>档位</th></tr></thead>
+<tbody>
+<tr><td>{{f:plugin:rp_mp_flat_c3.pointCost}} 点</td><td>{{f:plugin:rp_mp_flat_c3.affixes.0.label}}</td><td>{{f:plugin:rp_mp_flat_c3.tierShort}}</td></tr>
+<tr><td>{{f:plugin:rp_mp_flat.pointCost}} 点</td><td>{{f:plugin:rp_mp_flat.affixes.0.label}}</td><td>{{f:plugin:rp_mp_flat.tierShort}}</td></tr>
+<tr><td>{{f:plugin:rp_mp_flat_c1.pointCost}} 点</td><td>{{f:plugin:rp_mp_flat_c1.affixes.0.label}}</td><td>{{f:plugin:rp_mp_flat_c1.tierShort}}</td></tr>
+</tbody></table>
+<p>固定法力与法力循环分工不同：前者提高上限，后者提高每帧回复。同一家族的两个版本不能叠加。</p>
+
+===ID rp_regen
+<p><b>再生</b>是特殊槽插件，消耗 {{f:plugin:rp_regen.pointCost}} 点，词条为 {{f:plugin:rp_regen.affixes.0.label}}。回复在每帧结算，与吸血的比例回血相互独立。</p>
+<h3>特殊槽插件</h3>
+<table class="wg-tbl">
+<thead><tr><th>名称</th><th>词条</th><th>点数</th><th>档位</th></tr></thead>
+<tbody>
+<tr><td>再生</td><td>每帧回 {{f:plugin:rp_regen.affixes.0.value}} 点生命</td><td>{{f:plugin:rp_regen.pointCost}}</td><td>{{f:plugin:rp_regen.tierShort}}</td></tr>
+<tr><td>闪避</td><td>闪避率 {{f:plugin:rp_dodge.affixes.0.signedValue}}</td><td>{{f:plugin:rp_dodge.pointCost}}</td><td>{{f:plugin:rp_dodge.tierShort}}</td></tr>
+<tr><td>闪避 · 3 点</td><td>闪避率 {{f:plugin:rp_dodge_c3.affixes.0.signedValue}}</td><td>{{f:plugin:rp_dodge_c3.pointCost}}</td><td>{{f:plugin:rp_dodge_c3.tierShort}}</td></tr>
+<tr><td>暴击</td><td>暴击率 {{f:plugin:rp_crit.affixes.0.signedValue}}</td><td>{{f:plugin:rp_crit.pointCost}}</td><td>{{f:plugin:rp_crit.tierShort}}</td></tr>
+<tr><td>暴击 · 3 点</td><td>暴击率 {{f:plugin:rp_crit_c3.affixes.0.signedValue}}</td><td>{{f:plugin:rp_crit_c3.pointCost}}</td><td>{{f:plugin:rp_crit_c3.tierShort}}</td></tr>
+<tr><td>吸血</td><td>吸血 {{f:plugin:rp_lifesteal.affixes.0.signedValue}}</td><td>{{f:plugin:rp_lifesteal.pointCost}}</td><td>{{f:plugin:rp_lifesteal.tierShort}}</td></tr>
+<tr><td>吸血 · 3 点</td><td>吸血 {{f:plugin:rp_lifesteal_c3.affixes.0.signedValue}}</td><td>{{f:plugin:rp_lifesteal_c3.pointCost}}</td><td>{{f:plugin:rp_lifesteal_c3.tierShort}}</td></tr>
+<tr><td>荆棘</td><td>受击反弹，攻击者攻击力乘 {{f:plugin:rp_thorns.affixes.0.value}}</td><td>{{f:plugin:rp_thorns.pointCost}}</td><td>{{f:plugin:rp_thorns.tierShort}}</td></tr>
+<tr><td>荆棘 · 3 点</td><td>受击反弹，攻击者攻击力乘 {{f:plugin:rp_thorns_c3.affixes.0.value}}</td><td>{{f:plugin:rp_thorns_c3.pointCost}}</td><td>{{f:plugin:rp_thorns_c3.tierShort}}</td></tr>
+<tr><td>致命</td><td>暴击倍率 {{f:plugin:rp_critdmg.affixes.0.signedValue}}</td><td>{{f:plugin:rp_critdmg.pointCost}}</td><td>{{f:plugin:rp_critdmg.tierShort}}</td></tr>
+<tr><td>背水</td><td>生命低于 50% 时攻击 {{f:plugin:rp_lowhp.affixes.0.signedValue}}</td><td>{{f:plugin:rp_lowhp.pointCost}}</td><td>{{f:plugin:rp_lowhp.tierShort}}</td></tr>
+</tbody></table>
+<h3>数值参考</h3>
+<ul>
+<li>再生每帧回 1 点生命，54 帧共 54 点，占均衡 192 点生命的 28%。</li>
+<li>闪避与闪避动作叠加后为 40.32%，闪避动作自身提供 20%。</li>
+<li>暴击的基础倍率为 2 倍，致命把该倍率加到 2.34。</li>
+<li>吸血在单发 11 点时回 1 点或 2 点。</li>
+<li>荆棘在对方攻击 36 时每次反弹 4 点或 6 点。</li>
+<li>背水在生命低于 50% 时把攻击乘 {{f:plugin:rp_lowhp.lowHpMulText}}，攻击 19 时有效攻击为 28.69，平砍由 11 点升到 17 点。</li>
+</ul>
+<p>特殊槽每件角色插件的点数区间为 2 至 4 点，装配受角色点数预算约束。</p>
+
+===ID rp_sp_regen
+<p><b>体力循环</b>是角色插件，占用体力插槽，消耗 {{f:plugin:rp_sp_regen.pointCost}} 点，词条为 {{f:plugin:rp_sp_regen.affixes.0.label}}。</p>
+<p>词条提高每帧体力回复，作用对象是位移与近战类技能的连续释放。模板值为 2，装入后为 3，装配期取整后实际为 {{f:plugin:rp_sp_regen.affixes.0.value}}。</p>
+<p>档位：{{f:plugin:rp_sp_regen.tierLine}}。该插件只有一档。</p>
+
+===ID rp_mp_regen
+<p><b>法力循环</b>是角色插件，占用法力插槽，消耗 {{f:plugin:rp_mp_regen.pointCost}} 点，词条为 {{f:plugin:rp_mp_regen.affixes.0.label}}。</p>
+<p>词条提高每帧法力回复，作用对象是平射与定点类技能的连续释放。模板值为 2，装入后为 3，装配期取整后实际为 {{f:plugin:rp_mp_regen.affixes.0.value}}。</p>
+<p>档位：{{f:plugin:rp_mp_regen.tierLine}}。该插件只有一档。</p>
+
+===ID rp_critdmg
+<p><b>致命</b>是特殊槽插件，消耗 {{f:plugin:rp_critdmg.pointCost}} 点，词条为 {{f:plugin:rp_critdmg.affixes.0.label}}。</p>
+<p>词条为暴击倍率加成，与暴击率相加算链。按 50% 暴击率折算，伤害期望提升约 2.34 倍。</p>
+<p>档位：{{f:plugin:rp_critdmg.tierLine}}。</p>
+
+===ID rp_dodge
+<p><b>闪避</b>是特殊槽插件，消耗 {{f:plugin:rp_dodge.pointCost}} 点。词条为闪避率加成，与闪避动作的加成加算。</p>
+<p>家族共 2 个版本，机制一致，两版对应 2 档闪避率。</p>
+<h3>版本</h3>
+<table class="wg-tbl">
+<thead><tr><th>点数</th><th>词条</th><th>档位</th></tr></thead>
+<tbody>
+<tr><td>{{f:plugin:rp_dodge.pointCost}} 点</td><td>{{f:plugin:rp_dodge.affixes.0.label}}</td><td>{{f:plugin:rp_dodge.tierShort}}</td></tr>
+<tr><td>{{f:plugin:rp_dodge_c3.pointCost}} 点</td><td>{{f:plugin:rp_dodge_c3.affixes.0.label}}</td><td>{{f:plugin:rp_dodge_c3.tierShort}}</td></tr>
+</tbody></table>
+<p>总闪避率封顶 100%。与闪避动作叠加后为 40.32%，对多段弹幕类技能的效果更明显。</p>
+<div data-demo="item" data-id="rp_dodge" data-title="物品图鉴 · 闪避"></div>
+
+===ID rp_crit
+<p><b>暴击</b>是特殊槽插件，消耗 {{f:plugin:rp_crit.pointCost}} 点。词条为暴击率加成，加算并封顶 100%。</p>
+<p>家族共 2 个版本，机制一致，两版对应 2 档暴击率。</p>
+<h3>版本</h3>
+<table class="wg-tbl">
+<thead><tr><th>点数</th><th>词条</th><th>档位</th></tr></thead>
+<tbody>
+<tr><td>{{f:plugin:rp_crit.pointCost}} 点</td><td>{{f:plugin:rp_crit.affixes.0.label}}</td><td>{{f:plugin:rp_crit.tierShort}}</td></tr>
+<tr><td>{{f:plugin:rp_crit_c3.pointCost}} 点</td><td>{{f:plugin:rp_crit_c3.affixes.0.label}}</td><td>{{f:plugin:rp_crit_c3.tierShort}}</td></tr>
+</tbody></table>
+<p>暴击的基础倍率为 2，命中时伤害乘 2。暴击倍率类词条的价值随暴击率上升，暴击率为 0 时倍率加成不生效。</p>
+
+===ID rp_lifesteal
+<p><b>吸血</b>是特殊槽插件，消耗 {{f:plugin:rp_lifesteal.pointCost}} 点。词条按造成伤害的比例回血，取整，最低 1 点。</p>
+<p>家族共 2 个版本，机制一致，两版对应 2 档吸血率。</p>
+<h3>版本</h3>
+<table class="wg-tbl">
+<thead><tr><th>点数</th><th>词条</th><th>档位</th></tr></thead>
+<tbody>
+<tr><td>{{f:plugin:rp_lifesteal.pointCost}} 点</td><td>{{f:plugin:rp_lifesteal.affixes.0.label}}</td><td>{{f:plugin:rp_lifesteal.tierShort}}</td></tr>
+<tr><td>{{f:plugin:rp_lifesteal_c3.pointCost}} 点</td><td>{{f:plugin:rp_lifesteal_c3.affixes.0.label}}</td><td>{{f:plugin:rp_lifesteal_c3.tierShort}}</td></tr>
+</tbody></table>
+<p>单发 11 点时低档回 1 点，高档回 2 点；单发 11 点的伤害在低档下接近取整下限。</p>
+
+===ID rp_thorns
+<p><b>荆棘</b>是特殊槽插件，消耗 {{f:plugin:rp_thorns.pointCost}} 点。词条按攻击者的攻击力反弹伤害。</p>
+<p>家族共 2 个版本，机制一致，两版对应 2 档反弹比例。</p>
+<h3>版本</h3>
+<table class="wg-tbl">
+<thead><tr><th>点数</th><th>词条</th><th>档位</th></tr></thead>
+<tbody>
+<tr><td>{{f:plugin:rp_thorns.pointCost}} 点</td><td>{{f:plugin:rp_thorns.affixes.0.label}}</td><td>{{f:plugin:rp_thorns.tierShort}}</td></tr>
+<tr><td>{{f:plugin:rp_thorns_c3.pointCost}} 点</td><td>{{f:plugin:rp_thorns_c3.affixes.0.label}}</td><td>{{f:plugin:rp_thorns_c3.tierShort}}</td></tr>
+</tbody></table>
+<p>对方攻击为 36 时，低档每次反弹 4 点，高档每次反弹 6 点；攻击 36 为专家·攻击的数值。</p>
+
+===ID rp_lowhp
+<p><b>背水</b>是特殊槽插件，消耗 {{f:plugin:rp_lowhp.pointCost}} 点。当前生命低于上限的一半时，攻击力乘 {{f:plugin:rp_lowhp.lowHpMulText}}。</p>
+<h3>触发条件</h3>
+<ul>
+<li>触发判定为当前生命除以上限小于 0.5，取严格小于：96/192 不触发，95/192 触发。</li>
+<li>乘算结果作用在面板攻击上，得到有效攻击力，弹幕、碰撞与撞基地三条路径一并放大。</li>
+<li>词条非概率型，不封顶，多件加算；两件各自给出的倍率相乘后为 {{f:plugin:rp_lowhp.twoStacksMulText}}。</li>
+<li>档位只改数值：绿一档为 40.8% 至 44.9%，青三档为 95.2% 至 102%，标准值为 {{f:plugin:rp_lowhp.affixes.0.v}}。</li>
+</ul>
+<h3>数值示例</h3>
+<p>攻击 19、生命 49/100 时，有效攻击为 19 乘 {{f:plugin:rp_lowhp.lowHpMulText}} 等于 28.69。同一刀在对方防御 8、减伤 16.7% 时，原始伤害为 28.69 乘 0.8333 等于 23.9，压缩系数 0.75 后为 17 点；未触发时为 11 点。撞基地为 28.69 乘 0.8 乘 0.3846 等于 8.83，取整后为 8 点。</p>
+<h3>阶跃特性</h3>
+<p>加攻为阶跃而非连续：跨过 50% 那一刻即取满额 {{f:plugin:rp_lowhp.affixes.0.value}}，生命继续下降不再提高。</p>
+<div data-demo="item" data-id="rp_lowhp" data-title="物品图鉴 · 背水"></div>

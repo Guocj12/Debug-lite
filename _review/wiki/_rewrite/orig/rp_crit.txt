@@ -1,0 +1,35 @@
+
+家族
+：特殊槽里的
+暴击率
+：加算、封顶 100%；暴击的基础倍率是 ×2，所以暴击率越高，暴击倍率类词条（如「致命」）的价值才越高。
+装在哪：
+特殊槽
+。这一家有 
+2 个版本
+，机制完全一样，只有点数与数值分档——
+点数不写进名字
+，挑哪一版看下面这张表（页首数值卡读的是数据表里的基名版）。
+2 档版本
+点数
+词条效果
+档位
+这个版本适合
+{{f:plugin:rp_crit.pointCost}} 点（最低档）
+{{f:plugin:rp_crit.affixes.0.label}}
+{{f:plugin:rp_crit.tierShort}}
+通用输出；暴击基础倍率 ×2
+{{f:plugin:rp_crit_c3.pointCost}} 点
+{{f:plugin:rp_crit_c3.affixes.0.label}}
+{{f:plugin:rp_crit_c3.tierShort}}
+暴击流主力
+适合
+：点数预算紧就选 
+{{f:plugin:rp_crit.pointCost}} 点版
+（{{f:plugin:rp_crit.affixes.0.label}}），吃满就选 
+{{f:plugin:rp_crit_c3.pointCost}} 点版
+（{{f:plugin:rp_crit_c3.affixes.0.label}}）。
+怎么读这张表
+：点数 = 装进角色时消耗的插件点数；词条效果是该版本的标准值（实际发装会再乘品质系数）；档位是同一品质内部的强度细分。同一家族
+不能靠装两个版本叠自己
+——一件插件只能占一个槽。

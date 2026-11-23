@@ -30,6 +30,56 @@ const ROLE_TEMPLATES = require('../data/role-templates.json').roleTemplates;
 const SKILL_TEMPLATES = require('../data/skill-templates.json').skillTemplates;
 const PLUGINS = require('../data/plugins.json').plugins;
 const ITEMS_CONFIG = require('../data/items-config.json');
+
+// ===== 插件家族（2026-11-22 用户口径）=====
+//   『具体点数不要写在名字里，同类型不同点数物品算作同一物品，在详情里再展示点数和数值差异』
+//   数据侧：plugins.json 每个插件带 `family`（= id 去掉 `_cN` 档位后缀的基名；无家族 = 自身 id），
+//   家族内成员 **name 完全一致**、pointCost 各自保留 → 仓库里显示成同一件物品的不同点数版本。
+//   ⚠️ 唯一键始终是 `id`：存档 / 装配 / 掉落池 / 段位 / 图鉴 / facts 全按 id 引用（全仓无按 name 匹配）。
+//   实例侧：旧存档里的插件实例没有 `family`（写入时的形状），所以在**出口处**补，不靠回写档案。
+const PLUGIN_BY_ID = new Map(PLUGINS.map((p) => [p.id, p]));
+const PLUGIN_FAMILY_OF = new Map(PLUGINS.map((p) => [p.id, p.family || p.id]));
+const PLUGIN_FAMILY_MEMBERS = PLUGINS.reduce((acc, p) => {
+  const fam = p.family || p.id;
+  (acc[fam] = acc[fam] || []).push(p);
+  return acc;
+}, Object.create(null));
+
+// 家族版本表（**定义层标准值**：详情面板据此写「本物品另有 N 点版」并列出各版点数与关键数值差异）
+function pluginFamilyVersionsOf(id) {
+  const fam = PLUGIN_FAMILY_OF.get(id);
+  if (!fam) return [];
+  return (PLUGIN_FAMILY_MEMBERS[fam] || [])
+    .map((d) => ({
+      id: d.id,
+      name: d.name,
+      pointCost: Number.isInteger(d.pointCost) ? d.pointCost : null,
+      // 关键数值差异 = 第一词条的标准值文案（专属插件无词条时退回 desc）
+      value: (Array.isArray(d.affixes) && d.affixes[0] && d.affixes[0].desc) || d.desc || '',
+    }))
+    .sort((a, b) => (a.pointCost === null ? -1 : a.pointCost) - (b.pointCost === null ? -1 : b.pointCost)
+      || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+}
+
+// 给插件实例补 `family` + `familyVersions`（幂等；非插件/未知 id 原样返回）
+//   `name` 也按当前定义刷新：改名（2026-11-22 去掉名字里的点数）之前生成的老实例，档案里存的是旧名字快照，
+//   展示层统一以 plugins.json 的 name 为准（id 才是唯一键，名字只用于显示，全仓无按 name 匹配）。
+function decoratePluginItem(it) {
+  if (!it || typeof it !== 'object') return it;
+  if (it.kind !== 'rolePlugin' && it.kind !== 'skillPlugin') return it;
+  const def = PLUGIN_BY_ID.get(it.id);
+  if (!def) return it;
+  it.family = def.family || def.id;
+  it.familyVersions = pluginFamilyVersionsOf(it.id);
+  if (typeof def.name === 'string' && def.name !== '') it.name = def.name;
+  return it;
+}
+// 仓库桶出口装饰（rolePlugin / skillPlugin 两桶；其他桶不动）
+function decoratePluginBucket(list) {
+  if (!Array.isArray(list)) return list;
+  for (const it of list) decoratePluginItem(it);
+  return list;
+}
 // D-176/D-177：包（模块包）配置 —— 品质=段位、质量=该品质 4 档百分比、三套曲线 + 掉落白名单。
 //   本节全部概率**零字面量**（表为单一来源）；包体系**自成门控**（不读 unlock.json 的 gating.enabled）。
 const PACKAGE_CONFIG = require('../data/package-config.json');
@@ -525,14 +575,24 @@ function makeItems(logger, gating) {
     return out;
   }
 
-  // 该包在给定质量档下的掉落下限/上限模板（白名单 + 内容表 drop 标记；**不读段位门控** D-176）
-  function packageDropPoolOf(packageKind, percent) {
+  // 该包在给定质量档下的掉落下限/上限模板（白名单 + drop 标记 + **段位门控**）
+  //   2026-11-22：门控开启时，按「包的品质」过滤模板的 unlockTier（包的品质 = 玩家段位）——
+  //   这就是"一个品质的包只开出本级及以下内容"的实现点。未标注 unlockTier 的模板视为基础内容。
+  function packageDropPoolOf(packageKind, percent, boxTier) {
     const def = packageDefOf(packageKind);
     if (def.dropsKind === null) return [];
     const key = String(percent);
     const table = (PACKAGE_CONFIG.dropPool || {})[packageKind] || {};
     const whitelist = table[key] === undefined ? 'all' : table[key];
-    const allow = (x) => x && x.drop !== false && (whitelist === 'all' || whitelist.includes(x.id));
+    const tierIdx = gatingOn && TIERS.includes(boxTier) ? TIERS.indexOf(boxTier) : -1;
+    const tierOk = (x) => {
+      if (tierIdx < 0) return true;
+      const ut = x && x.unlockTier;
+      if (!ut) return true;
+      const m = TIERS.indexOf(ut);
+      return m === -1 || m <= tierIdx;
+    };
+    const allow = (x) => x && x.drop !== false && (whitelist === 'all' || whitelist.includes(x.id)) && tierOk(x);
     if (def.dropsKind === 'role') return ROLE_TEMPLATES.filter(allow);
     if (def.dropsKind === 'skill') return SKILL_TEMPLATES.filter(allow);
     return pluginList.filter((p) => p.kind === def.dropsKind && allow(p));
@@ -540,27 +600,27 @@ function makeItems(logger, gating) {
 
   // 按类别生成一件掉落物（品质由曲线给定）
   function generateDropItem(dropsKind, quality, rng, ctx) {
-    if (dropsKind === 'role') {
-      const pool = packageDropPoolOf(ctx.packageKind, ctx.qualityPercent);
-      return generateRoleItem(pickFromPool(rng, pool, '角色模板'), quality, rng);
-    }
-    if (dropsKind === 'skill') {
-      const pool = packageDropPoolOf(ctx.packageKind, ctx.qualityPercent);
-      return generateSkillItem(pickFromPool(rng, pool, '技能模板'), quality, rng);
-    }
-    const pool = packageDropPoolOf(ctx.packageKind, ctx.qualityPercent);
+    const pool = packageDropPoolOf(ctx.packageKind, ctx.qualityPercent, ctx.boxTier);
+    if (dropsKind === 'role') return generateRoleItem(pickFromPool(rng, pool, '角色模板'), quality, rng);
+    if (dropsKind === 'skill') return generateSkillItem(pickFromPool(rng, pool, '技能模板'), quality, rng);
     return generatePlugin(dropsKind, quality, rng, pool);
   }
 
-  // D-178：新手自带节点包（**全部绿档节点各 1 个**）。uid 由 nodeId 派生 → 确定性（starter 必须可复现，
-  //   且跨进程重启不撞车：不消耗模块级 uidSeq）。
-  // D-178：新手自带节点包（**全部绿档节点**；结构类节点给多份 —— 只给 1 个 `f_if` 就写不出嵌套分支，
-  //   与"十几个节点就能搭出完整 AI"的设计目标冲突）。uid 由 (nodeId, 序号) 派生 → 确定性、跨重启不撞车。
-  const STARTER_NODE_EXTRA = Object.freeze({ f_seq: 2, f_if: 3 });
+  // D-178（2026-11-22 改版）：新手自带节点包 = **显式配额**，只发绿档那 8 个积木。
+  //   口径（用户拍板）：
+  //     · 基础 5 个（move/defend/wait/dodge/skill）**不限量**，给了也只是占位条目不消耗；
+  //     · 绿档条件/结构给得刚好能搭出默认 AI：facing ×1、gap ×1、if ×2；
+  //     · 蓝/紫/橙/青（hp_self/hp_foe/loop/ifloop/brk/random/mark/jump）**一个都不发**，只能开节点包拿。
+  //   uid 由 (nodeId, 序号) 派生 → 确定性（starter 必须可复现，且跨进程重启不撞车：不消耗模块级 uidSeq）。
+  const STARTER_NODE_QUOTA = Object.freeze([
+    ['move', 2], ['defend', 1], ['wait', 1], ['dodge', 1], ['skill', 1],
+    ['facing', 1], ['gap', 1], ['if', 2],
+  ]);
   function starterNodeStacks() {
     const out = [];
-    for (const n of (AI_NODES_BY_QUALITY.common || [])) {
-      const count = STARTER_NODE_EXTRA[n.id] || 1;
+    for (const [nodeId, count] of STARTER_NODE_QUOTA) {
+      const n = AI_NODE_CATALOG.find((x) => x.id === nodeId);
+      if (!n) continue; // 目录里没有这个 id → 跳过（数据改了也不会发出幽灵节点）
       for (let i = 0; i < count; i += 1) {
         out.push({
           uid: count === 1 ? `node_starter_${n.id}` : `node_starter_${n.id}_${i + 1}`,
@@ -624,7 +684,7 @@ function makeItems(logger, gating) {
     for (let i = 0; i < count; i += 1) {
       const qKey = pickWeighted(rng, PACKAGE_CONFIG.itemQualityCurve[String(pkg.qualityPercent)], `itemQualityCurve.${pkg.qualityPercent}`);
       items.push(generateDropItem(def.dropsKind, qKey, rng, {
-        packageKind: def.packageKind, qualityPercent: pkg.qualityPercent,
+        packageKind: def.packageKind, qualityPercent: pkg.qualityPercent, boxTier: pkg.quality,
       }));
     }
     L.info('items', 'items.package.open', `开包 ${def.packageKind} ${pkg.quality} ${pkg.qualityPercent}% → ${items.length} 件`, {
@@ -683,35 +743,13 @@ function makeItems(logger, gating) {
   //   基准完全一致的标准物品（= ai-grant --standard 写入口径）按新模板的 hp/def 替换。
   //   随机浮动/类型修饰的旧物品数值不等于旧基准 → 不迁移；新物品本来就等于新模板 → 幂等。
   //   只动 hp/def 两维（本轮只调这两维），atk/sp/mp 与词条顺序不变。
-  const ROLE_BASE_V17 = {
-    role_bal: { hp: 120, atk: 19, def: 11, sp: 90, mp: 80 },
-    role_spc_hp: { hp: 180, atk: 12, def: 7, sp: 62, mp: 50 },
-    role_spc_atk: { hp: 85, atk: 28, def: 6, sp: 60, mp: 48 },
-    role_spc_def: { hp: 95, atk: 13, def: 19, sp: 60, mp: 48 },
-    role_spc_sp: { hp: 85, atk: 13, def: 6, sp: 115, mp: 48 },
-    role_spc_mp: { hp: 85, atk: 13, def: 6, sp: 60, mp: 105 },
-    role_exp_hp: { hp: 240, atk: 11, def: 6, sp: 55, mp: 45 },
-    role_exp_atk: { hp: 70, atk: 36, def: 5, sp: 52, mp: 42 },
-    role_exp_def: { hp: 85, atk: 11, def: 26, sp: 52, mp: 42 },
-    role_exp_sp: { hp: 70, atk: 11, def: 5, sp: 150, mp: 42 },
-    role_exp_mp: { hp: 70, atk: 11, def: 5, sp: 52, mp: 135 },
-  };
-  function migrateRoleStatsV18(r) {
-    const stats = (r && r.stats) || {};
-    const old = ROLE_BASE_V17[r && r.templateId];
-    if (!old) return stats;
-    const same = ['hp', 'atk', 'def', 'sp', 'mp'].every((k) => stats[k] === old[k]);
-    if (!same) return stats;
-    const tpl = ROLE_TEMPLATES.find((t) => t.id === r.templateId);
-    if (!tpl || !tpl.baseStats) return stats;
-    return { ...stats, hp: tpl.baseStats.hp, def: tpl.baseStats.def };
-  }
   function buildRolePanel(role, plugins) {
     const r = role || {};
     const list = (plugins || []).filter(Boolean);
     const affixes = [];
     for (const p of list) for (const a of p.affixes || []) affixes.push(a);
-    const aggr = applyAffixes(migrateRoleStatsV18(r), affixes);
+    // 入参既可以是角色**物品**（五维在 r.stats），也可以是裸五维对象（roles.js 的历史调用）。
+    const aggr = applyAffixes(r.stats || r, affixes);
     // regen 目标维度由注册表 def.regen 声明（sp_regen→sp / mp_regen→mp / hp_regen→hp），代码不按 id 分支
     const regen = Object.assign({ mp: 0, sp: 0 }, r.regen || {});
     for (const a of affixes) {
@@ -860,6 +898,8 @@ function makeItems(logger, gating) {
     starterNodeStacks,
     applyAffixes, buildRolePanel, applyTypeModifier, dropPool, pickFromPool, validateUnlock,
     emptyWarehouse, assemble, disassemble,
+    // 家族（2026-11-22）：定义层版本表 + 实例出口装饰（详情面板用）
+    pluginFamilyVersionsOf, decoratePluginItem, decoratePluginBucket,
     // 实例自省：当前门控是否参与判定（测试/文档断言用；属性非函数）
     gatingEnabled: gatingOn,
     // 实例级工厂（保证链式调用 withGating(true).withLogger(log) 不丢设置）

@@ -1,0 +1,32 @@
+<p><b>叠加</b>分两条链。角色面板走加算后一次取整，技能链走专属覆盖与通用逐个应用，两条链的上限规则不同。</p>
+<p>最终值等于基础值乘 1 与百分比之和的积，再加数值之和，最后四舍五入一次。均衡角色 192 点生命，配 17% 生命百分比与 16.15 点数值，按 192 乘 1.255 加 16.15 计算，结果为 257 点生命。</p>
+<ul>
+<li>百分比加算：两件 8.5% 合成 1.17 倍，不按 1.085 连乘计算。</li>
+<li>数值加算：两件 2.55 合计 5.1。</li>
+<li>五维聚合结果下限为 1，同一件插件只占 1 个槽。</li>
+</ul>
+<table class="wg-tbl">
+<thead><tr><th>词条</th><th>来源</th><th>叠法</th><th>上限</th></tr></thead>
+<tbody>
+<tr><td>闪避率</td><td>闪避插件</td><td>加算，闪避动作再 +0.2</td><td>封顶 1，对应 100%</td></tr>
+<tr><td>暴击率</td><td>暴击、暴击率</td><td>面板值与技能值加算</td><td>封顶 1，对应 100%</td></tr>
+<tr><td>吸血</td><td>吸血</td><td>加算</td><td>封顶 1，对应 100%</td></tr>
+<tr><td>荆棘</td><td>荆棘</td><td>加算</td><td>不封顶</td></tr>
+<tr><td>暴击倍率加成</td><td>致命、暴击伤害</td><td>加算，倍率为 1 加 1.0 加各加成之和</td><td>不封顶</td></tr>
+<tr><td>低血加攻</td><td>背水</td><td>加算，攻击乘 1 与各加成之和</td><td>不封顶</td></tr>
+</tbody></table>
+<ul>
+<li>倍率乘算：两件增伤各为 1.085，1.085 乘 1.085 等于 1.177，为 17.7%。</li>
+<li>暴击率与暴击倍率加算，暴击率封顶 100%。</li>
+<li>冷却逐件连乘后向下取整，下限为 1 帧，装配期再加 2 并且不低于 4 帧。</li>
+<li>消耗按维度相乘后向上取整，装配期再乘 1.5 并向上取整，两件同词条同样按 1.5 结算。</li>
+<li>真实伤害开启真伤开关，不叠加，装配期加 2 帧与 4 帧下限同样适用。</li>
+</ul>
+<table class="wg-tbl">
+<thead><tr><th>模板</th><th>基础倍率</th><th>基础冷却</th><th>装配期冷却</th><th>装配期消耗</th><th>弹幕等级</th><th>射程与范围</th></tr></thead>
+<tbody>
+<tr><td>近战</td><td>1</td><td>{{f:skill:skill_melee.cd.base}}</td><td>{{f:skill:skill_melee.assembly.cooldown}}</td><td>{{f:skill:skill_melee.assembly.costText}}</td><td>{{f:skill:skill_melee.bulletLevel}}</td><td>{{f:skill:skill_melee.rangeText}}</td></tr>
+<tr><td>平射</td><td>1.2</td><td>{{f:skill:skill_straight.cd.base}}</td><td>{{f:skill:skill_straight.assembly.cooldown}}</td><td>{{f:skill:skill_straight.assembly.costText}}</td><td>{{f:skill:skill_straight.bulletLevel}}</td><td>{{f:skill:skill_straight.rangeText}}</td></tr>
+<tr><td>定点</td><td>1</td><td>{{f:skill:skill_vertical.cd.base}}</td><td>{{f:skill:skill_vertical.assembly.cooldown}}</td><td>{{f:skill:skill_vertical.assembly.costText}}</td><td>{{f:skill:skill_vertical.bulletLevel}}</td><td>{{f:skill:skill_vertical.rangeText}}</td></tr>
+<tr><td>位移</td><td>0</td><td>{{f:skill:skill_displace.cd.base}}</td><td>{{f:skill:skill_displace.assembly.cooldown}}</td><td>{{f:skill:skill_displace.assembly.costText}}</td><td>{{f:skill:skill_displace.bulletLevel}}</td><td>{{f:skill:skill_displace.rangeText}}</td></tr>
+</tbody></table>

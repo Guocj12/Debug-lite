@@ -1,0 +1,14 @@
+
+五维 
+{{f:role:role_exp_sp.hp}}/{{f:role:role_exp_sp.atk}}/{{f:role:role_exp_sp.def}}/{{f:role:role_exp_sp.sp}}/{{f:role:role_exp_sp.mp}}
+：HP/ATK/DEF/SP/MP，每帧回复法力 {{f:role:role_exp_sp.regenMp}}/体力 {{f:role:role_exp_sp.regenSp}}：装配期 ×0.75 向下取整、最低 1 → 实际各 {{f:role:role_exp_sp.regenAssembly}}。
+怎么打
+SP 150，位移流专属：瞬移 / 突刺 / 后撤
+关键数字
+{{f:role:role_exp_sp.reduceLine}}
+{{f:role:role_exp_sp.hitLine}}
+{{f:role:role_exp_sp.baseLine}}
+{{f:role:role_exp_sp.timeoutLine}}
+：模板数值会被品质系数与掉落类型修饰再乘一遍——图鉴里的数字是
+标准发装
+值，不是抽到的那件。

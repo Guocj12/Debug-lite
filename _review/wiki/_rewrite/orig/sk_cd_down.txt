@@ -1,0 +1,44 @@
+
+冷却 {{f:plugin:sk_cd_down.affixes.0.signedValue}}，但装配期还要 +2 并硬夹 ≥4，所以只有
+高冷却技能
+吃得到。
+四个模板的实际效果
+模板
+基础冷却
+−25% 后
+装配期(+2, ≥4)
+不装时
+结论
+近战
+{{f:skill:skill_melee.cd.base}}
+{{f:skill:skill_melee.cd.afterReduction}}
+{{f:skill:skill_melee.cd.assembly}}
+{{f:skill:skill_melee.cd.without}}
+有用
+：{{f:skill:skill_melee.cd.without}} → {{f:skill:skill_melee.cd.assembly}}
+平射
+{{f:skill:skill_straight.cd.base}}
+{{f:skill:skill_straight.cd.afterReduction}}
+{{f:skill:skill_straight.cd.assembly}}
+{{f:skill:skill_straight.cd.without}}
+无效
+定点
+{{f:skill:skill_vertical.cd.base}}
+{{f:skill:skill_vertical.cd.afterReduction}}
+{{f:skill:skill_vertical.cd.assembly}}
+{{f:skill:skill_vertical.cd.without}}
+无效
+位移
+{{f:skill:skill_displace.cd.base}}
+{{f:skill:skill_displace.cd.afterReduction}}
+{{f:skill:skill_displace.cd.assembly}}
+{{f:skill:skill_displace.cd.without}}
+有用
+：{{f:skill:skill_displace.cd.without}} → {{f:skill:skill_displace.cd.assembly}}
+技能实例化时冷却只按品质系数取整，减冷却词条在其后：冷却 × 0.75 向下取整、最低 1 帧。
+装配期顺序固定：消耗 ×1.5 → 冷却 +2 → 三者约束 → 冷却不低于 4 帧。
+对专属插件同样有效：重锤冷却 5 → 3 → 装配期 5。
+件数叠加按连乘：两件 → ×0.75² = ×0.5625，仍要过下限 1 与装配期 ≥4。
+：「减 {{f:plugin:sk_cd_down.affixes.0.value}} 冷却 = 出手快 {{f:plugin:sk_cd_down.affixes.0.value}}」——平射与定点
+一点都没快
+，因为 2 → 1 → 3 被硬下限抬回 4。

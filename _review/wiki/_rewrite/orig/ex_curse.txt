@@ -1,0 +1,10 @@
+
+范围 {{f:plugin:ex_curse.merged.rangeText}}；命中防御 −4 × 3 帧。绑定 
+定点
+，只吃 1 个专属槽。
+覆盖要点
+：倍率 {{f:plugin:ex_curse.merged.multiplier}}、射程 {{f:plugin:ex_curse.merged.rangeText}}、范围 {{f:plugin:ex_curse.merged.rangeText}}、距离衰减 {{f:plugin:ex_curse.merged.falloff}}、冷却 {{f:plugin:ex_curse.merged.cooldown}}、消耗法力 {{f:plugin:ex_curse.merged.cost.mp}} / 体力 {{f:plugin:ex_curse.merged.cost.sp}}、{{f:plugin:ex_curse.hitText}}
+装配期
+：冷却 {{f:plugin:ex_curse.assembly.cooldown}}、消耗法力 {{f:plugin:ex_curse.assembly.cost.mp}} / 体力 {{f:plugin:ex_curse.assembly.cost.sp}}：基础定点是冷却 {{f:plugin:ex_curse.baseAssembly.cooldown}}、法力 {{f:plugin:ex_curse.baseAssembly.cost.mp}}/体力 {{f:plugin:ex_curse.baseAssembly.cost.sp}}
+打法
+：破甲：给后续高伤开路

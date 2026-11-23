@@ -1,0 +1,9 @@
+
+效果
+：{{f:plugin:rp_sp_regen.affixes.0.label}}。
+点数
+：{{f:plugin:rp_sp_regen.pointCost}} 点
+档位
+：{{f:plugin:rp_sp_regen.tierLine}}
+打法
+：位移 / 近战续航：模板 2 → 3，装配期后实际 {{f:plugin:rp_sp_regen.affixes.0.value}} → 2

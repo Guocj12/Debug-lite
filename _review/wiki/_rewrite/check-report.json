@@ -1,0 +1,509 @@
+{
+ "时间": "2026-11-22T06:17:13.224Z",
+ "字数": {
+  "before": 20585,
+  "after": 17364,
+  "cut": "15.65%"
+ },
+ "词条": 62,
+ "演示块": 28,
+ "结果": "PASS",
+ "明细": [
+  {
+   "sec": "combat",
+   "id": "e3-1-1",
+   "title": "伤害链路总图",
+   "before": 434,
+   "after": 398,
+   "demos": 1
+  },
+  {
+   "sec": "combat",
+   "id": "e3-1-2",
+   "title": "有效攻击力",
+   "before": 401,
+   "after": 372,
+   "demos": 0
+  },
+  {
+   "sec": "combat",
+   "id": "e3-1-3",
+   "title": "防御减伤公式",
+   "before": 455,
+   "after": 451,
+   "demos": 0
+  },
+  {
+   "sec": "combat",
+   "id": "e3-1-4",
+   "title": "防御减伤三算例",
+   "before": 704,
+   "after": 600,
+   "demos": 1
+  },
+  {
+   "sec": "combat",
+   "id": "e3-1-5",
+   "title": "倍率相乘与单次取整",
+   "before": 376,
+   "after": 339,
+   "demos": 0
+  },
+  {
+   "sec": "combat",
+   "id": "e3-1-6",
+   "title": "伤害压缩",
+   "before": 497,
+   "after": 471,
+   "demos": 0
+  },
+  {
+   "sec": "combat",
+   "id": "e3-1-7",
+   "title": "背击",
+   "before": 409,
+   "after": 309,
+   "demos": 0
+  },
+  {
+   "sec": "combat",
+   "id": "e3-1-8",
+   "title": "暴击结算",
+   "before": 432,
+   "after": 393,
+   "demos": 0
+  },
+  {
+   "sec": "combat",
+   "id": "e3-1-9",
+   "title": "吸血结算",
+   "before": 307,
+   "after": 257,
+   "demos": 0
+  },
+  {
+   "sec": "combat",
+   "id": "e3-1-10",
+   "title": "荆棘结算",
+   "before": 366,
+   "after": 300,
+   "demos": 0
+  },
+  {
+   "sec": "combat",
+   "id": "e3-2-1",
+   "title": "碰撞伤害",
+   "before": 336,
+   "after": 288,
+   "demos": 0
+  },
+  {
+   "sec": "combat",
+   "id": "e3-2-2",
+   "title": "撞基地伤害",
+   "before": 371,
+   "after": 317,
+   "demos": 0
+  },
+  {
+   "sec": "combat",
+   "id": "e3-2-3",
+   "title": "持续伤害",
+   "before": 362,
+   "after": 267,
+   "demos": 0
+  },
+  {
+   "sec": "combat",
+   "id": "e3-2-4",
+   "title": "附加真实伤害",
+   "before": 265,
+   "after": 200,
+   "demos": 0
+  },
+  {
+   "sec": "combat",
+   "id": "e3-2-5",
+   "title": "闪避与全程免疫的差别",
+   "before": 328,
+   "after": 274,
+   "demos": 0
+  },
+  {
+   "sec": "combat",
+   "id": "e3-3-1",
+   "title": "眩晕",
+   "before": 278,
+   "after": 217,
+   "demos": 0
+  },
+  {
+   "sec": "combat",
+   "id": "e3-3-2",
+   "title": "击退",
+   "before": 273,
+   "after": 230,
+   "demos": 0
+  },
+  {
+   "sec": "combat",
+   "id": "e3-3-3",
+   "title": "拉近",
+   "before": 285,
+   "after": 260,
+   "demos": 0
+  },
+  {
+   "sec": "combat",
+   "id": "e3-3-4",
+   "title": "控制复写的时机",
+   "before": 194,
+   "after": 171,
+   "demos": 0
+  },
+  {
+   "sec": "combat",
+   "id": "e3-3-5",
+   "title": "控制的计时与递减",
+   "before": 248,
+   "after": 208,
+   "demos": 0
+  },
+  {
+   "sec": "combat",
+   "id": "e3-3-6",
+   "title": "面板修饰的到期回滚",
+   "before": 308,
+   "after": 255,
+   "demos": 0
+  },
+  {
+   "sec": "combat",
+   "id": "e3-4-1",
+   "title": "行动经济：一帧一个动作",
+   "before": 582,
+   "after": 402,
+   "demos": 1
+  },
+  {
+   "sec": "combat",
+   "id": "e3-4-2",
+   "title": "五类位置动作",
+   "before": 340,
+   "after": 294,
+   "demos": 0
+  },
+  {
+   "sec": "combat",
+   "id": "e3-4-3",
+   "title": "转向",
+   "before": 313,
+   "after": 239,
+   "demos": 0
+  },
+  {
+   "sec": "combat",
+   "id": "e3-4-4",
+   "title": "防御",
+   "before": 317,
+   "after": 279,
+   "demos": 0
+  },
+  {
+   "sec": "combat",
+   "id": "e3-4-5",
+   "title": "统一落位与穿人",
+   "before": 360,
+   "after": 332,
+   "demos": 0
+  },
+  {
+   "sec": "combat",
+   "id": "e3-4-6",
+   "title": "死亡时序：本帧仍能行动",
+   "before": 269,
+   "after": 226,
+   "demos": 0
+  },
+  {
+   "sec": "skill",
+   "id": "e4-1-1",
+   "title": "近战",
+   "before": 507,
+   "after": 437,
+   "demos": 1
+  },
+  {
+   "sec": "skill",
+   "id": "e4-1-2",
+   "title": "平射",
+   "before": 406,
+   "after": 370,
+   "demos": 1
+  },
+  {
+   "sec": "skill",
+   "id": "e4-1-3",
+   "title": "定点",
+   "before": 433,
+   "after": 348,
+   "demos": 1
+  },
+  {
+   "sec": "skill",
+   "id": "e4-1-4",
+   "title": "位移",
+   "before": 413,
+   "after": 359,
+   "demos": 1
+  },
+  {
+   "sec": "skill",
+   "id": "e4-1-5",
+   "title": "专属形态 · 16 个",
+   "before": 45,
+   "after": 45,
+   "demos": 16
+  },
+  {
+   "sec": "skill",
+   "id": "e4-2-1",
+   "title": "技能倍率",
+   "before": 350,
+   "after": 324,
+   "demos": 0
+  },
+  {
+   "sec": "skill",
+   "id": "e4-2-2",
+   "title": "冷却",
+   "before": 390,
+   "after": 335,
+   "demos": 0
+  },
+  {
+   "sec": "skill",
+   "id": "e4-2-3",
+   "title": "消耗",
+   "before": 504,
+   "after": 517,
+   "demos": 0
+  },
+  {
+   "sec": "skill",
+   "id": "e4-2-4",
+   "title": "射程",
+   "before": 380,
+   "after": 300,
+   "demos": 0
+  },
+  {
+   "sec": "skill",
+   "id": "e4-2-5",
+   "title": "范围",
+   "before": 291,
+   "after": 272,
+   "demos": 0
+  },
+  {
+   "sec": "skill",
+   "id": "e4-2-6",
+   "title": "弹幕数",
+   "before": 335,
+   "after": 271,
+   "demos": 0
+  },
+  {
+   "sec": "skill",
+   "id": "e4-2-7",
+   "title": "弹幕等级",
+   "before": 808,
+   "after": 752,
+   "demos": 1
+  },
+  {
+   "sec": "skill",
+   "id": "e4-2-8",
+   "title": "位移距离",
+   "before": 267,
+   "after": 226,
+   "demos": 0
+  },
+  {
+   "sec": "skill",
+   "id": "e4-2-9",
+   "title": "衰减",
+   "before": 290,
+   "after": 270,
+   "demos": 0
+  },
+  {
+   "sec": "skill",
+   "id": "e4-2-10",
+   "title": "可穿人",
+   "before": 231,
+   "after": 194,
+   "demos": 0
+  },
+  {
+   "sec": "skill",
+   "id": "e4-2-11",
+   "title": "是否造成伤害",
+   "before": 263,
+   "after": 198,
+   "demos": 0
+  },
+  {
+   "sec": "skill",
+   "id": "e4-2-12",
+   "title": "位移全程免疫",
+   "before": 252,
+   "after": 189,
+   "demos": 0
+  },
+  {
+   "sec": "skill",
+   "id": "e4-2-13",
+   "title": "位移方向",
+   "before": 235,
+   "after": 175,
+   "demos": 0
+  },
+  {
+   "sec": "skill",
+   "id": "e4-2-14",
+   "title": "落点与索敌",
+   "before": 263,
+   "after": 180,
+   "demos": 0
+  },
+  {
+   "sec": "skill",
+   "id": "e4-3-1",
+   "title": "冷却门",
+   "before": 197,
+   "after": 147,
+   "demos": 0
+  },
+  {
+   "sec": "skill",
+   "id": "e4-3-2",
+   "title": "资源门",
+   "before": 289,
+   "after": 244,
+   "demos": 0
+  },
+  {
+   "sec": "skill",
+   "id": "e4-3-3",
+   "title": "射程门",
+   "before": 246,
+   "after": 183,
+   "demos": 0
+  },
+  {
+   "sec": "skill",
+   "id": "e4-3-4",
+   "title": "施放顺序与拒绝原因汇总",
+   "before": 276,
+   "after": 231,
+   "demos": 0
+  },
+  {
+   "sec": "skill",
+   "id": "e4-4-1",
+   "title": "一发弹幕带哪些信息",
+   "before": 249,
+   "after": 243,
+   "demos": 0
+  },
+  {
+   "sec": "skill",
+   "id": "e4-4-6",
+   "title": "互撞矩阵",
+   "before": 315,
+   "after": 252,
+   "demos": 1
+  },
+  {
+   "sec": "skill",
+   "id": "e4-4-7",
+   "title": "同级双消",
+   "before": 266,
+   "after": 217,
+   "demos": 1
+  },
+  {
+   "sec": "skill",
+   "id": "e4-4-8",
+   "title": "定点弹幕不参与互撞",
+   "before": 261,
+   "after": 168,
+   "demos": 1
+  },
+  {
+   "sec": "skill",
+   "id": "e4-4-9",
+   "title": "同方不相撞",
+   "before": 168,
+   "after": 140,
+   "demos": 0
+  },
+  {
+   "sec": "skill",
+   "id": "e4-4-10",
+   "title": "接触时刻配对",
+   "before": 355,
+   "after": 307,
+   "demos": 1
+  },
+  {
+   "sec": "skill",
+   "id": "e4-4-11",
+   "title": "逐发独立判定：多弹/连发/霰弹",
+   "before": 235,
+   "after": 141,
+   "demos": 0
+  },
+  {
+   "sec": "skill",
+   "id": "e4-4-12",
+   "title": "范围弹幕的格判定",
+   "before": 213,
+   "after": 131,
+   "demos": 0
+  },
+  {
+   "sec": "skill",
+   "id": "e4-4-13",
+   "title": "直射的连续方程",
+   "before": 397,
+   "after": 321,
+   "demos": 0
+  },
+  {
+   "sec": "skill",
+   "id": "e4-4-14",
+   "title": "位移路径弹幕",
+   "before": 220,
+   "after": 173,
+   "demos": 0
+  },
+  {
+   "sec": "skill",
+   "id": "e4-4-15",
+   "title": "衰减系数",
+   "before": 217,
+   "after": 199,
+   "demos": 0
+  },
+  {
+   "sec": "skill",
+   "id": "e4-4-16",
+   "title": "当帧清场",
+   "before": 208,
+   "after": 156,
+   "demos": 0
+  }
+ ]
+}

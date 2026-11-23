@@ -303,10 +303,11 @@ const cond = {
   // 血量百分比：hp{op}maxHp×frac（语言无浮点比较，不能先除：arith '/' 会取整成 0）
   hpOf(who, op, frac) {
     const side = whoOf(who);
-    const hpPath = side === 'self' ? P.selfHp : P.enemyHp;
+    // 读血量是段位能力（蓝段起）→ 用专门节点类型，段位门控才能识别；不再直接 get(self.hp)
+    const hpNode = { type: side === 'self' ? 'hp_self' : 'hp_foe' };
     const maxPath = side === 'self' ? P.selfMaxHp : P.enemyMaxHp;
     if (!CMP_OPS.has(op)) fail(`hpOf 的比较运算符只能是 ${[...CMP_OPS].join(' / ')}，当前 ${describe(op)}`);
-    return cmpNode(op, getNode(hpPath), { type: 'arith', op: '*', left: getNode(maxPath), right: lit(fracOf(frac)) });
+    return cmpNode(op, hpNode, { type: 'arith', op: '*', left: getNode(maxPath), right: lit(fracOf(frac)) });
   },
   facingFoe() { return cmpNode('==', getNode(P.selfFacing), lit(1)); },
   facingAway() { return cmpNode('==', getNode(P.selfFacing), lit(-1)); },

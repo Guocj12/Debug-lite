@@ -219,9 +219,28 @@ async function ensureAssembled(base, token, { targetUid, pluginUid, wantSlotInde
     });
     replacedUid = occupied;
   }
-  await api(base, 'POST', '/api/v1/me/warehouse/assemble', {
-    token, body: { targetUid, pluginUid, slotIndex },
-  });
+  try {
+    await api(base, 'POST', '/api/v1/me/warehouse/assemble', {
+      token, body: { targetUid, pluginUid, slotIndex },
+    });
+  } catch (e) {
+    // 点数不足：点数按角色汇总，先卸掉同一角色其它槽的插件腾出点数，再重试一次
+    if (e && (e.code === 'points_exceeded' || /points_exceeded/.test(String(e.message || '')))) {
+      const whNow = await api(base, 'GET', '/api/v1/me/warehouse', { token });
+      const arrNow = [];
+      for (const arr of Object.values((whNow && whNow.buckets) || {})) for (const it of arr) arrNow.push(it);
+      const tgt = arrNow.find((x) => x && x.uid === targetUid);
+      const slotsNow = (tgt && tgt.slots) || [];
+      for (let i = 0; i < slotsNow.length; i++) {
+        const sl = slotsNow[i];
+        if (!sl || !sl.pluginUid || i === slotIndex) continue;
+        await api(base, 'POST', '/api/v1/me/warehouse/disassemble', { token, body: { targetUid, slotIndex: i } });
+      }
+      await api(base, 'POST', '/api/v1/me/warehouse/assemble', {
+        token, body: { targetUid, pluginUid, slotIndex },
+      });
+    } else { throw e; }
+  }
   return { status: replacedUid ? 'replaced' : 'assembled', slotIndex, replacedUid };
 }
 
@@ -479,7 +498,7 @@ async function cmdDeploy(ctx) {
   for (const n of dep.ai.notes || []) log(`       注意  ${n}`);
   log(`槽     ${dep.slot.slotId}${dep.slot.name ? `「${dep.slot.name}」` : ''}  出战槽=${dep.slot.targetActive}`);
   log(`快照   ${dep.snapshot ? dep.snapshot.hash : '(未返回)'}  complete=${dep.complete === null ? '?' : dep.complete}`);
-  log(`回读   aiId=${dep.readback.aiId}  hash匹配=${dep.readback.hashMatches ? 'YES' : 'NO'}`
+  log(`回读   aiId=${dep.readback.aiId} aiId匹配=${dep.readback.aiIdMatches === false ? 'NO' : 'YES'}  hash匹配=${dep.readback.hashMatches ? 'YES' : 'NO'}`
     + `  role=${dep.readback.roleTemplate || '-'}  skills=${(dep.readback.skills || []).join(',') || '-'}`);
   return {
     exitCode: dep.readback.hashMatches ? 0 : 1,
@@ -489,6 +508,23 @@ async function cmdDeploy(ctx) {
       ai: dep.ai, aiId: dep.aiId, slot: dep.slot, snapshot: dep.snapshot, complete: dep.complete, readback: dep.readback,
     },
   };
+}
+
+async function cmdSetTier(ctx) {
+  const tier = String(ctx.tier || '');
+  if (!tier) throw new Error('set-tier 需要 --tier <common|rare|epic|legendary|mythic>');
+  const res = await fetch(ctx.base + '/api/v1/dev/set-tier', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ account: ctx.name, tier }),
+  });
+  const j = await res.json().catch(() => null);
+  if (!j || !j.ok) {
+    const e = (j && j.error) || {};
+    throw new Error(`set-tier 失败 ${res.status} ${e.code || ''}: ${e.message || ''}`);
+  }
+  log(`段位   ${ctx.name} → ${j.data && j.data.tier}`);
+  return j;
 }
 
 async function cmdShow(ctx) {
@@ -563,8 +599,8 @@ async function main() {
     return args.help ? 0 : 2;
   }
   const sub = String(args._[0]).toLowerCase();
-  if (!['create', 'loadout', 'deploy', 'show'].includes(sub)) {
-    log(`未知子命令 ${JSON.stringify(args._[0])}；可用：create / loadout / deploy / show`);
+  if (!['create', 'loadout', 'deploy', 'show', 'set-tier'].includes(sub)) {
+    log(`未知子命令 ${JSON.stringify(args._[0])}；可用：create / set-tier / loadout / deploy / show`);
     log('');
     log(USAGE);
     return 2;
@@ -588,6 +624,7 @@ async function main() {
     slotSpec: args.slot === undefined ? 'slot1' : String(args.slot),
     activate: sub === 'deploy' ? args['no-activate'] !== true : args.activate === true,
     noReplace: args['no-replace'] === true,
+    tier: args.tier === undefined ? null : String(args.tier),
     loginRetries: Math.max(0, Number.parseInt(args['login-retries'] === undefined ? '2' : String(args['login-retries']), 10) || 0),
   };
 
@@ -600,7 +637,8 @@ async function main() {
     ctx.token = session.token;
     ctx.publicId = session.publicId || me.publicId || null;
     log(`账号   ${session.nickname || ctx.name}  publicId=${ctx.publicId || '?'}  tier=${me.tier || '?'}`);
-    if (sub === 'loadout') result = await cmdLoadout(ctx);
+    if (sub === 'set-tier') result = await cmdSetTier(ctx);
+    else if (sub === 'loadout') result = await cmdLoadout(ctx);
     else if (sub === 'deploy') result = await cmdDeploy(ctx);
     else result = await cmdShow(ctx);
   }

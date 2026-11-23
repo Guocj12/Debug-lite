@@ -3,13 +3,15 @@
   "_pending": "① sp/mp 相关（pct/flat/回复）的标准值依赖资源等价权重，待 §8-T2（技能设计）校准；② `rp_critdmg` 按'假设角色暴击率 50%'给值、`rp_lowhp` 按'阈值期占 1/3 战斗时长'给值，待 §8-T8 标定；③ 上述条目标 `_pending` 字段，机制已完整实现，仅数值待定。",
   "_tiers_field": "可选字段 `tiers`（允许的档位序号数组，元素 1..3；缺省 = 全部 3 档）。2026-11-21 用户口径：『那几个特殊插件就别做档位了，可以有些只有一档/二档/三档』→ 再生类（rp_regen / rp_sp_regen / rp_mp_regen）只保留 1 档（原三档数值相同 = 没差异，故不用『数值恰好相同』凑）。消费方：server/dev/grant.js（发装按 tiers 生成档位）、server/core/items.js（掉落时把系数夹进允许档位段，保证只出该档）。",
   "_contract": "docs/content-design.md §5/§6/§7；docs/items-data.md",
+  "_family_field": "`family` 字段（2026-11-22 用户口径：『具体点数不要写在名字里，同类型不同点数物品算作同一物品，在详情里再展示点数和数值差异』）。取值 = id 去掉 `_cN` 档位后缀后的基名；无家族的单件插件 = 自身 id。家族内成员 name 完全一致、pointCost 各自保留 → 仓库里显示成同一件物品的不同点数版本，差异只在详情面板列出。id 仍是唯一键（存档 / 装配 / 掉落 / 图鉴 / facts 全按 id 引用，没有任何地方按 name 匹配）。",
   "plugins": [
     {
       "id": "rp_atk_pct_c1",
+      "family": "rp_atk_pct",
       "kind": "rolePlugin",
       "slot": "atk",
       "category": "攻击提升",
-      "name": "攻击提升·百分比（1 点）",
+      "name": "攻击提升·百分比",
       "desc": "攻击 +8.5%（标准值，随品质浮动）",
       "pointCost": 1,
       "affixes": [
@@ -22,10 +24,12 @@
         }
       ],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "rare"
     },
     {
       "id": "rp_atk_pct",
+      "family": "rp_atk_pct",
       "kind": "rolePlugin",
       "slot": "atk",
       "category": "攻击提升",
@@ -42,14 +46,16 @@
         }
       ],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "rare"
     },
     {
       "id": "rp_atk_pct_c3",
+      "family": "rp_atk_pct",
       "kind": "rolePlugin",
       "slot": "atk",
       "category": "攻击提升",
-      "name": "攻击提升·百分比（3 点）",
+      "name": "攻击提升·百分比",
       "desc": "攻击 +25.5%（标准值，随品质浮动）",
       "pointCost": 3,
       "affixes": [
@@ -62,14 +68,16 @@
         }
       ],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "rare"
     },
     {
       "id": "rp_atk_flat_c1",
+      "family": "rp_atk_flat",
       "kind": "rolePlugin",
       "slot": "atk",
       "category": "攻击提升",
-      "name": "攻击提升·数值（1 点）",
+      "name": "攻击提升·数值",
       "desc": "攻击 +1.275（标准值，随品质浮动）",
       "pointCost": 1,
       "affixes": [
@@ -77,15 +85,17 @@
           "id": "atk_flat",
           "desc": "攻击 +1.275",
           "params": {
-            "v": 1.275
+            "v": 0.89
           }
         }
       ],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "common"
     },
     {
       "id": "rp_atk_flat",
+      "family": "rp_atk_flat",
       "kind": "rolePlugin",
       "slot": "atk",
       "category": "攻击提升",
@@ -97,19 +107,21 @@
           "id": "atk_flat",
           "desc": "攻击 +2.55",
           "params": {
-            "v": 2.55
+            "v": 1.78
           }
         }
       ],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "common"
     },
     {
       "id": "rp_atk_flat_c3",
+      "family": "rp_atk_flat",
       "kind": "rolePlugin",
       "slot": "atk",
       "category": "攻击提升",
-      "name": "攻击提升·数值（3 点）",
+      "name": "攻击提升·数值",
       "desc": "攻击 +3.825（标准值，随品质浮动）",
       "pointCost": 3,
       "affixes": [
@@ -117,19 +129,21 @@
           "id": "atk_flat",
           "desc": "攻击 +3.825",
           "params": {
-            "v": 3.825
+            "v": 2.68
           }
         }
       ],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "common"
     },
     {
       "id": "rp_hp_pct_c1",
+      "family": "rp_hp_pct",
       "kind": "rolePlugin",
       "slot": "hp",
       "category": "生命强化",
-      "name": "生命强化·百分比（1 点）",
+      "name": "生命强化·百分比",
       "desc": "生命 +8.5%（标准值，随品质浮动）",
       "pointCost": 1,
       "affixes": [
@@ -142,10 +156,12 @@
         }
       ],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "rare"
     },
     {
       "id": "rp_hp_pct",
+      "family": "rp_hp_pct",
       "kind": "rolePlugin",
       "slot": "hp",
       "category": "生命强化",
@@ -162,14 +178,16 @@
         }
       ],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "rare"
     },
     {
       "id": "rp_hp_pct_c3",
+      "family": "rp_hp_pct",
       "kind": "rolePlugin",
       "slot": "hp",
       "category": "生命强化",
-      "name": "生命强化·百分比（3 点）",
+      "name": "生命强化·百分比",
       "desc": "生命 +25.5%（标准值，随品质浮动）",
       "pointCost": 4,
       "affixes": [
@@ -182,14 +200,16 @@
         }
       ],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "rare"
     },
     {
       "id": "rp_hp_flat_c1",
+      "family": "rp_hp_flat",
       "kind": "rolePlugin",
       "slot": "hp",
       "category": "生命强化",
-      "name": "生命强化·数值（1 点）",
+      "name": "生命强化·数值",
       "desc": "生命 +8.075（标准值，随品质浮动）",
       "pointCost": 1,
       "affixes": [
@@ -202,10 +222,12 @@
         }
       ],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "common"
     },
     {
       "id": "rp_hp_flat",
+      "family": "rp_hp_flat",
       "kind": "rolePlugin",
       "slot": "hp",
       "category": "生命强化",
@@ -222,14 +244,16 @@
         }
       ],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "common"
     },
     {
       "id": "rp_hp_flat_c3",
+      "family": "rp_hp_flat",
       "kind": "rolePlugin",
       "slot": "hp",
       "category": "生命强化",
-      "name": "生命强化·数值（3 点）",
+      "name": "生命强化·数值",
       "desc": "生命 +24.225（标准值，随品质浮动）",
       "pointCost": 2,
       "affixes": [
@@ -242,14 +266,16 @@
         }
       ],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "common"
     },
     {
       "id": "rp_def_flat_c1",
+      "family": "rp_def_flat",
       "kind": "rolePlugin",
       "slot": "def",
       "category": "防御强化",
-      "name": "防御强化·数值（1 点）",
+      "name": "防御强化·数值",
       "desc": "防御 +4.08（标准值，按 (def+defK) 基准；随品质浮动）",
       "pointCost": 1,
       "affixes": [
@@ -262,10 +288,12 @@
         }
       ],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "common"
     },
     {
       "id": "rp_def_flat",
+      "family": "rp_def_flat",
       "kind": "rolePlugin",
       "slot": "def",
       "category": "防御强化",
@@ -282,14 +310,16 @@
         }
       ],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "common"
     },
     {
       "id": "rp_def_flat_c3",
+      "family": "rp_def_flat",
       "kind": "rolePlugin",
       "slot": "def",
       "category": "防御强化",
-      "name": "防御强化·数值（3 点）",
+      "name": "防御强化·数值",
       "desc": "防御 +12.24（标准值，按 (def+defK) 基准；随品质浮动）",
       "pointCost": 3,
       "affixes": [
@@ -302,14 +332,16 @@
         }
       ],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "common"
     },
     {
       "id": "rp_sp_opt_c1",
+      "family": "rp_sp_opt",
       "kind": "rolePlugin",
       "slot": "sp",
       "category": "SP 优化",
-      "name": "SP 优化·上限（1 点）",
+      "name": "SP 优化·上限",
       "desc": "SP 上限 +8.5%（标准值，随品质浮动）",
       "pointCost": 1,
       "_pending": "T2",
@@ -323,10 +355,12 @@
         }
       ],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "rare"
     },
     {
       "id": "rp_sp_opt",
+      "family": "rp_sp_opt",
       "kind": "rolePlugin",
       "slot": "sp",
       "category": "SP 优化",
@@ -334,7 +368,7 @@
       "desc": "SP 上限 +17%（标准值，随品质浮动）",
       "pointCost": 1,
       "_pending": "T2",
-      "unlockTier": "legendary",
+      "unlockTier": "rare",
       "affixes": [
         {
           "id": "sp_cap",
@@ -349,10 +383,11 @@
     },
     {
       "id": "rp_sp_opt_c3",
+      "family": "rp_sp_opt",
       "kind": "rolePlugin",
       "slot": "sp",
       "category": "SP 优化",
-      "name": "SP 优化·上限（3 点）",
+      "name": "SP 优化·上限",
       "desc": "SP 上限 +25.5%（标准值，随品质浮动）",
       "pointCost": 1,
       "_pending": "T2",
@@ -366,14 +401,16 @@
         }
       ],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "rare"
     },
     {
       "id": "rp_sp_flat_c1",
+      "family": "rp_sp_flat",
       "kind": "rolePlugin",
       "slot": "sp",
       "category": "SP 强化",
-      "name": "SP 强化·数值（1 点）",
+      "name": "SP 强化·数值",
       "desc": "SP +6.205（标准值，随品质浮动）",
       "pointCost": 1,
       "_pending": "T2",
@@ -387,10 +424,12 @@
         }
       ],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "common"
     },
     {
       "id": "rp_sp_flat",
+      "family": "rp_sp_flat",
       "kind": "rolePlugin",
       "slot": "sp",
       "category": "SP 强化",
@@ -408,14 +447,16 @@
         }
       ],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "common"
     },
     {
       "id": "rp_sp_flat_c3",
+      "family": "rp_sp_flat",
       "kind": "rolePlugin",
       "slot": "sp",
       "category": "SP 强化",
-      "name": "SP 强化·数值（3 点）",
+      "name": "SP 强化·数值",
       "desc": "SP +18.615（标准值，随品质浮动）",
       "pointCost": 1,
       "_pending": "T2",
@@ -429,14 +470,16 @@
         }
       ],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "common"
     },
     {
       "id": "rp_mp_opt_c1",
+      "family": "rp_mp_opt",
       "kind": "rolePlugin",
       "slot": "mp",
       "category": "MP 优化",
-      "name": "MP 优化·上限（1 点）",
+      "name": "MP 优化·上限",
       "desc": "MP 上限 +8.5%（标准值，随品质浮动）",
       "pointCost": 1,
       "_pending": "T2",
@@ -450,10 +493,12 @@
         }
       ],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "rare"
     },
     {
       "id": "rp_mp_opt",
+      "family": "rp_mp_opt",
       "kind": "rolePlugin",
       "slot": "mp",
       "category": "MP 优化",
@@ -471,14 +516,16 @@
         }
       ],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "rare"
     },
     {
       "id": "rp_mp_opt_c3",
+      "family": "rp_mp_opt",
       "kind": "rolePlugin",
       "slot": "mp",
       "category": "MP 优化",
-      "name": "MP 优化·上限（3 点）",
+      "name": "MP 优化·上限",
       "desc": "MP 上限 +25.5%（标准值，随品质浮动）",
       "pointCost": 1,
       "_pending": "T2",
@@ -492,14 +539,16 @@
         }
       ],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "rare"
     },
     {
       "id": "rp_mp_flat_c1",
+      "family": "rp_mp_flat",
       "kind": "rolePlugin",
       "slot": "mp",
       "category": "MP 强化",
-      "name": "MP 强化·数值（1 点）",
+      "name": "MP 强化·数值",
       "desc": "MP +5.27（标准值，随品质浮动）",
       "pointCost": 1,
       "_pending": "T2",
@@ -513,10 +562,12 @@
         }
       ],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "common"
     },
     {
       "id": "rp_mp_flat",
+      "family": "rp_mp_flat",
       "kind": "rolePlugin",
       "slot": "mp",
       "category": "MP 强化",
@@ -534,14 +585,16 @@
         }
       ],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "common"
     },
     {
       "id": "rp_mp_flat_c3",
+      "family": "rp_mp_flat",
       "kind": "rolePlugin",
       "slot": "mp",
       "category": "MP 强化",
-      "name": "MP 强化·数值（3 点）",
+      "name": "MP 强化·数值",
       "desc": "MP +15.81（标准值，随品质浮动）",
       "pointCost": 1,
       "_pending": "T2",
@@ -555,10 +608,12 @@
         }
       ],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "common"
     },
     {
       "id": "rp_regen",
+      "family": "rp_regen",
       "kind": "rolePlugin",
       "slot": "special",
       "category": "回复",
@@ -578,10 +633,12 @@
         }
       ],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "common"
     },
     {
       "id": "rp_sp_regen",
+      "family": "rp_sp_regen",
       "kind": "rolePlugin",
       "slot": "sp",
       "category": "SP 优化",
@@ -602,10 +659,12 @@
         }
       ],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "rare"
     },
     {
       "id": "rp_mp_regen",
+      "family": "rp_mp_regen",
       "kind": "rolePlugin",
       "slot": "mp",
       "category": "MP 优化",
@@ -626,10 +685,12 @@
         }
       ],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "rare"
     },
     {
       "id": "rp_dodge",
+      "family": "rp_dodge",
       "kind": "rolePlugin",
       "slot": "special",
       "category": "闪避",
@@ -646,14 +707,16 @@
         }
       ],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "mythic"
     },
     {
       "id": "rp_dodge_c3",
+      "family": "rp_dodge",
       "kind": "rolePlugin",
       "slot": "special",
       "category": "闪避",
-      "name": "闪避（3 点）",
+      "name": "闪避",
       "desc": "闪避率 +20.32%（标准值，随品质浮动）",
       "pointCost": 5,
       "affixes": [
@@ -666,10 +729,12 @@
         }
       ],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "mythic"
     },
     {
       "id": "rp_crit",
+      "family": "rp_crit",
       "kind": "rolePlugin",
       "slot": "special",
       "category": "暴击",
@@ -686,14 +751,16 @@
         }
       ],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "epic"
     },
     {
       "id": "rp_crit_c3",
+      "family": "rp_crit",
       "kind": "rolePlugin",
       "slot": "special",
       "category": "暴击",
-      "name": "暴击（3 点）",
+      "name": "暴击",
       "desc": "暴击率 +25.5%（标准值，随品质浮动）",
       "pointCost": 3,
       "affixes": [
@@ -706,10 +773,12 @@
         }
       ],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "epic"
     },
     {
       "id": "rp_lifesteal",
+      "family": "rp_lifesteal",
       "kind": "rolePlugin",
       "slot": "special",
       "category": "吸血",
@@ -726,14 +795,16 @@
         }
       ],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "legendary"
     },
     {
       "id": "rp_lifesteal_c3",
+      "family": "rp_lifesteal",
       "kind": "rolePlugin",
       "slot": "special",
       "category": "吸血",
-      "name": "吸血（3 点）",
+      "name": "吸血",
       "desc": "吸血 +25.5%（标准值，随品质浮动）",
       "pointCost": 3,
       "affixes": [
@@ -746,10 +817,12 @@
         }
       ],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "legendary"
     },
     {
       "id": "rp_thorns",
+      "family": "rp_thorns",
       "kind": "rolePlugin",
       "slot": "special",
       "category": "荆棘",
@@ -766,14 +839,16 @@
         }
       ],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "legendary"
     },
     {
       "id": "rp_thorns_c3",
+      "family": "rp_thorns",
       "kind": "rolePlugin",
       "slot": "special",
       "category": "荆棘",
-      "name": "荆棘（3 点）",
+      "name": "荆棘",
       "desc": "受击反弹 攻击者攻击力 × 17%（标准值，随品质浮动）",
       "pointCost": 4,
       "affixes": [
@@ -786,10 +861,12 @@
         }
       ],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "legendary"
     },
     {
       "id": "rp_critdmg",
+      "family": "rp_critdmg",
       "kind": "rolePlugin",
       "slot": "special",
       "category": "致命",
@@ -807,10 +884,12 @@
         }
       ],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "epic"
     },
     {
       "id": "rp_lowhp",
+      "family": "rp_lowhp",
       "kind": "rolePlugin",
       "slot": "special",
       "category": "背水",
@@ -828,10 +907,12 @@
         }
       ],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "legendary"
     },
     {
       "id": "sk_mult",
+      "family": "sk_mult",
       "kind": "skillPlugin",
       "slot": "general",
       "category": "增伤",
@@ -847,10 +928,12 @@
         }
       ],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "common"
     },
     {
       "id": "sk_crit",
+      "family": "sk_crit",
       "kind": "skillPlugin",
       "slot": "general",
       "category": "暴击",
@@ -866,10 +949,12 @@
         }
       ],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "epic"
     },
     {
       "id": "sk_critdmg",
+      "family": "sk_critdmg",
       "kind": "skillPlugin",
       "slot": "general",
       "category": "致命",
@@ -885,10 +970,12 @@
         }
       ],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "legendary"
     },
     {
       "id": "sk_cd_down",
+      "family": "sk_cd_down",
       "kind": "skillPlugin",
       "slot": "general",
       "category": "冷却",
@@ -904,10 +991,12 @@
         }
       ],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "rare"
     },
     {
       "id": "sk_sp_down",
+      "family": "sk_sp_down",
       "kind": "skillPlugin",
       "slot": "general",
       "category": "减耗",
@@ -923,10 +1012,12 @@
         }
       ],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "rare"
     },
     {
       "id": "sk_mp_down",
+      "family": "sk_mp_down",
       "kind": "skillPlugin",
       "slot": "general",
       "category": "减耗",
@@ -942,10 +1033,12 @@
         }
       ],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "rare"
     },
     {
       "id": "sk_true",
+      "family": "sk_true",
       "kind": "skillPlugin",
       "slot": "general",
       "category": "真伤",
@@ -968,10 +1061,12 @@
         }
       ],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "epic"
     },
     {
       "id": "ex_longsword",
+      "family": "ex_longsword",
       "kind": "skillPlugin",
       "slot": "exclusive",
       "category": "近战·双刀",
@@ -991,20 +1086,22 @@
           ],
           "cost": {
             "hp": 0,
-            "mp": 8,
-            "sp": 25
+            "mp": 12,
+            "sp": 38
           },
-          "cooldown": 5
+          "cooldown": 7
         }
       },
       "animKey": "ex_longsword",
       "sfxKey": "cast_longsword",
       "affixes": [],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "epic"
     },
     {
       "id": "ex_dagger",
+      "family": "ex_dagger",
       "kind": "skillPlugin",
       "slot": "exclusive",
       "category": "近战·匕首",
@@ -1022,13 +1119,13 @@
             0,
             1
           ],
-          "multiplier": 0.9,
+          "multiplier": 2.34,
           "cost": {
             "hp": 0,
-            "mp": 3,
-            "sp": 10
+            "mp": 5,
+            "sp": 15
           },
-          "cooldown": 2
+          "cooldown": 4
         },
         "specials": {
           "critChance": 0.25,
@@ -1039,10 +1136,12 @@
       "sfxKey": "cast_dagger",
       "affixes": [],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "rare"
     },
     {
       "id": "ex_whirl",
+      "family": "ex_whirl",
       "kind": "skillPlugin",
       "slot": "exclusive",
       "category": "近战·旋风斩",
@@ -1062,20 +1161,22 @@
           ],
           "cost": {
             "hp": 0,
-            "mp": 4,
-            "sp": 13
+            "mp": 6,
+            "sp": 20
           },
-          "cooldown": 3
+          "cooldown": 5
         }
       },
       "animKey": "ex_whirl",
       "sfxKey": "cast_whirl",
       "affixes": [],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "rare"
     },
     {
       "id": "ex_hammer",
+      "family": "ex_hammer",
       "kind": "skillPlugin",
       "slot": "exclusive",
       "category": "近战·重锤",
@@ -1095,10 +1196,10 @@
           ],
           "cost": {
             "hp": 0,
-            "mp": 10,
-            "sp": 29
+            "mp": 15,
+            "sp": 44
           },
-          "cooldown": 5
+          "cooldown": 7
         },
         "hitEffects": [
           {
@@ -1112,10 +1213,12 @@
       "sfxKey": "cast_hammer",
       "affixes": [],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "legendary"
     },
     {
       "id": "ex_pierce",
+      "family": "ex_pierce",
       "kind": "skillPlugin",
       "slot": "exclusive",
       "category": "平射·穿甲",
@@ -1130,23 +1233,25 @@
         ],
         "overrides": {
           "bulletLevel": 1,
-          "multiplier": 1.1,
+          "multiplier": 1.4,
           "cost": {
             "hp": 0,
-            "mp": 14,
-            "sp": 4
+            "mp": 21,
+            "sp": 6
           },
-          "cooldown": 5
+          "cooldown": 7
         }
       },
       "animKey": "ex_pierce",
       "sfxKey": "cast_pierce",
       "affixes": [],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "rare"
     },
     {
       "id": "ex_rapid",
+      "family": "ex_rapid",
       "kind": "skillPlugin",
       "slot": "exclusive",
       "category": "平射·连射",
@@ -1165,10 +1270,10 @@
           "multiplier": 0.45,
           "cost": {
             "hp": 0,
-            "mp": 11,
-            "sp": 3
+            "mp": 17,
+            "sp": 5
           },
-          "cooldown": 2
+          "cooldown": 4
         },
         "qualityOverrides": {
           "common": {
@@ -1192,10 +1297,12 @@
       "sfxKey": "cast_rapid",
       "affixes": [],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "rare"
     },
     {
       "id": "ex_scatter",
+      "family": "ex_scatter",
       "kind": "skillPlugin",
       "slot": "exclusive",
       "category": "平射·霰弹",
@@ -1215,10 +1322,10 @@
           "multiplier": 0.5,
           "cost": {
             "hp": 0,
-            "mp": 21,
-            "sp": 7
+            "mp": 32,
+            "sp": 11
           },
-          "cooldown": 5
+          "cooldown": 7
         },
         "hitEffects": [
           {
@@ -1236,10 +1343,12 @@
       "sfxKey": "cast_scatter",
       "affixes": [],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "epic"
     },
     {
       "id": "ex_snipe",
+      "family": "ex_snipe",
       "kind": "skillPlugin",
       "slot": "exclusive",
       "category": "平射·狙击",
@@ -1258,10 +1367,10 @@
           "multiplier": 1,
           "cost": {
             "hp": 0,
-            "mp": 17,
-            "sp": 5
+            "mp": 26,
+            "sp": 8
           },
-          "cooldown": 3
+          "cooldown": 5
         },
         "specials": {
           "critChance": 0.3,
@@ -1272,10 +1381,12 @@
       "sfxKey": "cast_snipe",
       "affixes": [],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "legendary"
     },
     {
       "id": "ex_fireball",
+      "family": "ex_fireball",
       "kind": "skillPlugin",
       "slot": "exclusive",
       "category": "定点·火球",
@@ -1298,10 +1409,10 @@
           "multiplier": 1,
           "cost": {
             "hp": 0,
-            "mp": 29,
-            "sp": 10
+            "mp": 44,
+            "sp": 15
           },
-          "cooldown": 6
+          "cooldown": 8
         },
         "hitEffects": [
           {
@@ -1319,10 +1430,12 @@
       "sfxKey": "cast_fireball",
       "affixes": [],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "epic"
     },
     {
       "id": "ex_rain",
+      "family": "ex_rain",
       "kind": "skillPlugin",
       "slot": "exclusive",
       "category": "定点·箭雨",
@@ -1345,20 +1458,22 @@
           "multiplier": 0.5,
           "cost": {
             "hp": 0,
-            "mp": 25,
-            "sp": 8
+            "mp": 38,
+            "sp": 12
           },
-          "cooldown": 5
+          "cooldown": 7
         }
       },
       "animKey": "ex_rain",
       "sfxKey": "cast_rain",
       "affixes": [],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "rare"
     },
     {
       "id": "ex_vine",
+      "family": "ex_vine",
       "kind": "skillPlugin",
       "slot": "exclusive",
       "category": "定点·藤蔓",
@@ -1381,8 +1496,8 @@
           "multiplier": 1,
           "cost": {
             "hp": 0,
-            "mp": 27,
-            "sp": 9
+            "mp": 18,
+            "sp": 6
           },
           "cooldown": 6
         },
@@ -1398,10 +1513,12 @@
       "sfxKey": "cast_vine",
       "affixes": [],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "rare"
     },
     {
       "id": "ex_curse",
+      "family": "ex_curse",
       "kind": "skillPlugin",
       "slot": "exclusive",
       "category": "定点·诅咒",
@@ -1424,10 +1541,10 @@
           "multiplier": 1,
           "cost": {
             "hp": 0,
-            "mp": 25,
-            "sp": 8
+            "mp": 38,
+            "sp": 12
           },
-          "cooldown": 5
+          "cooldown": 7
         },
         "hitEffects": [
           {
@@ -1442,10 +1559,12 @@
       "sfxKey": "cast_curse",
       "affixes": [],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "legendary"
     },
     {
       "id": "ex_bash",
+      "family": "ex_bash",
       "kind": "skillPlugin",
       "slot": "exclusive",
       "category": "位移·盾突",
@@ -1464,10 +1583,10 @@
           "multiplier": 0.8,
           "cost": {
             "hp": 0,
-            "mp": 10,
-            "sp": 30
+            "mp": 15,
+            "sp": 45
           },
-          "cooldown": 5
+          "cooldown": 7
         },
         "castEffects": [
           {
@@ -1493,10 +1612,12 @@
       "sfxKey": "cast_bash",
       "affixes": [],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "epic"
     },
     {
       "id": "ex_blink",
+      "family": "ex_blink",
       "kind": "skillPlugin",
       "slot": "exclusive",
       "category": "位移·瞬移",
@@ -1515,20 +1636,22 @@
           "fullDodgeDuring": true,
           "cost": {
             "hp": 0,
-            "mp": 11,
-            "sp": 31
+            "mp": 17,
+            "sp": 47
           },
-          "cooldown": 8
+          "cooldown": 10
         }
       },
       "animKey": "ex_blink",
       "sfxKey": "cast_blink",
       "affixes": [],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "legendary"
     },
     {
       "id": "ex_thrust",
+      "family": "ex_thrust",
       "kind": "skillPlugin",
       "slot": "exclusive",
       "category": "位移·突刺",
@@ -1548,10 +1671,10 @@
           "passThroughEnemy": true,
           "cost": {
             "hp": 0,
-            "mp": 7,
-            "sp": 19
+            "mp": 11,
+            "sp": 29
           },
-          "cooldown": 5
+          "cooldown": 7
         },
         "specials": {
           "critChance": 0.25,
@@ -1562,10 +1685,12 @@
       "sfxKey": "cast_thrust",
       "affixes": [],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "rare"
     },
     {
       "id": "ex_retreat",
+      "family": "ex_retreat",
       "kind": "skillPlugin",
       "slot": "exclusive",
       "category": "位移·后撤",
@@ -1583,10 +1708,10 @@
           "moveDir": "backward",
           "cost": {
             "hp": 0,
-            "mp": 4,
-            "sp": 11
+            "mp": 6,
+            "sp": 17
           },
-          "cooldown": 4
+          "cooldown": 6
         },
         "castEffects": [
           {
@@ -1601,7 +1726,8 @@
       "sfxKey": "cast_retreat",
       "affixes": [],
       "drop": true,
-      "dropWeight": 1
+      "dropWeight": 1,
+      "unlockTier": "rare"
     }
   ]
 }

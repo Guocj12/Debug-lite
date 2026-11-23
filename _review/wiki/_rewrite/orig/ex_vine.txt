@@ -1,0 +1,10 @@
+
+射程 {{f:plugin:ex_vine.merged.rangeText}}、冷却 {{f:plugin:ex_vine.merged.cooldown}}；命中 2 帧眩晕。绑定 
+定点
+，只吃 1 个专属槽。
+覆盖要点
+：倍率 {{f:plugin:ex_vine.merged.multiplier}}、射程 {{f:plugin:ex_vine.merged.rangeText}}、范围 {{f:plugin:ex_vine.merged.rangeText}}、距离衰减 {{f:plugin:ex_vine.merged.falloff}}、冷却 {{f:plugin:ex_vine.merged.cooldown}}、消耗法力 {{f:plugin:ex_vine.merged.cost.mp}} / 体力 {{f:plugin:ex_vine.merged.cost.sp}}、{{f:plugin:ex_vine.hitText}}
+装配期
+：冷却 {{f:plugin:ex_vine.assembly.cooldown}}、消耗法力 {{f:plugin:ex_vine.assembly.cost.mp}} / 体力 {{f:plugin:ex_vine.assembly.cost.sp}}：基础定点是冷却 {{f:plugin:ex_vine.baseAssembly.cooldown}}、法力 {{f:plugin:ex_vine.baseAssembly.cost.mp}}/体力 {{f:plugin:ex_vine.baseAssembly.cost.sp}}
+打法
+：强控：两帧白拿

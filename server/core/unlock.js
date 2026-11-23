@@ -76,7 +76,8 @@ function makeUnlock(logger, gating) {
   // 门控关闭（当前默认）→ 不分段位，恒返回**全部真实节点类型**（复制数组，调用方修改不外泄）
   function availableNodes(tier) {
     if (!gatingOn) return ALL_NODES.slice();
-    if (tierIndex(tier) === null) return [];
+    // 2026-11-22：段位缺失（老档案/开发号）按最低段位处理，否则门控一开可视内容全空。
+    if (tierIndex(tier) === null) tier = TIERS[0];
     const nodes = [...BASE_NODES];
     for (const perm of permissionsAt(tier)) {
       for (const nd of grantsOf(perm)) if (!nodes.includes(nd)) nodes.push(nd);
@@ -100,7 +101,8 @@ function makeUnlock(logger, gating) {
   // 门控关闭（当前默认）→ **原样返回**入参列表（不筛选、不复制）
   function filterByTier(list, tier) {
     if (!gatingOn) return list;
-    const n = tierIndex(tier);
+    // 2026-11-22：段位缺失按最低段位处理（同 availableNodes）
+    const n = tierIndex(tier === undefined || tier === null ? TIERS[0] : tier);
     if (n === null) return [];
     return list.filter((x) => {
       if (x.unlockTier === undefined || x.unlockTier === null) return true;
@@ -146,10 +148,26 @@ function makeUnlock(logger, gating) {
     return a !== null && b !== null && a <= b;
   }
 
+  // 2026-11-22：编辑器积木（16 个）的段位门控。返回该段位**可用的积木 id 列表**。
+  //   数据源 = ai-node-catalog.json（每块自带 quality / unlimited），与玩家实际能放的积木同一份表。
+  //   门控关闭 → 全部积木；段位缺失 → 按最低段位。
+  function availableBlocks(tier) {
+    const CAT = require('../data/ai-node-catalog.json').nodes;
+    if (!gatingOn) return CAT.map((n) => n.id);
+    const t = tier === undefined || tier === null ? TIERS[0] : tier;
+    const ti = tierIndex(t);
+    if (ti === null) return CAT.filter((n) => n.unlimited === true).map((n) => n.id);
+    return CAT.filter((n) => {
+      if (n.unlimited === true) return true;
+      const qi = tierIndex(n.quality || 'common');
+      return qi !== null && qi <= ti;
+    }).map((n) => n.id);
+  }
+
   // 实例自省：当前门控是否参与判定（测试/文档断言用；属性非函数，无覆盖率副作用）
   // withLogger / withGating 为实例级工厂，保证链式调用（withGating(true).withLogger(log)）不丢设置
   return {
-    tierIndex, isUnlocked, filterByTier, validateLoadout, availableNodes, gatingEnabled: gatingOn,
+    tierIndex, isUnlocked, filterByTier, validateLoadout, availableNodes, availableBlocks, gatingEnabled: gatingOn,
     withLogger: (lg) => makeUnlock(lg, gatingOn),
     withGating: (g) => makeUnlock(L, g),
   };

@@ -1,0 +1,10 @@
+
+距离 {{f:plugin:ex_blink.merged.distance}}、穿人、位移帧全程免疫、冷却 {{f:plugin:ex_blink.merged.cooldown}}。绑定 
+位移
+，只吃 1 个专属槽。
+覆盖要点
+：距离 {{f:plugin:ex_blink.merged.distance}}、可穿人、位移帧全程免疫、冷却 {{f:plugin:ex_blink.merged.cooldown}}、消耗法力 {{f:plugin:ex_blink.merged.cost.mp}} / 体力 {{f:plugin:ex_blink.merged.cost.sp}}
+装配期
+：冷却 {{f:plugin:ex_blink.assembly.cooldown}}、消耗法力 {{f:plugin:ex_blink.assembly.cost.mp}} / 体力 {{f:plugin:ex_blink.assembly.cost.sp}}：基础位移是冷却 {{f:plugin:ex_blink.baseAssembly.cooldown}}、法力 {{f:plugin:ex_blink.baseAssembly.cost.mp}}/体力 {{f:plugin:ex_blink.baseAssembly.cost.sp}}
+打法
+：逃逸 / 绕后

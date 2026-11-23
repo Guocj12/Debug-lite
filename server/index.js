@@ -1486,6 +1486,8 @@ function createHandler(logger, extraRoutes, runtime) {
         if (body === null) return failStatus(400, 'bad_json', '请求体不是合法 JSON');
         return respond(await rt.account.createAi({
           playerId: ctx.player.playerId, name: body.name, program: body.program, status: body.status, blueprint: body.blueprint,
+          // 2026-11-22：积木数量（编辑器权威口径 = 积木实例数）→ 服务端配额判定
+          nodeCounts: body.nodeCounts,
         }));
       },
     },
@@ -1695,6 +1697,38 @@ function createHandler(logger, extraRoutes, runtime) {
     //           standard?:true（默认）, markAi?:true（默认，打 flags.aiPlayer） }
     //   → { granted, requested, skipped, copies, quality, buckets:{role,skill,rolePlugin,skillPlugin,...}, counts }
     //   实现在 server/dev/grant.js（幂等：uid = (playerId,kind,templateId,quality,序号) 内容寻址）。
+    // 开发用：直接把账号段位改到目标值（AI 跑批需要按段位建号；仅 DL_DEV_ROSTER/DL_AI_PLAYER 下可用）
+    '/api/v1/dev/set-tier': {
+      auth: false,
+      tolerant: true,
+      handler: async (ctx) => {
+        const devOn = String(process.env.DL_DEV_ROSTER || '') === '1';
+        const aiOn = String(process.env.DL_AI_PLAYER || '') === '1';
+        if (!devOn && !aiOn) return failStatus(404, 'unknown_endpoint', '未知端点 POST /api/v1/dev/set-tier');
+        const body = bodyOf(ctx);
+        if (body === null) return failStatus(400, 'bad_json', '请求体不是合法 JSON');
+        const store = rt.store;
+        if (!store) return failStatus(503, 'store_off', '存储层未开启');
+        const archiveMod = require('./store/archive.js');
+        const TIERS = archiveMod.TIERS;
+        const tier = String(body.tier === undefined ? '' : body.tier);
+        if (!TIERS.includes(tier)) return failStatus(400, 'bad_request', `非法段位 ${tier}（可选：${TIERS.join('/')}）`);
+        const key = body.account === undefined ? (body.playerId === undefined ? '' : String(body.playerId)) : String(body.account);
+        if (key === '') return failStatus(400, 'bad_request', '需要 account');
+        let playerId = (rt.auth && typeof rt.auth.usernameIndexOf === 'function') ? rt.auth.usernameIndexOf(key) : null;
+        if (!playerId) {
+          for (const pid of store.listPlayerIds()) {
+            if (pid === key) { playerId = pid; break; }
+            const a = await store.loadArchive(pid);
+            if (a && (a.nickname === key || a.publicId === key)) { playerId = pid; break; }
+          }
+        }
+        if (!playerId) return failStatus(404, 'not_found', `找不到账号 ${key}`);
+        const r = await store.accountPatch({ playerId, tier, reason: 'dev set-tier' });
+        if (!r) return failStatus(500, 'patch_failed', '段位更新失败');
+        return { status: 200, payload: okEnvelope({ playerId, publicId: r.publicId || null, tier }, logger) };
+      },
+    },
     '/api/v1/dev/grant-items': {
       auth: false,
       tolerant: true,
@@ -1996,7 +2030,7 @@ function createHandler(logger, extraRoutes, runtime) {
             if (body === null) return failStatus(400, 'bad_json', '请求体不是合法 JSON');
             // D-178：优先按**蓝图**校验（前端无编译器，服务端编译并回带逐条中文错误）；退回 program（旧路径）
             return respond(await rt.account.validateAi({
-              playerId: c.player.playerId, program: body.program, blueprint: body.blueprint,
+              playerId: c.player.playerId, program: body.program, blueprint: body.blueprint, nodeCounts: body.nodeCounts,
             }));
           },
         }, ctx);
@@ -2024,6 +2058,7 @@ function createHandler(logger, extraRoutes, runtime) {
             return respond(await rt.account.updateAi({
               playerId: c.player.playerId, aiId,
               name: body.name, program: body.program, status: body.status, blueprint: body.blueprint,
+              nodeCounts: body.nodeCounts,
             }));
           },
         }, ctx);

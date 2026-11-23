@@ -1,0 +1,10 @@
+
+射程 {{f:plugin:ex_scatter.merged.rangeText}}、弹幕数 → 5、等级 {{f:plugin:ex_scatter.merged.bulletLevel}}、倍率 {{f:plugin:ex_scatter.merged.multiplier}}、{{f:plugin:ex_scatter.hitText}}。绑定 
+平射
+，只吃 1 个专属槽。
+覆盖要点
+：弹幕等级 {{f:plugin:ex_scatter.merged.bulletLevel}}、倍率 {{f:plugin:ex_scatter.merged.multiplier}}、弹幕数 {{f:plugin:ex_scatter.merged.bulletCount}}、射程 {{f:plugin:ex_scatter.merged.rangeText}}、冷却 {{f:plugin:ex_scatter.merged.cooldown}}、消耗法力 {{f:plugin:ex_scatter.merged.cost.mp}} / 体力 {{f:plugin:ex_scatter.merged.cost.sp}}、{{f:plugin:ex_scatter.hitText}}
+装配期
+：冷却 {{f:plugin:ex_scatter.assembly.cooldown}}、消耗法力 {{f:plugin:ex_scatter.assembly.cost.mp}} / 体力 {{f:plugin:ex_scatter.assembly.cost.sp}}：基础平射是冷却 {{f:plugin:ex_scatter.baseAssembly.cooldown}}、法力 {{f:plugin:ex_scatter.baseAssembly.cost.mp}}/体力 {{f:plugin:ex_scatter.baseAssembly.cost.sp}}
+打法
+：近距爆发 + 推人

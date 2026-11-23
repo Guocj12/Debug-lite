@@ -14,14 +14,36 @@
   "lowHpThreshold": 0.5,
   "defK": 40,
   "backstab": 1.5,
-  "critBonus": 1.0,
+  "critBonus": 0.7,
   "overtimeStart": 48,
   "overtimeRatio": 0.0625,
   "hardCapTick": 64,
-  "startX": { "p1": 224, "p2": 800 },
-  "startFacing": { "p1": 1, "p2": -1 },
+  "startX": {
+    "p1": 224,
+    "p2": 800
+  },
+  "startFacing": {
+    "p1": 1,
+    "p2": -1
+  },
   "bases": {
-    "p1": { "range": [-64, 0], "hp": 100, "maxHp": 100, "def": 64 },
-    "p2": { "range": [1024, 1088], "hp": 100, "maxHp": 100, "def": 64 }
+    "p1": {
+      "range": [
+        -64,
+        0
+      ],
+      "hp": 100,
+      "maxHp": 100,
+      "def": 64
+    },
+    "p2": {
+      "range": [
+        1024,
+        1088
+      ],
+      "hp": 100,
+      "maxHp": 100,
+      "def": 64
+    }
   }
 }

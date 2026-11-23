@@ -156,9 +156,9 @@ function presetOf(identity) {
   return variantOf(identity).preset;
 }
 
-// D-178：默认 AI 预设的**积木蓝图**形式。约束（否则新号无法自洽）：
-//   ① **只用绿档节点** —— 新号只自带绿档（且 starter 的默认 AI 必须等于身份派生的默认 AI，D-159）；
-//   ② 每个节点用量 ≤ 新手自带上限（`f_if`≤3、`f_seq`≤2、其余每种 1）。
+// D-178：默认 AI 预设的**积木蓝图**形式（历史导出，生产路径不消费：`buildDefaultLoadout` 直接用
+//   `defaultAiProgram()` 的 AST）。约束：① 只用绿档节点；② 每个节点用量在新手自带上限内
+//   （2026-11-22 起 = `if`≤2、`facing`/`gap` 各 1、基础动作不限量）。
 //   语义与旧 AST 版（`aiProgramOf`）一致的三条分支：太远 → 推进；敌人已在身后 → 后撤；否则开火；
 //   残血（按**血量百分比**，比旧的绝对值阈值更稳健）→ 防御。
 //   逐节点建新对象（AST 校验的环检测按对象引用判重 → 禁止复用同一节点对象）。
@@ -166,22 +166,23 @@ function blueprintOf(preset, sub) {
   const table = AI_VARIANT_PARAMS[preset] || AI_VARIANT_PARAMS.steady;
   const params = table[Number.isInteger(sub) && sub >= 0 && sub < table.length ? sub : 0];
   const slot = Number(String(params.slot).replace('skill:skill', '')) || 1;
-  const fire = () => aiBp('bp_fire', 'a_skill', { slot });
-  const stepBack = () => aiBp('bp_back', 'f_if', {}, [
-    aiBp('bp_back_c', 'c_gap_less', { x: 0 }), // 敌人已不在前方（越过/贴身）→ 后撤
-    aiBp('bp_back_a', 'a_retreat'),
+  /* 2026-11-22：节点词汇换成编辑器调色板那 16 个积木（a_skill/f_if/c_gap_less… 已下线） */
+  const fire = () => aiBp('bp_fire', 'skill', { slot });
+  const stepBack = () => aiBp('bp_back', 'if', {}, [
+    aiBp('bp_back_c', 'gap', { op: '<=', x: 0 }), // 敌人已不在前方（越过/贴身）→ 后撤
+    aiBp('bp_back_a', 'move', { dir: 'away' }),
     fire(),
   ]);
-  const stepForward = () => aiBp('bp_fwd', 'f_if', {}, [
-    aiBp('bp_fwd_c', 'c_gap_greater', { x: params.threshold }),
-    aiBp('bp_fwd_a', 'a_advance'),
+  const stepForward = () => aiBp('bp_fwd', 'if', {}, [
+    aiBp('bp_fwd_c', 'gap', { op: '>=', x: params.threshold }),
+    aiBp('bp_fwd_a', 'move', { dir: 'toward' }),
     stepBack(),
   ]);
   const body = params.defendHp === null
     ? [stepForward()]
-    : [aiBp('bp_def', 'f_if', {}, [
-      aiBp('bp_def_c', 'c_hp_below', { x: params.defendHp }),
-      aiBp('bp_def_a', 'a_defend'),
+    : [aiBp('bp_def', 'if', {}, [
+      aiBp('bp_def_c', 'hp_self', { x: params.defendHp }),
+      aiBp('bp_def_a', 'defend'),
       stepForward(),
     ])];
   return { type: 'blueprint', version: 1, body };
@@ -225,7 +226,11 @@ function defaultAiProgram() {
     type: 'program',
     version: 2,
     // 根 body 必须是 seq（ast.js 的 bad_root 契约：隐式主循环由 runtime 负责，body 是"每轮要跑的东西"）
-    body: aiSeq([{ type: 'loop', kind: 'while', cond: aiLit(true), body: aiSeq([turnWhenBack]) }]),
+    // 2026-11-22 修（段位门控）：原实现把 body 包在 `loop{while true}` 里，但 `loop` 是 **rare 段位锁**，
+    //   而新号默认段位是 common → validateLoadout 连带校验 loadout.ai 时直接 409 node_locked，
+    //   绿段新号连第一次配装都存不进去（只能先 deploy 换 AI 再 loadout）。
+    //   runtime 已有隐式主循环（body 每 tick 重跑），显式 loop 属多余；去掉后语义等价，且只用绿档节点。
+    body: aiSeq([turnWhenBack]),
   };
 }
 

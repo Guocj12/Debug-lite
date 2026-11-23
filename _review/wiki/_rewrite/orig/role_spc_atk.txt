@@ -1,0 +1,14 @@
+
+五维 
+{{f:role:role_spc_atk.hp}}/{{f:role:role_spc_atk.atk}}/{{f:role:role_spc_atk.def}}/{{f:role:role_spc_atk.sp}}/{{f:role:role_spc_atk.mp}}
+：HP/ATK/DEF/SP/MP，每帧回复法力 {{f:role:role_spc_atk.regenMp}}/体力 {{f:role:role_spc_atk.regenSp}}：装配期 ×0.75 向下取整、最低 1 → 实际各 {{f:role:role_spc_atk.regenAssembly}}。
+怎么打
+一刀顶别人两刀，但只够挨七下平砍
+关键数字
+{{f:role:role_spc_atk.reduceLine}}
+{{f:role:role_spc_atk.hitLine}}
+{{f:role:role_spc_atk.baseLine}}
+{{f:role:role_spc_atk.timeoutLine}}
+：模板数值会被品质系数与掉落类型修饰再乘一遍——图鉴里的数字是
+标准发装
+值，不是抽到的那件。

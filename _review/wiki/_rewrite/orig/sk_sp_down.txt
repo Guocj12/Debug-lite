@@ -1,0 +1,9 @@
+
+效果
+：{{f:plugin:sk_sp_down.affixes.0.label}}。
+点数
+：不耗点数，只占 1 个通用槽
+档位
+：{{f:plugin:sk_sp_down.tierLine}}
+打法
+：近战 / 位移：体力 {{f:skill:skill_melee.cost.sp}} → {{f:skill:skill_melee.spMinus}}，装配期 ×1.5 后 {{f:skill:skill_melee.assembly.cost.sp}} → {{f:skill:skill_melee.spAssemblyMinus}}

@@ -1,0 +1,38 @@
+
+平射的专属插件，把
+弹幕等级压到 1
+基础平射对穿甲
+项
+基础平射
+穿甲
+说明
+倍率
+{{f:skill:skill_straight.multiplier}}
+覆盖后不吃品质浮动
+弹幕等级
+{{f:skill:skill_straight.bulletLevel}}
+{{f:plugin:ex_pierce.merged.bulletLevel}}
+数字越小越强：对拼时穿甲吃掉对方弹幕
+射程
+{{f:skill:skill_straight.rangeText}}
+{{f:plugin:ex_pierce.merged.rangeText}}
+不变
+弹幕数
+{{f:skill:skill_straight.bulletCount}}
+{{f:plugin:ex_pierce.merged.bulletCount}}
+不变
+冷却
+{{f:skill:skill_straight.cooldown}}
+{{f:plugin:ex_pierce.merged.cooldown}}
+装配期 {{f:skill:skill_straight.assembly.cooldown}} → {{f:plugin:ex_pierce.assembly.cooldown}}
+消耗
+{{f:skill:skill_straight.costText}}
+{{f:plugin:ex_pierce.merged.costText}}
+装配期法力 11/体力 3 → 法力 21/体力 6
+装着它的实际表现：
+对拼必胜 + 换弹慢 + 单发偏低
+。
+它
+不叠加
+：一个技能只有一个专属槽，穿上就覆盖掉基础形态。
+和通用插件的关系：先覆盖形态，再乘通用倍率（1.10 × 1.085 = 1.194）。

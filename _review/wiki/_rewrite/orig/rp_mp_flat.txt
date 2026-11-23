@@ -1,0 +1,37 @@
+
+家族
+：法力槽里的
+固定加法力
+：补连放次数；和「法力循环」（每 tick 回 1）分工不同。
+装在哪：
+法力槽
+。这一家有 
+3 个版本
+，机制完全一样，只有点数与数值分档——
+点数不写进名字
+，挑哪一版看下面这张表（页首数值卡读的是数据表里的基名版）。
+3 档版本
+点数
+词条效果
+档位
+这个版本适合
+{{f:plugin:rp_mp_flat_c3.pointCost}} 点
+{{f:plugin:rp_mp_flat_c3.affixes.0.label}}
+{{f:plugin:rp_mp_flat_c3.tierShort}}
+定点流；同价更高值
+{{f:plugin:rp_mp_flat.pointCost}} 点
+{{f:plugin:rp_mp_flat.affixes.0.label}}
+{{f:plugin:rp_mp_flat.tierShort}}
+补连放次数
+{{f:plugin:rp_mp_flat_c1.pointCost}} 点
+{{f:plugin:rp_mp_flat_c1.affixes.0.label}}
+{{f:plugin:rp_mp_flat_c1.tierShort}}
+低 MP 角色补位
+适合
+：这 3 版都是 
+{{f:plugin:rp_mp_flat_c3.pointCost}} 点
+，同点数不用取舍，直接拿数值最高的那版（{{f:plugin:rp_mp_flat_c3.affixes.0.label}}）。
+怎么读这张表
+：点数 = 装进角色时消耗的插件点数；词条效果是该版本的标准值（实际发装会再乘品质系数）；档位是同一品质内部的强度细分。同一家族
+不能靠装两个版本叠自己
+——一件插件只能占一个槽。

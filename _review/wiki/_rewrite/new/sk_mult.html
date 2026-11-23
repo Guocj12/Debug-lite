@@ -1,0 +1,14 @@
+<p><b>增伤</b>是技能通用插件，占用 1 个通用槽。词条 {{f:plugin:sk_mult.affixes.0.label}}，档位 {{f:plugin:sk_mult.tierLine}}。</p>
+<table class="wg-tbl">
+<thead><tr><th>名称</th><th>词条</th><th>点数</th><th>档位</th></tr></thead>
+<tbody>
+<tr><td>增伤</td><td>倍率 {{f:plugin:sk_mult.affixes.0.signedValue}}</td><td>{{f:plugin:sk_mult.costText}}</td><td>{{f:plugin:sk_mult.tierShort}}</td></tr>
+<tr><td>暴击率</td><td>命中暴击率 {{f:plugin:sk_crit.affixes.0.signedValue}}</td><td>{{f:plugin:sk_crit.costText}}</td><td>{{f:plugin:sk_crit.tierShort}}</td></tr>
+<tr><td>暴击伤害</td><td>暴击倍率 {{f:plugin:sk_critdmg.affixes.0.signedValue}}</td><td>{{f:plugin:sk_critdmg.costText}}</td><td>{{f:plugin:sk_critdmg.tierShort}}</td></tr>
+<tr><td>冷却缩减</td><td>冷却 {{f:plugin:sk_cd_down.affixes.0.signedValue}}</td><td>{{f:plugin:sk_cd_down.costText}}</td><td>{{f:plugin:sk_cd_down.tierShort}}</td></tr>
+<tr><td>体力消耗</td><td>SP 消耗 {{f:plugin:sk_sp_down.affixes.0.signedValue}}</td><td>{{f:plugin:sk_sp_down.costText}}</td><td>{{f:plugin:sk_sp_down.tierShort}}</td></tr>
+<tr><td>法力消耗</td><td>MP 消耗 {{f:plugin:sk_mp_down.affixes.0.signedValue}}</td><td>{{f:plugin:sk_mp_down.costText}}</td><td>{{f:plugin:sk_mp_down.tierShort}}</td></tr>
+<tr><td>真实伤害</td><td>{{f:plugin:sk_true.affixes.0.signedValue}} 与 {{f:plugin:sk_true.affixes.1.label}}</td><td>{{f:plugin:sk_true.costText}}</td><td>{{f:plugin:sk_true.tierShort}}</td></tr>
+</tbody></table>
+<p>倍率乘算：两条各为 {{f:plugin:sk_mult.affixes.0.onePlusText}}，合计 {{f:plugin:sk_mult.affixes.0.twoStacksText}}。暴击伤害按 50% 暴击率折算为 {{f:plugin:sk_critdmg.affixes.0.at50CritText}}；冷却缩减只作用于高冷却技能：近战 {{f:skill:skill_melee.cd.without}} 降至 {{f:skill:skill_melee.cd.assembly}}，位移 {{f:skill:skill_displace.cd.without}} 降至 {{f:skill:skill_displace.cd.assembly}}，平射与定点受 {{f:consts.assembly.cooldownMin}} 帧下限约束；</p>
+<p>体力消耗：近战与位移的体力由 {{f:skill:skill_melee.cost.sp}} 降到 {{f:skill:skill_melee.spMinus}}，装配期乘 1.5 后为 {{f:skill:skill_melee.assembly.cost.sp}} 与 {{f:skill:skill_melee.spAssemblyMinus}}；法力消耗：平射与定点的法力由 {{f:skill:skill_straight.cost.mp}} 降到 {{f:skill:skill_straight.mpMinus}}，装配期乘 1.5 后为 {{f:skill:skill_straight.assembly.cost.mp}} 与 {{f:skill:skill_straight.mpAssemblyMinus}}。通用插件共 7 条，各占 1 槽；通用槽 0 个起。</p>

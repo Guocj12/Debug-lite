@@ -1,0 +1,10 @@
+
+距离 {{f:plugin:ex_thrust.merged.distance}}、造成伤害、穿人；{{f:plugin:ex_thrust.specialsText}}。绑定 
+位移
+，只吃 1 个专属槽。
+覆盖要点
+：倍率 {{f:plugin:ex_thrust.merged.multiplier}}、距离 {{f:plugin:ex_thrust.merged.distance}}、可穿人、造成伤害、冷却 {{f:plugin:ex_thrust.merged.cooldown}}、消耗法力 {{f:plugin:ex_thrust.merged.cost.mp}} / 体力 {{f:plugin:ex_thrust.merged.cost.sp}}、{{f:plugin:ex_thrust.specialsText}}
+装配期
+：冷却 {{f:plugin:ex_thrust.assembly.cooldown}}、消耗法力 {{f:plugin:ex_thrust.assembly.cost.mp}} / 体力 {{f:plugin:ex_thrust.assembly.cost.sp}}：基础位移是冷却 {{f:plugin:ex_thrust.baseAssembly.cooldown}}、法力 {{f:plugin:ex_thrust.baseAssembly.cost.mp}}/体力 {{f:plugin:ex_thrust.baseAssembly.cost.sp}}
+打法
+：穿刺爆发

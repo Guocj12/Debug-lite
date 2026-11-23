@@ -3,7 +3,12 @@
  *
  * 用法：
  *   node tools/ai-check.mjs programs/kite.js                  # 校验并打印 1 行结论 + 错误（带节点路径/行号）
+ *   node tools/ai-check.mjs programs/kite.js --tier rare      # 按指定段位校验节点门控（默认 common）
  *   node tools/ai-check.mjs programs/kite.js --emit out.json  # 额外写出 program JSON
+ *
+ * --tier（2026-11-22 增补）：ast.validate(program, tier) 的段位门控按账号实际段位判定。
+ *   缺省 common 与既有行为逐字节一致；蓝段及以上的程序（hp_self/hp_foe/loop/break/random…）
+ *   必须显式给 --tier，否则会被判 node_locked（服务端 deploy 一直按账号段位校验，口径一致）。
  *
  * 做三件事（全部离线，不连 3000 端口、不 require 服务器）：
  *   1. 加载用户文件：CJS（module.exports）与 ESM（export default）都支持；
@@ -102,16 +107,27 @@ function formatError(e) {
 const argv = process.argv.slice(2);
 let target = null;
 let emitTo = null;
+let tier = 'common';
+const TIERS = ['common', 'rare', 'epic', 'legendary', 'mythic'];
 for (let i = 0; i < argv.length; i++) {
   if (argv[i] === '--emit') {
     emitTo = argv[++i] || null;
+    continue;
+  }
+  if (argv[i] === '--tier') {
+    tier = String(argv[++i] || '');
     continue;
   }
   if (!argv[i].startsWith('--') && !target) target = argv[i];
 }
 
 if (!target) {
-  console.log('用法: node tools/ai-check.mjs <programs/xxx.js> [--emit out.json]');
+  console.log('用法: node tools/ai-check.mjs <programs/xxx.js> [--tier common|rare|epic|legendary|mythic] [--emit out.json]');
+  process.exit(1);
+}
+
+if (!TIERS.includes(tier)) {
+  console.log(`--tier 取值非法：${JSON.stringify(tier)}（可选 ${TIERS.join(' / ')}）`);
   process.exit(1);
 }
 
@@ -135,7 +151,7 @@ try {
 let validate;
 let compiled;
 try {
-  validate = ast.validate(program);
+  validate = ast.validate(program, tier);
   compiled = runner.compileAi(program);
 } catch (e) {
   console.log(`FAIL ${target}（校验器异常）`);
@@ -170,7 +186,7 @@ if (errors.length > 0) {
 
 const stats = (compiled.data && compiled.data.stats) || { nodes: '?', depth: '?' };
 const hash = String((compiled.data && compiled.data.programHash) || '').slice(0, 12);
-console.log(`OK nodes=${stats.nodes} depth=${stats.depth} hash=${hash}`);
+console.log(`OK nodes=${stats.nodes} depth=${stats.depth} hash=${hash} tier=${tier}`);
 for (const w of (validate.warnings || []).concat((compiled.data && compiled.data.warnings) || [])) {
   if (!w || !w.code) continue;
   console.log(`! [${w.code}] ${w.message}${w.path ? ` @ ${w.path}` : ''}`);

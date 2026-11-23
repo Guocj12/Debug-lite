@@ -1,0 +1,12 @@
+<p><b>攻击提升·数值</b>是角色插件，占用攻击插槽，消耗 {{f:plugin:rp_atk_flat.pointCost}} 点。词条为固定攻击数值，不乘基础攻击。</p>
+<p>家族共 3 个版本，机制一致，按点数与数值分 3 档，最低档为 1 点。1 点档在数据表内存在多个版本，取数值较高者。</p>
+<h3>版本</h3>
+<table class="wg-tbl">
+<thead><tr><th>点数</th><th>词条</th><th>档位</th></tr></thead>
+<tbody>
+<tr><td>{{f:plugin:rp_atk_flat.pointCost}} 点</td><td>{{f:plugin:rp_atk_flat.affixes.0.label}}</td><td>{{f:plugin:rp_atk_flat.tierShort}}</td></tr>
+<tr><td>{{f:plugin:rp_atk_flat_c1.pointCost}} 点</td><td>{{f:plugin:rp_atk_flat_c1.affixes.0.label}}</td><td>{{f:plugin:rp_atk_flat_c1.tierShort}}</td></tr>
+<tr><td>{{f:plugin:rp_atk_flat_c3.pointCost}} 点</td><td>{{f:plugin:rp_atk_flat_c3.affixes.0.label}}</td><td>{{f:plugin:rp_atk_flat_c3.tierShort}}</td></tr>
+</tbody></table>
+<p>攻击 11 的角色，二档增量为 11.6%，三档增量为 34.8%；攻击 11 时固定值的占比随基数上升而下降。</p>
+<p>固定数值与百分比共用一条聚合链，先求百分比之和，再求数值之和，最后取整一次。</p>

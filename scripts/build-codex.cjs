@@ -9,7 +9,9 @@
      server/data/qualities.json         五档品质（含档位系数区间）
    产出：
      public/wiki/data/skill-forms.js    window.WIKI_SKILL_FORMS（20 个技能形态 + 场景坐标）
-     public/wiki/data/codex.js          window.WIKI_CODEX（74 条图鉴条目）+ 百科「物品图鉴」页
+     public/wiki/data/codex.js          window.WIKI_CODEX（图鉴条目）+ 百科「物品图鉴」页
+                                         角色插件按**家族**合并：40 个版本 → 18 个家族格
+                                         （13 个多版本家族 + 5 个单版本），格子上不写点数
      F:/Game/dny/_review/wiki/demos/codex-counts.json   验收用的分类计数
 
    场景坐标是**按 battle.html buildG 的同一套规则**算出来的（不是拍脑袋摆的）：
@@ -204,6 +206,103 @@ plugins.filter((p) => p.slot === 'exclusive').forEach((p) => {
 const QNAME = qualities.reduce((a, q) => { a[q.id] = q.name; a['_' + q.id] = q; return a; }, {});
 const QUALITY_OF_POINTS = { 1: 'common', 2: 'rare', 3: 'epic' };   /* 只用于"图鉴图标配色"，不是掉落品质 */
 
+/* ------------------------------------------------ 插件家族（2026-11-22）
+   用户口径：同类型不同点数 = 同一件物品；点数不写进名字，进详情看版本表。
+   家族键 = 去掉 _cN 的基名（数据表若已给 family 字段则优先用它）：
+     rp_atk_pct_c1 / rp_atk_pct / rp_atk_pct_c3 → rp_atk_pct
+   家族显示名 = 名字去掉「（N 点）/ · N 点」后缀：
+     「攻击提升·百分比（1 点）」→「攻击提升·百分比」                            */
+const POINTS_SUFFIX = /\s*[（(]\s*\d+\s*点\s*[）)]\s*$|\s*·\s*\d+\s*点\s*$/;
+const familyKeyOf = (p) => p.family || String(p.id).replace(/_c\d+$/, '');
+const familyNameOf = (p) => (String(p.name || '').replace(POINTS_SUFFIX, '').trim() || String(p.category || ''));
+
+/* 一个版本 → 详情里的一行（点数 · 词条效果 + 档位） */
+const SLOT_CN = {
+  atk: '攻击槽', hp: '生命槽', def: '防御槽', sp: '体力槽', mp: '法力槽',
+  special: '特殊槽', general: '通用槽', exclusive: '专属槽'
+};
+function versionOf(p) {
+  const q = QUALITY_OF_POINTS[p.pointCost] || 'common';
+  const eff = (p.affixes || []).map((a) => a.desc).filter(Boolean).join(' / ');
+  const tiers = (p.tiers && p.tiers.length) ? p.tiers : [1, 2, 3];
+  const v0 = (p.affixes && p.affixes[0] && p.affixes[0].params) ? Number(p.affixes[0].params.v) : NaN;
+  return {
+    id: p.id,
+    points: p.pointCost === undefined ? null : p.pointCost,
+    pointsText: p.pointCost === undefined ? '—' : (p.pointCost + ' 点'),
+    effect: eff || (p.pointCost + ' 点版'),
+    value: isNaN(v0) ? null : Math.abs(v0),          /* 同点数时按它排序：数值高的排前面 */
+    quality: q, qualityCn: QNAME[q] || q,
+    tiersText: tiers.join(' / '),
+    line: '点数 ' + (p.pointCost === undefined ? '—' : p.pointCost) + ' · ' + (eff || '—'),
+    note: p.desc || '',
+    slotCn: SLOT_CN[p.slot] || p.slot,
+    icon: {
+      kind: p.kind, slot: p.slot, category: p.category, quality: q, name: p.name,
+      affixes: p.affixes, pointCost: p.pointCost, pointCount: p.pointCost
+    }
+  };
+}
+
+/* 「适合」那句话：纯数据推出来（不手写点数，改表就跟着变） */
+function pickLine(vers) {
+  const pts = vers.map((v) => v.points);
+  const uniq = pts.filter((v, i) => pts.indexOf(v) === i).sort((a, b) => a - b);
+  const cheapest = vers[0];                              /* 版本已按 点数升序 / 同点数数值降序 排好 */
+  const best = vers.slice().sort((a, b) =>
+    ((b.value === null ? -1 : b.value) - (a.value === null ? -1 : a.value)) || (a.points - b.points))[0];
+  if (vers.length <= 1) return '';
+  const dup = uniq.filter((u) => pts.filter((x) => x === u).length > 1);
+  if (uniq.length === 1) {
+    return '适合：' + vers.length + ' 版都是 ' + uniq[0] + ' 点，同点数不用取舍，直接拿数值最高的那版（' + best.effect + '）。';
+  }
+  let s = '适合：点数预算紧就选 ' + cheapest.points + ' 点版（' + cheapest.effect + '），' +
+    '吃满就选 ' + best.points + ' 点版（' + best.effect + '）';
+  s += (!dup.length && vers.length > 2) ? '，中间那档是折中。' : '。';
+  if (dup.length) s += ' 注意 ' + dup.join(' / ') + ' 点这档有不止一个版本：同点数取排在前面（数值更高）的那版。';
+  return s;
+}
+
+/* 40 个角色插件 → 18 个家族格（13 个多版本 + 5 个单版本） */
+function rolePluginFamilyEntries() {
+  const order = [];
+  const map = {};
+  plugins.filter((p) => p.kind === 'rolePlugin').forEach((p) => {
+    const k = familyKeyOf(p);
+    if (!map[k]) { map[k] = []; order.push(k); }
+    map[k].push(p);
+  });
+  return order.map((k) => {
+    const vers = map[k].map(versionOf).sort((a, b) =>
+      (a.points - b.points) ||
+      ((b.value === null ? -1 : b.value) - (a.value === null ? -1 : a.value)) ||
+      (String(a.id) < String(b.id) ? -1 : 1));
+    const rep = vers[0];                                  /* 代表图标 = 最低点数那版 */
+    const repP = map[k].find((p) => p.id === rep.id);
+    const pts = vers.map((v) => v.points);
+    const uniq = pts.filter((v, i) => pts.indexOf(v) === i).sort((a, b) => a - b);
+    return {
+      id: k,
+      cat: 'rolePlugin',
+      kind: 'rolePlugin',
+      name: familyNameOf(repP),
+      sub: repP.category || '',
+      quality: rep.quality, qualityCn: rep.qualityCn,
+      points: rep.points,
+      pointsText: uniq.length > 1 ? (uniq.join(' / ') + ' 点') : rep.pointsText,
+      tiers: [], tiersText: rep.tiersText,
+      lines: vers.length === 1 && rep.note ? ['说明：' + rep.note] : [],
+      kv: [['槽位', rep.slotCn], ['版本', vers.length + ' 个']],
+      icon: rep.icon,
+      family: true,
+      members: vers.length,
+      pick: pickLine(vers),
+      versions: vers,
+      skillId: null
+    };
+  });
+}
+
 function roleEntries() {
   return roles.map((r) => {
     const qr = qualities.find((q) => q.id === r.unlockTier);
@@ -263,11 +362,19 @@ function pluginEntry(p) {
 
 function baseBaseName(id) { const t = skillTpl.find((x) => x.id === id); return t ? t.name : id; }
 
-const entries = [].concat(roleEntries(), plugins.map(pluginEntry));
+const rolePluginEntries = rolePluginFamilyEntries();
+const entries = [].concat(
+  roleEntries(),
+  rolePluginEntries,
+  plugins.filter((p) => p.kind !== 'rolePlugin').map(pluginEntry)
+);
+const rolePluginMembers = plugins.filter((p) => p.kind === 'rolePlugin').length;
 const counts = {
   all: entries.length,
   role: entries.filter((e) => e.cat === 'role').length,
-  rolePlugin: entries.filter((e) => e.cat === 'rolePlugin').length,
+  rolePlugin: rolePluginEntries.length,
+  rolePluginMembers,
+  rolePluginFamilies: rolePluginEntries.filter((e) => e.members > 1).length,
   skillGen: entries.filter((e) => e.cat === 'skillGen').length,
   skillEx: entries.filter((e) => e.cat === 'skillEx').length,
   forms: forms.length
@@ -343,9 +450,13 @@ const CODE = HEAD +
       title: '物品图鉴',
       en: 'ITEM CODEX',
       body:
-        '<p>11 个角色 + 63 个插件的<b>一页图鉴</b>：' +
+        '<p><b>${counts.role} 个角色 + ${counts.rolePlugin} 个角色插件家族 + ' +
+        '${counts.skillGen} 个技能通用 + ${counts.skillEx} 个专属技能</b>的一页图鉴：' +
         '左边是分类图标网格，点任意一格在右边看详情；点开<b>专属技能插件</b>时，详情里会直接插入' +
         '它把技能改成什么样的<b>实机演示</b>。</p>' +
+        '<p><b>同类型不同点数算同一件物品</b>：角色插件按<b>家族</b>占一格（${rolePluginMembers} 个版本合并成 ' +
+        '${counts.rolePlugin} 格，其中 ${counts.rolePluginFamilies} 个家族有多档），' +
+        '格子上只写家族名，点开才看得到这一家的<b>版本表</b>——点数、词条数值、适合怎么选都在里面。</p>' +
         '<div data-demo="codex" data-id="codex"></div>'
     }]
   });
@@ -376,6 +487,13 @@ fs.writeFileSync(path.join(ROOT, 'public', 'wiki', 'data', 'codex.js'), CODE, 'u
 
 const MANI = 'F:/Game/dny/_review/wiki/demos/codex-counts.json';
 fs.mkdirSync(path.dirname(MANI), { recursive: true });
-fs.writeFileSync(MANI, JSON.stringify({ counts, forms: forms.map((f) => ({ id: f.id, family: f.family, art: f.art, scene: f.scene })) }, null, 1), 'utf8');
+fs.writeFileSync(MANI, JSON.stringify({
+  counts,
+  families: rolePluginEntries.map((e) => ({
+    id: e.id, name: e.name, members: e.members,
+    versions: e.versions.map((v) => ({ id: v.id, points: v.points, effect: v.effect }))
+  })),
+  forms: forms.map((f) => ({ id: f.id, family: f.family, art: f.art, scene: f.scene }))
+}, null, 1), 'utf8');
 
 console.log('forms', forms.length, 'entries', entries.length, JSON.stringify(counts));

@@ -5,55 +5,239 @@
   "typeModifiers": {
     "_note": "乘性守恒：特化 high×low = 1；专家 high×Πspread = 1（schema 校验）。数值来自等价点数模型：战力 P = A×H×(D+defK)，故'同一战力增幅'换算到各属性的百分比不同。",
     "_expert_note": "专家 = README 五档（2026-09-28 用户裁定）：1 属性『极高』×high，其余四维各承担『略高 1.20 / 极低 0.6667 / 略低 0.8333 / 均衡 1.00』之一（洗牌）；**无 def 特判**（excludeLow 已退役，def 可作低属性）。",
-    "specialized": { "high": 1.3, "low": 0.7692307692307693 },
-    "expert": { "high": 1.5, "spread": [1.2, 0.6666666666666666, 0.8333333333333334, 1] }
+    "specialized": {
+      "high": 1.3,
+      "low": 0.7692307692307693
+    },
+    "expert": {
+      "high": 1.5,
+      "spread": [
+        1.2,
+        0.6666666666666666,
+        0.8333333333333334,
+        1
+      ]
+    }
   },
   "roleTemplates": [
-    { "id": "role_bal", "name": "均衡", "type": "balanced",
-      "baseStats": { "hp": 192, "atk": 19, "def": 15, "sp": 90, "mp": 80 },
-      "regen": { "mp": 2, "sp": 2 },
-      "unlockTier": "common", "drop": true, "dropWeight": 1 },
-
-    { "id": "role_spc_hp", "name": "特化·HP", "type": "specialized", "highStat": "hp",
-      "baseStats": { "hp": 288, "atk": 12, "def": 10, "sp": 62, "mp": 50 },
-      "regen": { "mp": 2, "sp": 2 },
-      "unlockTier": "rare", "drop": true, "dropWeight": 1 },
-    { "id": "role_spc_atk", "name": "特化·攻击", "type": "specialized", "highStat": "atk",
-      "baseStats": { "hp": 136, "atk": 28, "def": 8, "sp": 60, "mp": 48 },
-      "regen": { "mp": 2, "sp": 2 },
-      "unlockTier": "rare", "drop": true, "dropWeight": 1 },
-    { "id": "role_spc_def", "name": "特化·防御", "type": "specialized", "highStat": "def",
-      "baseStats": { "hp": 152, "atk": 13, "def": 27, "sp": 60, "mp": 48 },
-      "regen": { "mp": 2, "sp": 2 },
-      "unlockTier": "rare", "drop": true, "dropWeight": 1 },
-    { "id": "role_spc_sp", "name": "特化·SP", "type": "specialized", "highStat": "sp",
-      "baseStats": { "hp": 136, "atk": 13, "def": 8, "sp": 115, "mp": 48 },
-      "regen": { "mp": 2, "sp": 2 },
-      "unlockTier": "rare", "drop": true, "dropWeight": 1 },
-    { "id": "role_spc_mp", "name": "特化·MP", "type": "specialized", "highStat": "mp",
-      "baseStats": { "hp": 136, "atk": 13, "def": 8, "sp": 60, "mp": 105 },
-      "regen": { "mp": 2, "sp": 2 },
-      "unlockTier": "rare", "drop": true, "dropWeight": 1 },
-
-    { "id": "role_exp_hp", "name": "专家·HP", "type": "expert", "highStat": "hp",
-      "baseStats": { "hp": 384, "atk": 11, "def": 8, "sp": 55, "mp": 45 },
-      "regen": { "mp": 2, "sp": 2 },
-      "unlockTier": "legendary", "drop": true, "dropWeight": 1 },
-    { "id": "role_exp_atk", "name": "专家·攻击", "type": "expert", "highStat": "atk",
-      "baseStats": { "hp": 112, "atk": 36, "def": 7, "sp": 52, "mp": 42 },
-      "regen": { "mp": 2, "sp": 2 },
-      "unlockTier": "legendary", "drop": true, "dropWeight": 1 },
-    { "id": "role_exp_def", "name": "专家·防御", "type": "expert", "highStat": "def",
-      "baseStats": { "hp": 136, "atk": 11, "def": 36, "sp": 52, "mp": 42 },
-      "regen": { "mp": 2, "sp": 2 },
-      "unlockTier": "legendary", "drop": true, "dropWeight": 1 },
-    { "id": "role_exp_sp", "name": "专家·SP", "type": "expert", "highStat": "sp",
-      "baseStats": { "hp": 112, "atk": 11, "def": 7, "sp": 150, "mp": 42 },
-      "regen": { "mp": 2, "sp": 2 },
-      "unlockTier": "legendary", "drop": true, "dropWeight": 1 },
-    { "id": "role_exp_mp", "name": "专家·MP", "type": "expert", "highStat": "mp",
-      "baseStats": { "hp": 112, "atk": 11, "def": 7, "sp": 52, "mp": 135 },
-      "regen": { "mp": 2, "sp": 2 },
-      "unlockTier": "legendary", "drop": true, "dropWeight": 1 }
+    {
+      "id": "role_bal",
+      "name": "均衡",
+      "type": "balanced",
+      "baseStats": {
+        "hp": 192,
+        "atk": 13,
+        "def": 15,
+        "sp": 90,
+        "mp": 80
+      },
+      "regen": {
+        "mp": 1,
+        "sp": 1
+      },
+      "unlockTier": "common",
+      "drop": true,
+      "dropWeight": 1
+    },
+    {
+      "id": "role_spc_hp",
+      "name": "特化·HP",
+      "type": "specialized",
+      "highStat": "hp",
+      "baseStats": {
+        "hp": 288,
+        "atk": 8,
+        "def": 10,
+        "sp": 62,
+        "mp": 50
+      },
+      "regen": {
+        "mp": 1,
+        "sp": 1
+      },
+      "unlockTier": "rare",
+      "drop": true,
+      "dropWeight": 1
+    },
+    {
+      "id": "role_spc_atk",
+      "name": "特化·攻击",
+      "type": "specialized",
+      "highStat": "atk",
+      "baseStats": {
+        "hp": 136,
+        "atk": 20,
+        "def": 8,
+        "sp": 60,
+        "mp": 48
+      },
+      "regen": {
+        "mp": 1,
+        "sp": 1
+      },
+      "unlockTier": "rare",
+      "drop": true,
+      "dropWeight": 1
+    },
+    {
+      "id": "role_spc_def",
+      "name": "特化·防御",
+      "type": "specialized",
+      "highStat": "def",
+      "baseStats": {
+        "hp": 152,
+        "atk": 9,
+        "def": 27,
+        "sp": 60,
+        "mp": 48
+      },
+      "regen": {
+        "mp": 1,
+        "sp": 1
+      },
+      "unlockTier": "rare",
+      "drop": true,
+      "dropWeight": 1
+    },
+    {
+      "id": "role_spc_sp",
+      "name": "特化·SP",
+      "type": "specialized",
+      "highStat": "sp",
+      "baseStats": {
+        "hp": 136,
+        "atk": 9,
+        "def": 8,
+        "sp": 115,
+        "mp": 48
+      },
+      "regen": {
+        "mp": 1,
+        "sp": 1
+      },
+      "unlockTier": "rare",
+      "drop": true,
+      "dropWeight": 1
+    },
+    {
+      "id": "role_spc_mp",
+      "name": "特化·MP",
+      "type": "specialized",
+      "highStat": "mp",
+      "baseStats": {
+        "hp": 136,
+        "atk": 9,
+        "def": 8,
+        "sp": 60,
+        "mp": 105
+      },
+      "regen": {
+        "mp": 1,
+        "sp": 1
+      },
+      "unlockTier": "rare",
+      "drop": true,
+      "dropWeight": 1
+    },
+    {
+      "id": "role_exp_hp",
+      "name": "专家·HP",
+      "type": "expert",
+      "highStat": "hp",
+      "baseStats": {
+        "hp": 384,
+        "atk": 8,
+        "def": 8,
+        "sp": 55,
+        "mp": 45
+      },
+      "regen": {
+        "mp": 1,
+        "sp": 1
+      },
+      "unlockTier": "legendary",
+      "drop": true,
+      "dropWeight": 1
+    },
+    {
+      "id": "role_exp_atk",
+      "name": "专家·攻击",
+      "type": "expert",
+      "highStat": "atk",
+      "baseStats": {
+        "hp": 112,
+        "atk": 25,
+        "def": 7,
+        "sp": 52,
+        "mp": 42
+      },
+      "regen": {
+        "mp": 1,
+        "sp": 1
+      },
+      "unlockTier": "legendary",
+      "drop": true,
+      "dropWeight": 1
+    },
+    {
+      "id": "role_exp_def",
+      "name": "专家·防御",
+      "type": "expert",
+      "highStat": "def",
+      "baseStats": {
+        "hp": 136,
+        "atk": 8,
+        "def": 36,
+        "sp": 52,
+        "mp": 42
+      },
+      "regen": {
+        "mp": 1,
+        "sp": 1
+      },
+      "unlockTier": "legendary",
+      "drop": true,
+      "dropWeight": 1
+    },
+    {
+      "id": "role_exp_sp",
+      "name": "专家·SP",
+      "type": "expert",
+      "highStat": "sp",
+      "baseStats": {
+        "hp": 112,
+        "atk": 8,
+        "def": 7,
+        "sp": 150,
+        "mp": 42
+      },
+      "regen": {
+        "mp": 1,
+        "sp": 1
+      },
+      "unlockTier": "legendary",
+      "drop": true,
+      "dropWeight": 1
+    },
+    {
+      "id": "role_exp_mp",
+      "name": "专家·MP",
+      "type": "expert",
+      "highStat": "mp",
+      "baseStats": {
+        "hp": 112,
+        "atk": 8,
+        "def": 7,
+        "sp": 52,
+        "mp": 135
+      },
+      "regen": {
+        "mp": 1,
+        "sp": 1
+      },
+      "unlockTier": "legendary",
+      "drop": true,
+      "dropWeight": 1
+    }
   ]
 }

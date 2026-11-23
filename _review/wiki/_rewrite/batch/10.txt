@@ -1,0 +1,208 @@
+===ID items-quality
+<p><b>品质</b>是物品的固定属性，分绿、蓝、紫、橙、青五档，决定词条系数区间、插槽数区间、插件点数区间与颜色。</p>
+<p>物品数值由模板基准乘一次品质系数得到并四舍五入。同一件均衡角色，绿品质为 154 点生命，青品质为 384 点生命。</p>
+<table class="wg-tbl">
+<thead><tr><th>品质</th><th>词条系数</th><th>角色插槽数</th><th>技能通用槽</th><th>插件点数</th><th>掉落占比</th></tr></thead>
+<tbody>
+<tr><td>绿</td><td>0.80 至 1.05</td><td>0 至 2</td><td>0 至 1</td><td>2 至 3</td><td>55%</td></tr>
+<tr><td>蓝</td><td>1.00 至 1.25</td><td>1 至 3</td><td>0 至 2</td><td>4 至 6</td><td>28%</td></tr>
+<tr><td>紫</td><td>1.20 至 1.45</td><td>2 至 4</td><td>1 至 3</td><td>6 至 9</td><td>12%</td></tr>
+<tr><td>橙</td><td>1.40 至 1.70</td><td>3 至 5</td><td>2 至 4</td><td>8 至 12</td><td>4%</td></tr>
+<tr><td>青</td><td>1.60 至 2.00</td><td>4 至 6</td><td>3 至 4</td><td>10 至 15</td><td>1%</td></tr>
+</tbody></table>
+<p>掉落占比为未按段位截断的全局比例，抽取时以玩家段位为上限并在池内归一：绿段位 100% 出绿，蓝段位约 66% 出绿、34% 出蓝。</p>
+<p>技能物品只有倍率随品质浮动；专属插件的覆盖值不浮动。绿品质上限 1.05 高于蓝品质下限 1.00。</p>
+
+===ID items-tier
+<p><b>档位</b>是品质内部的强度细分。生成时先在系数区间内取一个系数，再按它落在哪一段判档：第 1 段为一档，第 2 段为二档，第 3 段为三档。</p>
+<table class="wg-tbl">
+<thead><tr><th>品质</th><th>一档</th><th>二档</th><th>三档</th></tr></thead>
+<tbody>
+<tr><td>绿</td><td>0.8 至 0.88</td><td>0.88 至 0.97</td><td>0.97 至 1.05</td></tr>
+<tr><td>蓝</td><td>1 至 1.0833</td><td>1.0833 至 1.1667</td><td>1.1667 至 1.25</td></tr>
+<tr><td>紫</td><td>1.2 至 1.2833</td><td>1.2833 至 1.3667</td><td>1.3667 至 1.45</td></tr>
+<tr><td>橙</td><td>1.4 至 1.5</td><td>1.5 至 1.6</td><td>1.6 至 1.7</td></tr>
+<tr><td>青</td><td>1.6 至 1.7333</td><td>1.7333 至 1.8667</td><td>1.8667 至 2</td></tr>
+</tbody></table>
+<table class="wg-tbl">
+<thead><tr><th>品质</th><th>攻击提升·百分比 一档</th><th>二档</th><th>三档</th><th>生命强化·数值 一档</th><th>二档</th><th>三档</th></tr></thead>
+<tbody>
+<tr><td>绿</td><td>13.6% 至 15%</td><td>15% 至 16.5%</td><td>16.5% 至 17.9%</td><td>12.92 至 14.212</td><td>14.212 至 15.665</td><td>15.665 至 16.958</td></tr>
+<tr><td>蓝</td><td>17% 至 18.4%</td><td>18.4% 至 19.8%</td><td>19.8% 至 21.3%</td><td>16.15 至 17.495</td><td>17.495 至 18.842</td><td>18.842 至 20.188</td></tr>
+<tr><td>紫</td><td>20.4% 至 21.8%</td><td>21.8% 至 23.2%</td><td>23.2% 至 24.7%</td><td>19.38 至 20.725</td><td>20.725 至 22.072</td><td>22.072 至 23.417</td></tr>
+<tr><td>橙</td><td>23.8% 至 25.5%</td><td>25.5% 至 27.2%</td><td>27.2% 至 28.9%</td><td>22.61 至 24.225</td><td>24.225 至 25.84</td><td>25.84 至 27.455</td></tr>
+<tr><td>青</td><td>27.2% 至 29.5%</td><td>29.5% 至 31.7%</td><td>31.7% 至 34%</td><td>25.84 至 27.993</td><td>27.993 至 30.147</td><td>30.147 至 32.3</td></tr>
+</tbody></table>
+<p>插件点数为插件定义内的固定值，与档位、品质无关。名称中的 1 点与 3 点指分档设计，3 点档与 3 点不同，实际扣点以点数栏为准。</p>
+<p>攻击提升·百分比的标准值为 +17%，消耗 2 点：绿一档 13.6% 至 15%，青三档 31.7% 至 34%，相差 2.5 倍。生命强化·数值的标准值为 +16.15，消耗 2 点：绿一档 12.92 至 14.212，青三档 30.147 至 32.3。</p>
+
+===ID items-slot
+<p><b>插槽</b>是物品上的容纳位，插件携带自身的插槽类型。装配只校验类型是否一致，类型不符时被拒绝。</p>
+<table class="wg-tbl">
+<thead><tr><th>插件插槽</th><th>攻击槽</th><th>生命槽</th><th>防御槽</th><th>体力槽</th><th>法力槽</th><th>万能槽</th><th>特殊槽</th><th>通用槽</th><th>专属槽</th></tr></thead>
+<tbody>
+<tr><td>五维 · 攻击</td><td>✔</td><td>无</td><td>无</td><td>无</td><td>无</td><td>✔</td><td>无</td><td>无</td><td>无</td></tr>
+<tr><td>五维 · 生命</td><td>无</td><td>✔</td><td>无</td><td>无</td><td>无</td><td>✔</td><td>无</td><td>无</td><td>无</td></tr>
+<tr><td>五维 · 防御</td><td>无</td><td>无</td><td>✔</td><td>无</td><td>无</td><td>✔</td><td>无</td><td>无</td><td>无</td></tr>
+<tr><td>五维 · 体力</td><td>无</td><td>无</td><td>无</td><td>✔</td><td>无</td><td>✔</td><td>无</td><td>无</td><td>无</td></tr>
+<tr><td>五维 · 法力</td><td>无</td><td>无</td><td>无</td><td>无</td><td>✔</td><td>✔</td><td>无</td><td>无</td><td>无</td></tr>
+<tr><td>特殊槽</td><td>无</td><td>无</td><td>无</td><td>无</td><td>无</td><td>无</td><td>✔</td><td>无</td><td>无</td></tr>
+<tr><td>通用槽</td><td>无</td><td>无</td><td>无</td><td>无</td><td>无</td><td>无</td><td>无</td><td>✔</td><td>无</td></tr>
+<tr><td>专属槽</td><td>无</td><td>无</td><td>无</td><td>无</td><td>无</td><td>无</td><td>无</td><td>无</td><td>✔</td></tr>
+</tbody></table>
+<p>五维插件只进同名槽或万能槽，五维之间互不通用；万能槽只接受五维插件。角色插槽按权重生成：五维各 15%，合计 5 份；万能槽 10%；特殊槽 15%。技能插槽固定 1 个专属槽，通用槽按品质区间生成。</p>
+
+===ID items-slotcount
+<p><b>插槽数</b>是物品携带的插槽个数，按品质区间均匀取整数，生成时一次确定。</p>
+<table class="wg-tbl">
+<thead><tr><th>品质</th><th>角色插槽数</th><th>技能通用槽</th><th>技能总槽数</th></tr></thead>
+<tbody>
+<tr><td>绿</td><td>0 至 2</td><td>0 至 1</td><td>1 至 2</td></tr>
+<tr><td>蓝</td><td>1 至 3</td><td>0 至 2</td><td>1 至 3</td></tr>
+<tr><td>紫</td><td>2 至 4</td><td>1 至 3</td><td>2 至 4</td></tr>
+<tr><td>橙</td><td>3 至 5</td><td>2 至 4</td><td>3 至 5</td></tr>
+<tr><td>青</td><td>4 至 6</td><td>3 至 4</td><td>4 至 5</td></tr>
+</tbody></table>
+<p>角色出现多个插槽时，同一类型每重复一次，权重乘 0.35。5 槽角色多为五维各一，两个攻击槽的概率较低。</p>
+<p>插槽数在生成时冻结，洗品质不改变槽数。技能固定保有 1 个专属槽；青品质角色为 6 槽，点数 10 至 15 点，装入两个 5 点插件时达到上限。</p>
+
+===ID items-points
+<p><b>插件点数</b>是角色物品的预算，每个角色插件在定义内写明消耗点数。装配时逐槽累加，超过总额时被拒绝。</p>
+<table class="wg-tbl">
+<thead><tr><th>品质</th><th>点数区间</th><th>1 点插件</th><th>3 点插件</th><th>5 点插件</th></tr></thead>
+<tbody>
+<tr><td>绿</td><td>2 至 3</td><td>最多 3 个</td><td>最多 1 个</td><td>最多 0 个</td></tr>
+<tr><td>蓝</td><td>4 至 6</td><td>最多 6 个</td><td>最多 2 个</td><td>最多 1 个</td></tr>
+<tr><td>紫</td><td>6 至 9</td><td>最多 9 个</td><td>最多 3 个</td><td>最多 1 个</td></tr>
+<tr><td>橙</td><td>8 至 12</td><td>最多 12 个</td><td>最多 4 个</td><td>最多 2 个</td></tr>
+<tr><td>青</td><td>10 至 15</td><td>最多 15 个</td><td>最多 5 个</td><td>最多 3 个</td></tr>
+</tbody></table>
+<p>装配被拒时返回点数超限，提示形如 3+2 大于 3。校验在克隆仓库上执行，失败时丢弃克隆。已装配的插件不会被自动拆卸，预算不足时需先拆下插件。技能插件不耗点数，其数据里没有点数成本字段。</p>
+<p>在 3 点预算下，先装一个 3 点插件，已用 3 点并占满上限，剩余 1 个空槽；再装一个 2 点插件时总额为 3 加 2，装配被拒。上限为 3 时，3 点插件与 2 点插件不能同时装入。点数来自插件定义，档位来自随机系数。</p>
+
+===ID items-stack
+<p><b>叠加</b>分两条链。角色面板走加算后一次取整，技能链走专属覆盖与通用逐个应用，两条链的上限规则不同。</p>
+<p>最终值等于基础值乘 1 与百分比之和的积，再加数值之和，最后四舍五入一次。均衡角色 192 点生命，配 17% 生命百分比与 16.15 点数值，按 192 乘 1.255 加 16.15 计算，结果为 257 点生命。</p>
+<ul>
+<li>百分比加算：两件 8.5% 合成 1.17 倍，不按 1.085 连乘计算。</li>
+<li>数值加算：两件 2.55 合计 5.1。</li>
+<li>五维聚合结果下限为 1，同一件插件只占 1 个槽。</li>
+</ul>
+<table class="wg-tbl">
+<thead><tr><th>词条</th><th>来源</th><th>叠法</th><th>上限</th></tr></thead>
+<tbody>
+<tr><td>闪避率</td><td>闪避插件</td><td>加算，闪避动作再 +0.2</td><td>封顶 1，对应 100%</td></tr>
+<tr><td>暴击率</td><td>暴击、暴击率</td><td>面板值与技能值加算</td><td>封顶 1，对应 100%</td></tr>
+<tr><td>吸血</td><td>吸血</td><td>加算</td><td>封顶 1，对应 100%</td></tr>
+<tr><td>荆棘</td><td>荆棘</td><td>加算</td><td>不封顶</td></tr>
+<tr><td>暴击倍率加成</td><td>致命、暴击伤害</td><td>加算，倍率为 1 加 1.0 加各加成之和</td><td>不封顶</td></tr>
+<tr><td>低血加攻</td><td>背水</td><td>加算，攻击乘 1 与各加成之和</td><td>不封顶</td></tr>
+</tbody></table>
+<ul>
+<li>倍率乘算：两件增伤各为 1.085，1.085 乘 1.085 等于 1.177，为 17.7%。</li>
+<li>暴击率与暴击倍率加算，暴击率封顶 100%。</li>
+<li>冷却逐件连乘后向下取整，下限为 1 帧，装配期再加 2 并且不低于 4 帧。</li>
+<li>消耗按维度相乘后向上取整，装配期再乘 1.5 并向上取整，两件同词条同样按 1.5 结算。</li>
+<li>真实伤害开启真伤开关，不叠加，装配期加 2 帧与 4 帧下限同样适用。</li>
+</ul>
+<table class="wg-tbl">
+<thead><tr><th>模板</th><th>基础倍率</th><th>基础冷却</th><th>装配期冷却</th><th>装配期消耗</th><th>弹幕等级</th><th>射程与范围</th></tr></thead>
+<tbody>
+<tr><td>近战</td><td>1</td><td>{{f:skill:skill_melee.cd.base}}</td><td>{{f:skill:skill_melee.assembly.cooldown}}</td><td>{{f:skill:skill_melee.assembly.costText}}</td><td>{{f:skill:skill_melee.bulletLevel}}</td><td>{{f:skill:skill_melee.rangeText}}</td></tr>
+<tr><td>平射</td><td>1.2</td><td>{{f:skill:skill_straight.cd.base}}</td><td>{{f:skill:skill_straight.assembly.cooldown}}</td><td>{{f:skill:skill_straight.assembly.costText}}</td><td>{{f:skill:skill_straight.bulletLevel}}</td><td>{{f:skill:skill_straight.rangeText}}</td></tr>
+<tr><td>定点</td><td>1</td><td>{{f:skill:skill_vertical.cd.base}}</td><td>{{f:skill:skill_vertical.assembly.cooldown}}</td><td>{{f:skill:skill_vertical.assembly.costText}}</td><td>{{f:skill:skill_vertical.bulletLevel}}</td><td>{{f:skill:skill_vertical.rangeText}}</td></tr>
+<tr><td>位移</td><td>0</td><td>{{f:skill:skill_displace.cd.base}}</td><td>{{f:skill:skill_displace.assembly.cooldown}}</td><td>{{f:skill:skill_displace.assembly.costText}}</td><td>{{f:skill:skill_displace.bulletLevel}}</td><td>{{f:skill:skill_displace.rangeText}}</td></tr>
+</tbody></table>
+
+===ID items-assemble
+<p><b>装配</b>依次执行下列校验。任一校验失败时返回错误码，物品状态不变；成功后才提交。</p>
+<table class="wg-tbl">
+<thead><tr><th>序</th><th>校验</th><th>错误码</th><th>触发条件</th></tr></thead>
+<tbody>
+<tr><td>①</td><td>目标与插件存在</td><td>物品不存在</td><td>编号不在仓库中</td></tr>
+<tr><td>②</td><td>目标为角色或技能</td><td>插槽类型不匹配</td><td>以插件为目标</td></tr>
+<tr><td>③</td><td>类别匹配</td><td>插槽类型不匹配</td><td>角色装入技能插件</td></tr>
+<tr><td>④</td><td>槽位存在且类型匹配</td><td>插槽类型不匹配</td><td>槽位越界或类型不符</td></tr>
+<tr><td>⑤</td><td>专属插件绑定</td><td>插槽类型不匹配</td><td>近战专属插件装入平射技能</td></tr>
+<tr><td>⑥</td><td>段位门控</td><td>段位未解锁</td><td>解锁段位高于玩家段位</td></tr>
+<tr><td>⑦</td><td>点数预算</td><td>点数超限</td><td>消耗超过总额</td></tr>
+<tr><td>⑧</td><td>槽位空闲与插件唯一</td><td>插槽已被占用或插件已在别处装配</td><td>槽内已有插件</td></tr>
+</tbody></table>
+<p>拆卸清空槽位并把插件置回未装配状态。空槽返回插槽是空的；槽内记录存在而仓库中找不到时返回插件不存在。</p>
+
+===ID rp_regen
+<p><b>再生</b>是特殊槽插件，消耗 {{f:plugin:rp_regen.pointCost}} 点，词条为 {{f:plugin:rp_regen.affixes.0.label}}，档位 {{f:plugin:rp_regen.tierLine}}。</p>
+<table class="wg-tbl">
+<thead><tr><th>名称</th><th>词条</th><th>点数</th><th>档位</th><th>数值</th></tr></thead>
+<tbody>
+<tr><td>再生</td><td>每帧回 {{f:plugin:rp_regen.affixes.0.value}} 点生命</td><td>{{f:plugin:rp_regen.pointCost}}</td><td>{{f:plugin:rp_regen.tierShort}}</td><td>54 帧回 54 点，等于均衡 192 点的 28%</td></tr>
+<tr><td>闪避</td><td>闪避率 {{f:plugin:rp_dodge.affixes.0.signedValue}}</td><td>{{f:plugin:rp_dodge.pointCost}}</td><td>{{f:plugin:rp_dodge.tierShort}}</td><td>与闪避动作的 20% 相加后为 {{f:plugin:rp_dodge.withDodgeActionText}}</td></tr>
+<tr><td>闪避 · 3 点</td><td>闪避率 {{f:plugin:rp_dodge_c3.affixes.0.signedValue}}</td><td>{{f:plugin:rp_dodge_c3.pointCost}}</td><td>{{f:plugin:rp_dodge_c3.tierShort}}</td><td>叠加后为 40.32%</td></tr>
+<tr><td>暴击</td><td>暴击率 {{f:plugin:rp_crit.affixes.0.signedValue}}</td><td>{{f:plugin:rp_crit.pointCost}}</td><td>{{f:plugin:rp_crit.tierShort}}</td><td>基础倍率 2 倍</td></tr>
+<tr><td>暴击 · 3 点</td><td>暴击率 {{f:plugin:rp_crit_c3.affixes.0.signedValue}}</td><td>{{f:plugin:rp_crit_c3.pointCost}}</td><td>{{f:plugin:rp_crit_c3.tierShort}}</td><td>只提高暴击率</td></tr>
+<tr><td>吸血</td><td>吸血 {{f:plugin:rp_lifesteal.affixes.0.signedValue}}</td><td>{{f:plugin:rp_lifesteal.pointCost}}</td><td>{{f:plugin:rp_lifesteal.tierShort}}</td><td>单发 11 点回 1 点</td></tr>
+<tr><td>吸血 · 3 点</td><td>吸血 {{f:plugin:rp_lifesteal_c3.affixes.0.signedValue}}</td><td>{{f:plugin:rp_lifesteal_c3.pointCost}}</td><td>{{f:plugin:rp_lifesteal_c3.tierShort}}</td><td>单发 11 点回 2 点</td></tr>
+<tr><td>荆棘</td><td>受击反弹，攻击力乘 {{f:plugin:rp_thorns.affixes.0.value}}</td><td>{{f:plugin:rp_thorns.pointCost}}</td><td>{{f:plugin:rp_thorns.tierShort}}</td><td>攻击 36 时反弹 4 点</td></tr>
+<tr><td>荆棘 · 3 点</td><td>受击反弹，攻击力乘 {{f:plugin:rp_thorns_c3.affixes.0.value}}</td><td>{{f:plugin:rp_thorns_c3.pointCost}}</td><td>{{f:plugin:rp_thorns_c3.tierShort}}</td><td>攻击 36 时反弹 6 点</td></tr>
+<tr><td>致命</td><td>暴击倍率 {{f:plugin:rp_critdmg.affixes.0.signedValue}}</td><td>{{f:plugin:rp_critdmg.pointCost}}</td><td>{{f:plugin:rp_critdmg.tierShort}}</td><td>倍率变为 2.34</td></tr>
+<tr><td>背水</td><td>生命低于 50% 时攻击 {{f:plugin:rp_lowhp.affixes.0.signedValue}}</td><td>{{f:plugin:rp_lowhp.pointCost}}</td><td>{{f:plugin:rp_lowhp.tierShort}}</td><td>攻击 19 时 28.69，平砍 11 至 17</td></tr>
+</tbody></table>
+<p>再生在 54 帧中累计回复 54 点生命，占 28% 满额；均衡生命为 {{f:plugin:rp_regen.affixes.0.value}}92 点时按帧累计。</p>
+
+===ID rp_mp_regen
+<p><b>法力循环</b>是角色插件，词条 {{f:plugin:rp_mp_regen.affixes.0.label}}，档位 {{f:plugin:rp_mp_regen.tierLine}}，点数 {{f:plugin:rp_mp_regen.pointCost}} 点。模板 2 至 3，装配期 {{f:plugin:rp_mp_regen.affixes.0.value}} 至 2。</p>
+
+===ID rp_lowhp
+<p><b>背水</b>是特殊槽插件。当前生命低于上限的一半时，攻击力乘 {{f:plugin:rp_lowhp.lowHpMulText}}。</p>
+<ul>
+<li>触发判定为当前生命除以上限小于 0.5，取严格小于：96/192 不触发，95/192 触发。</li>
+<li>乘算结果作用在面板攻击上，弹幕、碰撞与撞基地三条路径一并放大。</li>
+<li>非概率型词条，不封顶，多件加算；两件倍率相乘后为 {{f:plugin:rp_lowhp.twoStacksMulText}}。</li>
+<li>档位只改数值：绿一档 40.8% 至 44.9%，青三档 95.2% 至 102%，标准值 {{f:plugin:rp_lowhp.affixes.0.v}}。</li>
+<li>加攻为阶跃：攻击 19 时跨过 50% 后直接取满额 {{f:plugin:rp_lowhp.affixes.0.value}}，生命继续下降不再提高。</li>
+</ul>
+<p>攻击 19、生命 49/100 时，倍率 1 与 {{f:plugin:rp_lowhp.lowHpMulText}} 相乘，有效攻击为 28.69。同一刀在对方防御 8、减伤 16.7% 时，原始伤害为 28.69 乘 0.8333 等于 23.9，压缩系数 0.75 后为 17 点；未触发时为 11 点。撞基地为 28.69 乘 0.8 乘 0.3846 等于 8.83，取整后为 8 点。</p>
+<div data-demo="item" data-id="rp_lowhp" data-title="物品图鉴 · 背水"></div>
+
+===ID sk_mult
+<p><b>增伤</b>是技能通用插件，占用 1 个通用槽。词条 {{f:plugin:sk_mult.affixes.0.label}}，档位 {{f:plugin:sk_mult.tierLine}}。</p>
+<table class="wg-tbl">
+<thead><tr><th>名称</th><th>词条</th><th>点数</th><th>档位</th></tr></thead>
+<tbody>
+<tr><td>增伤</td><td>倍率 {{f:plugin:sk_mult.affixes.0.signedValue}}</td><td>{{f:plugin:sk_mult.costText}}</td><td>{{f:plugin:sk_mult.tierShort}}</td></tr>
+<tr><td>暴击率</td><td>命中暴击率 {{f:plugin:sk_crit.affixes.0.signedValue}}</td><td>{{f:plugin:sk_crit.costText}}</td><td>{{f:plugin:sk_crit.tierShort}}</td></tr>
+<tr><td>暴击伤害</td><td>暴击倍率 {{f:plugin:sk_critdmg.affixes.0.signedValue}}</td><td>{{f:plugin:sk_critdmg.costText}}</td><td>{{f:plugin:sk_critdmg.tierShort}}</td></tr>
+<tr><td>冷却缩减</td><td>冷却 {{f:plugin:sk_cd_down.affixes.0.signedValue}}</td><td>{{f:plugin:sk_cd_down.costText}}</td><td>{{f:plugin:sk_cd_down.tierShort}}</td></tr>
+<tr><td>体力消耗</td><td>SP 消耗 {{f:plugin:sk_sp_down.affixes.0.signedValue}}</td><td>{{f:plugin:sk_sp_down.costText}}</td><td>{{f:plugin:sk_sp_down.tierShort}}</td></tr>
+<tr><td>法力消耗</td><td>MP 消耗 {{f:plugin:sk_mp_down.affixes.0.signedValue}}</td><td>{{f:plugin:sk_mp_down.costText}}</td><td>{{f:plugin:sk_mp_down.tierShort}}</td></tr>
+<tr><td>真实伤害</td><td>{{f:plugin:sk_true.affixes.0.signedValue}} 与 {{f:plugin:sk_true.affixes.1.label}}</td><td>{{f:plugin:sk_true.costText}}</td><td>{{f:plugin:sk_true.tierShort}}</td></tr>
+</tbody></table>
+<p>倍率乘算：两条各为 {{f:plugin:sk_mult.affixes.0.onePlusText}}，合计 {{f:plugin:sk_mult.affixes.0.twoStacksText}}。暴击伤害按 50% 暴击率折算为 {{f:plugin:sk_critdmg.affixes.0.at50CritText}}；冷却缩减只作用于高冷却技能：近战 {{f:skill:skill_melee.cd.without}} 降至 {{f:skill:skill_melee.cd.assembly}}，位移 {{f:skill:skill_displace.cd.without}} 降至 {{f:skill:skill_displace.cd.assembly}}，平射与定点受 {{f:consts.assembly.cooldownMin}} 帧下限约束；</p>
+<p>体力消耗：近战与位移的体力由 {{f:skill:skill_melee.cost.sp}} 降到 {{f:skill:skill_melee.spMinus}}，装配期乘 1.5 后为 {{f:skill:skill_melee.assembly.cost.sp}} 与 {{f:skill:skill_melee.spAssemblyMinus}}；法力消耗：平射与定点的法力由 {{f:skill:skill_straight.cost.mp}} 降到 {{f:skill:skill_straight.mpMinus}}，装配期乘 1.5 后为 {{f:skill:skill_straight.assembly.cost.mp}} 与 {{f:skill:skill_straight.mpAssemblyMinus}}。通用插件共 7 条，各占 1 槽；通用槽 0 个起。</p>
+
+===ID sk_sp_down
+<p><b>体力消耗</b>是技能通用插件，占用 1 个通用槽，词条 {{f:plugin:sk_sp_down.affixes.0.label}}，档位 {{f:plugin:sk_sp_down.tierLine}}。近战体力 {{f:skill:skill_melee.cost.sp}} 降至 {{f:skill:skill_melee.spMinus}}，装配期乘 1.5 后 {{f:skill:skill_melee.assembly.cost.sp}} 降至 {{f:skill:skill_melee.spAssemblyMinus}}。</p>
+
+===ID sk_mp_down
+<p><b>法力消耗</b>是技能通用插件，占用 1 个通用槽，词条 {{f:plugin:sk_mp_down.affixes.0.label}}，档位 {{f:plugin:sk_mp_down.tierLine}}。平射法力 {{f:skill:skill_straight.cost.mp}} 降至 {{f:skill:skill_straight.mpMinus}}，装配期乘 1.5 后 {{f:skill:skill_straight.assembly.cost.mp}} 降至 {{f:skill:skill_straight.mpAssemblyMinus}}。</p>
+
+===ID sk_true
+<p><b>真实伤害</b>是技能通用插件，占用 1 个通用槽，词条 {{f:plugin:sk_true.affixes.0.label}}，档位 {{f:plugin:sk_true.tierLine}}。防御为 0 的目标收益低于普通倍率。</p>
+
+===ID sk_cd_down
+<p><b>冷却缩减</b>是技能通用插件。词条为{{f:plugin:sk_cd_down.affixes.0.signedValue}}，结算时冷却乘 {{f:plugin:sk_cd_down.affixes.0.value}} 并向下取整，下限 1 帧。</p>
+<table class="wg-tbl">
+<thead><tr><th>模板</th><th>基础冷却</th><th>减 25% 后</th><th>装配期</th><th>不装时</th></tr></thead>
+<tbody>
+<tr><td>近战</td><td>{{f:skill:skill_melee.cd.base}}</td><td>{{f:skill:skill_melee.cd.afterReduction}}</td><td>{{f:skill:skill_melee.cd.assembly}}</td><td>{{f:skill:skill_melee.cd.without}}</td></tr>
+<tr><td>平射</td><td>{{f:skill:skill_straight.cd.base}}</td><td>{{f:skill:skill_straight.cd.afterReduction}}</td><td>{{f:skill:skill_straight.cd.assembly}}</td><td>{{f:skill:skill_straight.cd.without}}</td></tr>
+<tr><td>定点</td><td>{{f:skill:skill_vertical.cd.base}}</td><td>{{f:skill:skill_vertical.cd.afterReduction}}</td><td>{{f:skill:skill_vertical.cd.assembly}}</td><td>{{f:skill:skill_vertical.cd.without}}</td></tr>
+<tr><td>位移</td><td>{{f:skill:skill_displace.cd.base}}</td><td>{{f:skill:skill_displace.cd.afterReduction}}</td><td>{{f:skill:skill_displace.cd.assembly}}</td><td>{{f:skill:skill_displace.cd.without}}</td></tr>
+</tbody></table>
+<ul>
+<li>装配期顺序：消耗乘 1.5，冷却加 2 帧，冷却不低于 4 帧。</li>
+<li>对专属插件同样生效：重锤冷却 5，减后 3，装配期 5 帧不低于 4 帧。</li>
+<li>多件连乘：两件 0.75 乘 0.75 等于 0.5625，仍受下限 1 与 4 帧约束。</li>
+</ul>
+<p>平射与定点基础冷却为 2，减后为 1，装配期加 2 帧后被 4 帧下限抬回；两件与 3 件的连乘结果同样受 2 帧最短间隔与 4 帧约束。</p>
+<div data-demo="item" data-id="sk_cd_down" data-title="物品图鉴 · 冷却缩减"></div>

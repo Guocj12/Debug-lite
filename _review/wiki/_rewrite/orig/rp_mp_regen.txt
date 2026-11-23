@@ -1,0 +1,9 @@
+
+效果
+：{{f:plugin:rp_mp_regen.affixes.0.label}}。
+点数
+：{{f:plugin:rp_mp_regen.pointCost}} 点
+档位
+：{{f:plugin:rp_mp_regen.tierLine}}
+打法
+：平射 / 定点续航：模板 2 → 3，实际 {{f:plugin:rp_mp_regen.affixes.0.value}} → 2

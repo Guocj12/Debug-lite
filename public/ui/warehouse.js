@@ -307,7 +307,9 @@ function renderGrid() {
   list.forEach(function (it) {
     var cell = el('button', 'cell');
     cell.style.cssText = 'width:' + tab.w + 'px;height:' + tab.h + 'px;';
-    cell.title = it.name || '';
+    /* 名字相同 = 同一件物品；点数只在悬停/详情里读（2026-11-22 用户口径） */
+    cell.title = (it.name || '') +
+      (it.kind === 'rolePlugin' && typeof it.pointCost === 'number' ? (' · ' + it.pointCost + ' 点') : '');
     var cvs = document.createElement('canvas');
     cvs.width = tab.w; cvs.height = tab.h;
     cell.appendChild(cvs);
@@ -428,10 +430,16 @@ function fillDetail(hostBox, it) {
     : (usedCn
         ? ['使用中', '<b style="color:var(--acid)">配置 ' + DL.esc(usedCn) + '</b>']
         : ['状态', '<b>空闲</b>']);
+  /* 点数（2026-11-22 用户口径）：名字里不再带点数 → 同一个名字 = 同一件物品，点数只在这里读。
+     角色插件才有 pointCost；技能插件（含专属）不耗点数，故不出现这一行。 */
+  var costKv = (it.kind === 'rolePlugin' && typeof it.pointCost === 'number')
+    ? '<div class="kv" style="margin-top:4px"><span>点数</span><b>' + it.pointCost + ' 点</b></div>'
+    : '';
   meta.innerHTML =
     '<div class="name">' + DL.esc(it.name || '') + '</div>' +
     '<div class="q" style="color:' + qcol + '">' + (QNAME[q] || q) + ' · ' + DL.esc(KIND_CN[it.kind] || it.kind) + '</div>' +
-    '<div class="kv" style="margin-top:6px"><span>' + stateKv[0] + '</span>' + stateKv[1] + '</div>';
+    '<div class="kv" style="margin-top:6px"><span>' + stateKv[0] + '</span>' + stateKv[1] + '</div>' +
+    costKv;
   row.appendChild(meta);
   hostBox.appendChild(row);
 
@@ -493,9 +501,25 @@ function fillDetail(hostBox, it) {
     });
   }
 
+  /* 同族版本（2026-11-22）：同名 = 同一件物品，点数不同的版本在本条里逐行列出「N 点 · 关键数值」，
+     本件那一行前面写「本件」。家族只有一件（无其它点数版）时整块不出现。 */
+  var fam = it.familyVersions || [];
+  if (it.kind === 'rolePlugin' && fam.length > 1) {
+    bodyScroll.appendChild(el('div', 'cap', '同族版本 ' + fam.length));
+    var famBox = el('div', 'affix');
+    fam.forEach(function (v) {
+      var isCur = v.id === it.id;
+      /* 本件行用**这件的实际点数**（老存档的实例点数可能是历史值，预算按它算）；其它版本用定义层标准点数 */
+      var cost = (isCur && typeof it.pointCost === 'number') ? it.pointCost : v.pointCost;
+      var pts = (typeof cost === 'number') ? (cost + ' 点') : '—';
+      famBox.appendChild(el('div', 'v',
+        (isCur ? '<span style="color:var(--acid)">本件</span> · ' : '') + pts + ' · ' + DL.esc(v.value || '')));
+    });
+    bodyScroll.appendChild(famBox);
+  }
+
   var slots = it.slots || [];
-  if (slots.length) {
-    bodyScroll.appendChild(el('div', 'cap', '插槽 ' + slots.length));
+  if (slots.length) {    bodyScroll.appendChild(el('div', 'cap', '插槽 ' + slots.length));
     var box = el('div', 'slots');
     slots.forEach(function (s2, i) {
       var full = !!s2.pluginUid;

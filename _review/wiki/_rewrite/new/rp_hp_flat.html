@@ -1,0 +1,12 @@
+<p><b>生命强化·数值</b>是角色插件，占用生命插槽，消耗 {{f:plugin:rp_hp_flat.pointCost}} 点。词条为固定生命数值，不乘基础生命。</p>
+<p>家族共 3 个版本，机制一致，按点数与数值分 3 档。2 点档有两个版本，同为 2 点则按数值取高，另一个 2 点版本的数值较低。</p>
+<h3>版本</h3>
+<table class="wg-tbl">
+<thead><tr><th>点数</th><th>词条</th><th>档位</th></tr></thead>
+<tbody>
+<tr><td>{{f:plugin:rp_hp_flat_c1.pointCost}} 点</td><td>{{f:plugin:rp_hp_flat_c1.affixes.0.label}}</td><td>{{f:plugin:rp_hp_flat_c1.tierShort}}</td></tr>
+<tr><td>{{f:plugin:rp_hp_flat_c3.pointCost}} 点</td><td>{{f:plugin:rp_hp_flat_c3.affixes.0.label}}</td><td>{{f:plugin:rp_hp_flat_c3.tierShort}}</td></tr>
+<tr><td>{{f:plugin:rp_hp_flat.pointCost}} 点</td><td>{{f:plugin:rp_hp_flat.affixes.0.label}}</td><td>{{f:plugin:rp_hp_flat.tierShort}}</td></tr>
+</tbody></table>
+<p>基础生命越低，同一份固定数值的相对占比越高。固定数值与百分比共用一条聚合链，最后取整一次。</p>
+<div data-demo="item" data-id="rp_hp_flat" data-title="物品图鉴 · 生命强化"></div>

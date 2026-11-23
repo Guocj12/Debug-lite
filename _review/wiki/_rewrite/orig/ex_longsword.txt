@@ -1,0 +1,113 @@
+
+本组总表 · 专属插件
+名称
+绑定
+覆盖要点
+实战冷却
+实战消耗
+适合什么打法
+双刀
+近战
+范围 {{f:plugin:ex_longsword.merged.rangeText}}、冷却 {{f:plugin:ex_longsword.merged.cooldown}}、消耗法力 {{f:plugin:ex_longsword.merged.cost.mp}} / 体力 {{f:plugin:ex_longsword.merged.cost.sp}}
+冷却 {{f:plugin:ex_longsword.assembly.cooldown}}
+{{f:plugin:ex_longsword.assembly.costText}}
+更大覆盖：省一次走位
+匕首
+近战
+倍率 {{f:plugin:ex_dagger.merged.multiplier}}、范围 {{f:plugin:ex_dagger.merged.rangeText}}、冷却 {{f:plugin:ex_dagger.merged.cooldown}}、消耗法力 {{f:plugin:ex_dagger.merged.cost.mp}} / 体力 {{f:plugin:ex_dagger.merged.cost.sp}}、{{f:plugin:ex_dagger.specialsText}}
+冷却 {{f:plugin:ex_dagger.assembly.cooldown}}
+{{f:plugin:ex_dagger.assembly.costText}}
+快速连打 / 暴击流
+旋风斩
+近战
+范围 {{f:plugin:ex_whirl.merged.rangeText}}、冷却 {{f:plugin:ex_whirl.merged.cooldown}}、消耗法力 {{f:plugin:ex_whirl.merged.cost.mp}} / 体力 {{f:plugin:ex_whirl.merged.cost.sp}}
+冷却 {{f:plugin:ex_whirl.assembly.cooldown}}
+{{f:plugin:ex_whirl.assembly.costText}}
+被绕后也能还手
+重锤
+近战
+范围 {{f:plugin:ex_hammer.merged.rangeText}}、冷却 {{f:plugin:ex_hammer.merged.cooldown}}、消耗法力 {{f:plugin:ex_hammer.merged.cost.mp}} / 体力 {{f:plugin:ex_hammer.merged.cost.sp}}、{{f:plugin:ex_hammer.hitText}}
+冷却 {{f:plugin:ex_hammer.assembly.cooldown}}
+{{f:plugin:ex_hammer.assembly.costText}}
+控场：白拿对方一帧
+穿甲
+平射
+弹幕等级 {{f:plugin:ex_pierce.merged.bulletLevel}}、倍率 {{f:plugin:ex_pierce.merged.multiplier}}、冷却 {{f:plugin:ex_pierce.merged.cooldown}}、消耗法力 {{f:plugin:ex_pierce.merged.cost.mp}} / 体力 {{f:plugin:ex_pierce.merged.cost.sp}}
+冷却 {{f:plugin:ex_pierce.assembly.cooldown}}
+{{f:plugin:ex_pierce.assembly.costText}}
+对拼必胜的直伤
+连射
+平射
+弹幕等级 {{f:plugin:ex_rapid.merged.bulletLevel}}、倍率 {{f:plugin:ex_rapid.merged.multiplier}}、弹幕数 {{f:plugin:ex_rapid.bulletCountByQualityText}}、冷却 {{f:plugin:ex_rapid.merged.cooldown}}、消耗法力 {{f:plugin:ex_rapid.merged.cost.mp}} / 体力 {{f:plugin:ex_rapid.merged.cost.sp}}
+冷却 {{f:plugin:ex_rapid.assembly.cooldown}}
+{{f:plugin:ex_rapid.assembly.costText}}
+多段压制：吃闪避的克星
+霰弹
+平射
+弹幕等级 {{f:plugin:ex_scatter.merged.bulletLevel}}、倍率 {{f:plugin:ex_scatter.merged.multiplier}}、弹幕数 {{f:plugin:ex_scatter.merged.bulletCount}}、射程 {{f:plugin:ex_scatter.merged.rangeText}}、冷却 {{f:plugin:ex_scatter.merged.cooldown}}、消耗法力 {{f:plugin:ex_scatter.merged.cost.mp}} / 体力 {{f:plugin:ex_scatter.merged.cost.sp}}、{{f:plugin:ex_scatter.hitText}}
+冷却 {{f:plugin:ex_scatter.assembly.cooldown}}
+{{f:plugin:ex_scatter.assembly.costText}}
+近距爆发 + 推人
+狙击
+平射
+弹幕等级 {{f:plugin:ex_snipe.merged.bulletLevel}}、倍率 {{f:plugin:ex_snipe.merged.multiplier}}、射程 {{f:plugin:ex_snipe.merged.rangeText}}、冷却 {{f:plugin:ex_snipe.merged.cooldown}}、消耗法力 {{f:plugin:ex_snipe.merged.cost.mp}} / 体力 {{f:plugin:ex_snipe.merged.cost.sp}}、{{f:plugin:ex_snipe.specialsText}}
+冷却 {{f:plugin:ex_snipe.assembly.cooldown}}
+{{f:plugin:ex_snipe.assembly.costText}}
+远距点杀
+火球
+定点
+倍率 {{f:plugin:ex_fireball.merged.multiplier}}、射程 {{f:plugin:ex_fireball.merged.rangeText}}、范围 {{f:plugin:ex_fireball.merged.rangeText}}、距离衰减 {{f:plugin:ex_fireball.merged.falloff}}、冷却 {{f:plugin:ex_fireball.merged.cooldown}}、消耗法力 {{f:plugin:ex_fireball.merged.cost.mp}} / 体力 {{f:plugin:ex_fireball.merged.cost.sp}}、{{f:plugin:ex_fireball.hitText}}
+冷却 {{f:plugin:ex_fireball.assembly.cooldown}}
+{{f:plugin:ex_fireball.assembly.costText}}
+持续输出：专治厚血
+箭雨
+定点
+倍率 {{f:plugin:ex_rain.merged.multiplier}}、射程 {{f:plugin:ex_rain.merged.rangeText}}、范围 {{f:plugin:ex_rain.merged.rangeText}}、距离衰减 {{f:plugin:ex_rain.merged.falloff}}、冷却 {{f:plugin:ex_rain.merged.cooldown}}、消耗法力 {{f:plugin:ex_rain.merged.cost.mp}} / 体力 {{f:plugin:ex_rain.merged.cost.sp}}
+冷却 {{f:plugin:ex_rain.assembly.cooldown}}
+{{f:plugin:ex_rain.assembly.costText}}
+大范围清场
+藤蔓
+定点
+倍率 {{f:plugin:ex_vine.merged.multiplier}}、射程 {{f:plugin:ex_vine.merged.rangeText}}、范围 {{f:plugin:ex_vine.merged.rangeText}}、距离衰减 {{f:plugin:ex_vine.merged.falloff}}、冷却 {{f:plugin:ex_vine.merged.cooldown}}、消耗法力 {{f:plugin:ex_vine.merged.cost.mp}} / 体力 {{f:plugin:ex_vine.merged.cost.sp}}、{{f:plugin:ex_vine.hitText}}
+冷却 {{f:plugin:ex_vine.assembly.cooldown}}
+{{f:plugin:ex_vine.assembly.costText}}
+强控：两帧白拿
+诅咒
+定点
+倍率 {{f:plugin:ex_curse.merged.multiplier}}、射程 {{f:plugin:ex_curse.merged.rangeText}}、范围 {{f:plugin:ex_curse.merged.rangeText}}、距离衰减 {{f:plugin:ex_curse.merged.falloff}}、冷却 {{f:plugin:ex_curse.merged.cooldown}}、消耗法力 {{f:plugin:ex_curse.merged.cost.mp}} / 体力 {{f:plugin:ex_curse.merged.cost.sp}}、{{f:plugin:ex_curse.hitText}}
+冷却 {{f:plugin:ex_curse.assembly.cooldown}}
+{{f:plugin:ex_curse.assembly.costText}}
+破甲：给后续高伤开路
+盾突
+位移
+倍率 {{f:plugin:ex_bash.merged.multiplier}}、距离 {{f:plugin:ex_bash.merged.distance}}、造成伤害、冷却 {{f:plugin:ex_bash.merged.cooldown}}、消耗法力 {{f:plugin:ex_bash.merged.cost.mp}} / 体力 {{f:plugin:ex_bash.merged.cost.sp}}、{{f:plugin:ex_bash.hitText}}、{{f:plugin:ex_bash.castText}}
+冷却 {{f:plugin:ex_bash.assembly.cooldown}}
+{{f:plugin:ex_bash.assembly.costText}}
+突进 + 坦：边冲边加防
+瞬移
+位移
+距离 {{f:plugin:ex_blink.merged.distance}}、可穿人、位移帧全程免疫、冷却 {{f:plugin:ex_blink.merged.cooldown}}、消耗法力 {{f:plugin:ex_blink.merged.cost.mp}} / 体力 {{f:plugin:ex_blink.merged.cost.sp}}
+冷却 {{f:plugin:ex_blink.assembly.cooldown}}
+{{f:plugin:ex_blink.assembly.costText}}
+逃逸 / 绕后
+突刺
+位移
+倍率 {{f:plugin:ex_thrust.merged.multiplier}}、距离 {{f:plugin:ex_thrust.merged.distance}}、可穿人、造成伤害、冷却 {{f:plugin:ex_thrust.merged.cooldown}}、消耗法力 {{f:plugin:ex_thrust.merged.cost.mp}} / 体力 {{f:plugin:ex_thrust.merged.cost.sp}}、{{f:plugin:ex_thrust.specialsText}}
+冷却 {{f:plugin:ex_thrust.assembly.cooldown}}
+{{f:plugin:ex_thrust.assembly.costText}}
+穿刺爆发
+后撤
+位移
+距离 {{f:plugin:ex_retreat.merged.distance}}、背向位移、冷却 {{f:plugin:ex_retreat.merged.cooldown}}、消耗法力 {{f:plugin:ex_retreat.merged.cost.mp}} / 体力 {{f:plugin:ex_retreat.merged.cost.sp}}、{{f:plugin:ex_retreat.castText}}
+冷却 {{f:plugin:ex_retreat.assembly.cooldown}}
+{{f:plugin:ex_retreat.assembly.costText}}
+拉开距离反打
+近战范围 {{f:plugin:ex_longsword.merged.rangeText}} → 0~3。绑定 
+近战
+，只吃 1 个专属槽。
+覆盖要点
+：范围 {{f:plugin:ex_longsword.merged.rangeText}}、冷却 {{f:plugin:ex_longsword.merged.cooldown}}、消耗法力 {{f:plugin:ex_longsword.merged.cost.mp}} / 体力 {{f:plugin:ex_longsword.merged.cost.sp}}
+装配期
+：冷却 {{f:plugin:ex_longsword.assembly.cooldown}}、消耗法力 {{f:plugin:ex_longsword.assembly.cost.mp}} / 体力 {{f:plugin:ex_longsword.assembly.cost.sp}}：基础近战是冷却 {{f:plugin:ex_longsword.baseAssembly.cooldown}}、法力 {{f:plugin:ex_longsword.baseAssembly.cost.mp}}/体力 {{f:plugin:ex_longsword.baseAssembly.cost.sp}}
+打法
+：更大覆盖：省一次走位

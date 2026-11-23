@@ -159,8 +159,24 @@ function makeSkills(logger, tables) {
 
   // 专属插件应用（2026-09-28 §6.2）：**声明式覆盖**（不随品质浮动）+ 技能级 specials + 内联命中/释放效果 + 展示字段。
   //   `forTypes` 绑定技能类型；每个技能至多 1 个（`assemble` 保证；此处只应用第一个匹配的专属）。
+  // 专属形态的数值来源：**数据表优先**（server/data/plugins.json 的 exclusive），物品里的快照只作兜底。
+  //   2026-11-22：物品在发放时会把 exclusive 快照写进自身，导致"改表不追溯已发放物品"——
+  //   同一件专属在旧号上是旧值、新号上是新值，面板/实战/表 三方不一致。这里改为按 id 现取表里的定义。
+  const PLUGIN_DEFS = (() => {
+    try {
+      const doc = require('../data/plugins.json');
+      const map = new Map();
+      for (const d of (doc && doc.plugins) || []) map.set(d.id, d);
+      return map;
+    } catch (e) { return new Map(); }
+  })();
+  function liveExclusive(plugin) {
+    const def = PLUGIN_DEFS.get(plugin && plugin.id);
+    if (def && def.exclusive) return def.exclusive;
+    return (plugin && plugin.exclusive) || {};
+  }
   function applyExclusive(skill, plugin) {
-    const ex = plugin.exclusive || {};
+    const ex = liveExclusive(plugin);
     const forTypes = Array.isArray(ex.forTypes) ? ex.forTypes : [];
     if (forTypes.length > 0 && !forTypes.includes(skill.type)) return skill; // 类型不符 → 不生效（装配层已拦）
     let out = {

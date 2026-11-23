@@ -1,0 +1,44 @@
+[
+ {
+  "name": "01-def-formula.png",
+  "top": 67,
+  "h": 900,
+  "vh": 900,
+  "w": 1420
+ },
+ {
+  "name": "02-bullet-level.png",
+  "top": 688,
+  "h": 2025,
+  "vh": 2144,
+  "w": 1420
+ },
+ {
+  "name": "03-clash-matrix.png",
+  "top": 413,
+  "h": 1475,
+  "vh": 1548,
+  "w": 1420
+ },
+ {
+  "name": "04-frame-one-action.png",
+  "top": 397,
+  "h": 1442,
+  "vh": 1513,
+  "w": 1420
+ },
+ {
+  "name": "05-melee-skill.png",
+  "top": 338,
+  "h": 1325,
+  "vh": 1386,
+  "w": 1420
+ },
+ {
+  "name": "06-straight-skill.png",
+  "top": 309,
+  "h": 1266,
+  "vh": 1323,
+  "w": 1420
+ }
+]

@@ -1240,11 +1240,31 @@ function popMenu(title, sub, slot, plug, i) {
   var meta = document.createElement('div');
   meta.className = 'm';
   var q = QNAME[plug.quality] || plug.quality || '';
+  /* 点数（2026-11-22 用户口径）：名字不带点数 → 装配预览里把点数与同族其它版本摊开读 */
+  var costLine = (plug.kind === 'rolePlugin' && typeof plug.pointCost === 'number')
+    ? '<div class="af">点数 ' + plug.pointCost + ' 点</div>' : '';
   meta.innerHTML = '<div class="nm">' + DL.esc(plug.name || '') + '</div>' +
     '<div class="q" style="color:var(--q-' + (plug.quality || 'common') + ')">' + DL.esc(q) + ' · ' + DL.esc(slotCN(slot.type)) + ' 槽</div>' +
-    '<div class="af">' + DL.esc(affixLine(plug) || '—') + '</div>';
+    '<div class="af">' + DL.esc(affixLine(plug) || '—') + '</div>' +
+    costLine;
   head.appendChild(meta);
   body.appendChild(head);
+  /* 同族版本：同一 family 的其它点数版本逐行列出「N 点 · 关键数值」，本件标「本件」 */
+  var fam = plug.familyVersions || [];
+  if (fam.length > 1) {
+    var fb = document.createElement('div');
+    fb.className = 'affix';
+    fam.forEach(function (v) {
+      var d = document.createElement('div');
+      d.className = 'v';
+      /* 本件行用这件的实际点数（老存档实例点数可能是历史值）；其它版本用定义层标准点数 */
+      var cost = (v.id === plug.id && typeof plug.pointCost === 'number') ? plug.pointCost : v.pointCost;
+      d.textContent = (v.id === plug.id ? '本件 · ' : '') +
+        (typeof cost === 'number' ? cost + ' 点' : '—') + ' · ' + (v.value || '');
+      fb.appendChild(d);
+    });
+    body.appendChild(fb);
+  }
   popFoot(el, [
     { label: '替换', onClick: function () { popPick(title, sub, i); } },
     { label: '卸下', cls: 'danger', onClick: function () { doClear(i); } },

@@ -1,0 +1,9 @@
+
+效果
+：{{f:plugin:sk_crit.affixes.0.label}}。
+点数
+：不耗点数，只占 1 个通用槽
+档位
+：{{f:plugin:sk_crit.tierLine}}
+打法
+：配暴击流；和角色面板暴击率相加

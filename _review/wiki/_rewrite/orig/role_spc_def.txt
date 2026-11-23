@@ -1,0 +1,14 @@
+
+五维 
+{{f:role:role_spc_def.hp}}/{{f:role:role_spc_def.atk}}/{{f:role:role_spc_def.def}}/{{f:role:role_spc_def.sp}}/{{f:role:role_spc_def.mp}}
+：HP/ATK/DEF/SP/MP，每帧回复法力 {{f:role:role_spc_def.regenMp}}/体力 {{f:role:role_spc_def.regenSp}}：装配期 ×0.75 向下取整、最低 1 → 实际各 {{f:role:role_spc_def.regenAssembly}}。
+怎么打
+减伤 40.3%，输出低，得靠技能倍率与真伤补
+关键数字
+{{f:role:role_spc_def.reduceLine}}
+{{f:role:role_spc_def.hitLine}}
+{{f:role:role_spc_def.baseLine}}
+{{f:role:role_spc_def.timeoutLine}}
+：模板数值会被品质系数与掉落类型修饰再乘一遍——图鉴里的数字是
+标准发装
+值，不是抽到的那件。

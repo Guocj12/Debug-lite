@@ -412,22 +412,56 @@ function mountItem(o) {
    2b. codex —— 物品图鉴页（分类图标网格 + 点击详情 + 专属插件内嵌技能演示）
    ---------------------------------------------------------------------
    数据：public/wiki/data/codex.js（由 scripts/build-codex.cjs 从 server/data 生成）
-        —— 74 条：角色 11 / 角色插件 40 / 技能通用 7 / 专属技能 16
+        —— 52 格：角色 11 / 角色插件 18 家族（40 个版本合并）/ 技能通用 7 / 专属技能 16
+   2026-11-22（用户口径「同类型不同点数算同一件物品」）：
+        网格里一个**家族**占一格，格子上不写点数；图标用最低点数那版；
+        点开才在右边看**版本表**（点数 · 词条效果 + 每家的「适合」一句话）。
+        只有一个成员的家族，详情就一行，不出表头。
+   2026-11-22（用户口径「百科也按段位门控」）：
+        锁住的物品**不渲染**（不是灰掉）：格子不出现，分类页签上的数量按可见数量算；
+        判定口径与 public/ui/wiki.js 同一份（window.WikiGate → WIKI_UNLOCK.items）。
    图标：ui/iconkit.js 的 describe + paint（和仓库里的物品图标同一套引擎）
    专属技能：详情里直接调用本文件的 buildSkill()，把这个插件把技能改成什么样演出来
    ===================================================================== */
+
+/* 图鉴页的段位门控：wiki.js 提供判定原语，缺它/未载入 → 不做过滤（老页面照样能用） */
+function codexGate() { return window.WikiGate || null; }
+function codexVisible(e) {
+  var g = codexGate();
+  if (!g || typeof g.codexEntryVisible !== 'function') return true;
+  return g.codexEntryVisible(e);
+}
+
 function mountCodex(o) {
   var C = window.WIKI_CODEX;
   if (!C || !C.entries || !C.entries.length) {
     o.body.appendChild(el('div', 'wd-err', '图鉴没有数据'));
     return;
   }
+  var G = codexGate();
+  var tier = G ? G.tier() : 'common';
+  var allEntries = C.entries;
+  var shown = allEntries.filter(codexVisible);       /* 锁住的不进网格、不进页签计数 */
+  if (!shown.length) {
+    o.body.appendChild(el('div', 'wd-err', '当前段位还没有解锁图鉴'));
+    return;
+  }
+  function countOf(cat) { return shown.filter(function (e) { return e.cat === cat; }).length; }
+  var cnt = {
+    all: shown.length,
+    role: countOf('role'),
+    rolePlugin: countOf('rolePlugin'),
+    skillGen: countOf('skillGen'),
+    skillEx: countOf('skillEx')
+  };
+
   var wrap = el('div', 'wcx');
   wrap.innerHTML =
     '<div class="wcx-bar">' +
-      '<span class="wcx-count">共 <b>' + C.counts.all + '</b> 件 · 角色 <b>' + C.counts.role + '</b> / ' +
-        '角色插件 <b>' + C.counts.rolePlugin + '</b> / 技能通用 <b>' + C.counts.skillGen + '</b> / ' +
-        '专属 <b>' + C.counts.skillEx + '</b></span>' +
+      '<span class="wcx-count">共 <b>' + cnt.all + '</b> 件 · 角色 <b>' + cnt.role + '</b> / ' +
+        '角色插件 <b>' + cnt.rolePlugin + '</b> 家族 / ' +
+        '技能通用 <b>' + cnt.skillGen + '</b> / ' +
+        '专属 <b>' + cnt.skillEx + '</b></span>' +
     '</div>' +
     '<div class="wcx-tabs" role="tablist"></div>' +
     '<div class="wcx-main">' +
@@ -440,11 +474,37 @@ function mountCodex(o) {
   var gridEl = wrap.querySelector('.wcx-grid');
   var detEl = wrap.querySelector('.wcx-detail');
   var active = null;
-  var cur = C.cats[0].id;
+  var cur = (C.cats.filter(function (c) { return countOf(c.id) > 0; })[0] || C.cats[0]).id;
 
   function stopInner() {
     if (active && active.stop) { try { active.stop(); } catch (e) {} }
     active = null;
+  }
+
+  /* 家族版本表：一版一行「点数 N · 词条效果」；只有一行时不出表头 */
+  function paintVersions(e) {
+    var vers = e.versions || [];
+    var multi = vers.length > 1;
+    var box = el('div', 'wcx-vers');
+    var h = '';
+    if (multi) {
+      h += '<div class="wcx-vers-h">' +
+        '<span class="wcx-vers-t">版本表</span>' +
+        '<span class="wcx-vers-n">' + vers.length + ' 版 · ' + esc(e.pointsText || '') + '</span>' +
+        '</div>';
+    }
+    h += '<div class="wcx-vers-rows">';
+    vers.forEach(function (v) {
+      h += '<div class="wcx-vers-row" data-vid="' + esc(v.id || '') + '">' +
+        '<b class="wcx-vers-p">点数 ' + esc(String(v.points === null ? '—' : v.points)) + '</b>' +
+        '<span class="wcx-vers-s">·</span>' +
+        '<span class="wcx-vers-e">' + esc(v.effect || '') + '</span>' +
+        '</div>';
+    });
+    h += '</div>';
+    if (e.pick) h += '<div class="wcx-vers-f">' + esc(e.pick) + '</div>';
+    box.innerHTML = h;
+    return box;
   }
 
   function paintDetail(e) {
@@ -461,7 +521,8 @@ function mountCodex(o) {
     var titleBox = el('div', 'wcx-dtitle');
     titleBox.innerHTML =
       '<div class="wcx-dname">' + esc(e.name) + '</div>' +
-      '<div class="wcx-dsub">' + esc(KIND_CN[e.cat] || e.cat) + ' · ' + esc(e.sub || '') + '</div>' +
+      '<div class="wcx-dsub">' + esc(KIND_CN[e.cat] || e.cat) + ' · ' + esc(e.sub || '') +
+        (e.family && e.members > 1 ? ' · ' + e.members + ' 个版本' : '') + '</div>' +
       '<div class="wcx-dq" style="color:' + qcol + '">品质 ' + esc(qname) + '</div>';
     head.appendChild(cvBox);
     head.appendChild(titleBox);
@@ -470,13 +531,18 @@ function mountCodex(o) {
     var kv = el('div', 'wcx-kv');
     kv.innerHTML =
       '<span>点数 <b>' + esc(e.pointsText) + '</b></span>' +
-      '<span>档位 <b>' + esc(e.tiersText) + '</b></span>' +
+      /* 多版本家族的点数是一串（1 / 2 / 3 点），档位没有单一值 → 不写 */
+      ((e.family && e.members > 1) ? '' : '<span>档位 <b>' + esc(e.tiersText) + '</b></span>') +
       (e.kv || []).map(function (r) { return '<span>' + esc(r[0]) + ' <b>' + esc(r[1]) + '</b></span>'; }).join('');
     detEl.appendChild(kv);
 
-    var lines = el('div', 'wcx-lines');
-    lines.innerHTML = e.lines.map(function (l) { return '<div>' + esc(l) + '</div>'; }).join('');
-    detEl.appendChild(lines);
+    if (e.versions && e.versions.length) detEl.appendChild(paintVersions(e));
+
+    if (e.lines && e.lines.length) {
+      var lines = el('div', 'wcx-lines');
+      lines.innerHTML = e.lines.map(function (l) { return '<div>' + esc(l) + '</div>'; }).join('');
+      detEl.appendChild(lines);
+    }
 
     if (e.skillId) {
       var form = formOf(e.skillId);
@@ -503,14 +569,15 @@ function mountCodex(o) {
     stopInner();
     gridEl.scrollTop = 0;
     gridEl.innerHTML = '';
-    var list = C.entries.filter(function (e) { return e.cat === cat; });
-    var seen = 0;
+    var list = shown.filter(function (e) { return e.cat === cat; });
+    var seen = 0, multi = 0;
     list.forEach(function (e, idx) {
       var b = el('button', 'wcx-cell');
       b.type = 'button';
       b.setAttribute('data-id', e.id);
       b.setAttribute('data-cat', e.cat);
-      b.title = e.name + ' · ' + e.sub;
+      if (e.family) { b.setAttribute('data-family', '1'); b.setAttribute('data-members', String(e.members || 1)); }
+      b.title = e.name + (e.family && e.members > 1 ? ' · ' + e.members + ' 个版本（' + e.pointsText + '）' : ' · ' + e.sub);
       var cell = el('div', 'wcx-cell-cv');
       try { cell.appendChild(iconCanvas(e.icon, 56, 0.6 + (idx % 7) * 0.13)); }
       catch (err) { cell.innerHTML = '<span class="wd-err">?</span>'; }
@@ -518,19 +585,21 @@ function mountCodex(o) {
       cell.style.boxShadow = 'inset 0 0 0 1px ' + qcol;
       b.appendChild(cell);
       b.appendChild(el('span', 'wcx-cell-t', esc(e.name)));
+      if (e.family && e.members > 1) { b.appendChild(el('span', 'wcx-cell-n', e.members + ' 版')); multi++; }
       b.addEventListener('click', function () { selectCell(e, b); });
       gridEl.appendChild(b);
       seen++;
     });
-    o.el.__codexGrid = { cat: cat, cells: seen };
+    o.el.__codexGrid = { cat: cat, cells: seen, families: seen, multi: multi };
     /* 分类切过去默认选第一个，右侧不留空 */
     var first = gridEl.querySelector('.wcx-cell');
     if (first) first.click();
   }
 
   C.cats.forEach(function (cat, i) {
-    var n = C.entries.filter(function (e) { return e.cat === cat.id; }).length;
-    var b = el('button', 'wcx-tab' + (i === 0 ? ' on' : ''),
+    var n = countOf(cat.id);
+    if (!n) return;                    /* 这一类全被段位锁住 → 页签也不出现 */
+    var b = el('button', 'wcx-tab' + (cat.id === cur ? ' on' : ''),
       esc(cat.title) + '<b>' + n + '</b><i>' + esc(cat.en) + '</i>');
     b.type = 'button';
     b.addEventListener('click', function () {
@@ -545,7 +614,10 @@ function mountCodex(o) {
   paintGrid(cur);
 
   o.stop = stopInner;
-  o.el.__codex = { counts: C.counts, cats: C.cats.map(function (c) { return c.id; }) };
+  o.el.__codex = {
+    tier: tier, visible: cnt.all, hidden: allEntries.length - shown.length, counts: cnt,
+    cats: C.cats.map(function (c) { return c.id; })
+  };
 }
 
 /* =====================================================================
@@ -707,7 +779,7 @@ function mountSandbox(o) {
   });
   right.appendChild(plugBox);
   right.appendChild(el('div', 'wgs-note', '插件词条只做加法：百分比按基准乘、数值按基准加。<br>' +
-    '仓库里真正的装配要过服务端校验，这里只算给你看。'));
+    ''));
 
   wrap.appendChild(left);
   wrap.appendChild(right);
@@ -776,7 +848,7 @@ var FORMULAS = {
   /* 引擎：reduction = 1 − def/(def+40)（engine.js:198）；dmg = max(1, floor(compress(atk×mult×reduction))) */
   'def-reduction': {
     label: 'DEF', min: 0, max: 60, step: 1, def0: 15,
-    consts: 'ATK 19 · 倍率 1.00 · defK 40',
+    consts: '',
     head: function () {
       return '穿透率 <span class="o">=</span> <span class="k">40</span> <span class="o">÷</span> ' +
         '<span class="o">(</span><span class="v">DEF</span> <span class="o">+</span> <span class="k">40</span><span class="o">)</span>' +
@@ -1015,8 +1087,8 @@ function mountFormula(o) {
         '" value="' + f.def0 + '" aria-label="' + esc(f.label) + '">' +
       '<span class="wg-f-live" data-live>' + liveCells(first.live) + '</span>' +
     '</div>' +
-    '<div class="wg-f-trace"><span class="wg-f-ck">算这一下</span><span data-trace>' + esc(first.trace) + '</span></div>' +
-    '<div class="wg-f-note">' + esc(f.consts) + '　·　滑杆与读数同步</div>';
+    '<div class="wg-f-trace"><span data-trace>' + esc(first.trace) + '</span></div>' +
+    '';
   o.body.appendChild(wrap);
 
   var range = wrap.querySelector('.wg-range');

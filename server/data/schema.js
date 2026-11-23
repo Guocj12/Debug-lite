@@ -394,8 +394,26 @@ function validateStructure(dataDir, assetsDir) {
     }
     const affixesOk = Array.isArray(p.affixes) && (p.affixes.length > 0 || p.slot === 'exclusive');
     if (!p.name || !p.desc || !affixesOk) problems.push(`${p.id}: name/desc/affixes 必填（exclusive 允许空 affixes，用 exclusive.overrides 表达）`);
+    // 2026-11-22 用户口径（见 plugins.json `_family_field`）：名字里不写点数（点数只在 pointCost / 详情里体现），
+    //   同家族成员的 name 必须完全一致 = "算作同一件物品"；`family` 必填（无家族 = 自身 id）。
+    if (typeof p.family !== 'string' || p.family === '') problems.push(`${p.id}: 缺 family（= id 去掉 _cN 的基名；无家族写自身 id）`);
+    if (/[（(]\s*\d+\s*点\s*[)）]/.test(String(p.name || ''))) problems.push(`${p.id}: name 不得带点数（点数写 pointCost，详情里展示）`);
     if (p.unlockTier !== undefined && !(p.unlockTier in TIER_SEQ)) problems.push(`${p.id}: unlockTier 非法`);
     checkDropFields(p, p.id);
+  }
+  // 家族一致性（2026-11-22）：同一 family 的成员必须同名同 kind（不同点数 = 不同 id，数值差异留在 affixes）
+  const families = new Map();
+  for (const p of tables.plugins) {
+    if (typeof p.family !== 'string' || p.family === '') continue;
+    const arr = families.get(p.family) || [];
+    arr.push(p);
+    families.set(p.family, arr);
+  }
+  for (const [fam, list] of families) {
+    const names = new Set(list.map((p) => p.name));
+    if (names.size > 1) problems.push(`家族 ${fam} 成员 name 不一致: ${[...names].join(' / ')}`);
+    const kinds = new Set(list.map((p) => p.kind));
+    if (kinds.size > 1) problems.push(`家族 ${fam} 成员 kind 不一致: ${[...kinds].join(' / ')}`);
   }
   if (tables.plugins.length < 1) problems.push('插件表为空（至少 1 项；数量不再锁定，items-data §5/§6 仅为示例）');
 

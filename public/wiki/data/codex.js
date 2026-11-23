@@ -2,13 +2,15 @@
 window.WIKI_CODEX = {
  "version": 1,
  "counts": {
-  "all": 74,
+  "all": 52,
   "role": 11,
-  "rolePlugin": 40,
+  "rolePlugin": 18,
+  "rolePluginMembers": 40,
+  "rolePluginFamilies": 13,
   "skillGen": 7,
   "skillEx": 16,
   "forms": 20,
-  "sum": 74
+  "sum": 52
  },
  "qualities": [
   {
@@ -626,29 +628,26 @@ window.WIKI_CODEX = {
    "skillId": null
   },
   {
-   "id": "rp_atk_pct_c1",
+   "id": "rp_atk_pct",
    "cat": "rolePlugin",
    "kind": "rolePlugin",
-   "name": "攻击提升·百分比 · 1 点",
+   "name": "攻击提升·百分比",
    "sub": "攻击提升",
    "quality": "common",
    "qualityCn": "绿",
    "points": 1,
-   "pointsText": "1 点",
-   "tiers": [
-    1,
-    2,
-    3
-   ],
+   "pointsText": "1 / 2 / 3 点",
+   "tiers": [],
    "tiersText": "1 / 2 / 3",
-   "lines": [
-    "词条 · 攻击 +8.5%",
-    "说明：攻击 +8.5%"
-   ],
+   "lines": [],
    "kv": [
     [
      "槽位",
-     "atk"
+     "攻击槽"
+    ],
+    [
+     "版本",
+     "3 个"
     ]
    ],
    "icon": {
@@ -656,7 +655,7 @@ window.WIKI_CODEX = {
     "slot": "atk",
     "category": "攻击提升",
     "quality": "common",
-    "name": "攻击提升·百分比 · 1 点",
+    "name": "攻击提升·百分比",
     "affixes": [
      {
       "id": "atk_pct",
@@ -669,144 +668,104 @@ window.WIKI_CODEX = {
     "pointCost": 1,
     "pointCount": 1
    },
-   "skillId": null
-  },
-  {
-   "id": "rp_atk_pct",
-   "cat": "rolePlugin",
-   "kind": "rolePlugin",
-   "name": "攻击提升·百分比",
-   "sub": "攻击提升",
-   "quality": "rare",
-   "qualityCn": "蓝",
-   "points": 2,
-   "pointsText": "2 点",
-   "tiers": [
-    1,
-    2,
-    3
-   ],
-   "tiersText": "1 / 2 / 3",
-   "lines": [
-    "词条 · 攻击 +17%",
-    "说明：攻击 +17%"
-   ],
-   "kv": [
-    [
-     "槽位",
-     "atk"
-    ]
-   ],
-   "icon": {
-    "kind": "rolePlugin",
-    "slot": "atk",
-    "category": "攻击提升",
-    "quality": "rare",
-    "name": "攻击提升·百分比",
-    "affixes": [
-     {
-      "id": "atk_pct",
-      "desc": "攻击 +17%",
-      "params": {
-       "v": 0.17
-      }
+   "family": true,
+   "members": 3,
+   "pick": "适合：点数预算紧就选 1 点版（攻击 +8.5%），吃满就选 3 点版（攻击 +25.5%），中间那档是折中。",
+   "versions": [
+    {
+     "id": "rp_atk_pct_c1",
+     "points": 1,
+     "pointsText": "1 点",
+     "effect": "攻击 +8.5%",
+     "value": 0.085,
+     "quality": "common",
+     "qualityCn": "绿",
+     "tiersText": "1 / 2 / 3",
+     "line": "点数 1 · 攻击 +8.5%",
+     "note": "攻击 +8.5%（标准值，随品质浮动）",
+     "slotCn": "攻击槽",
+     "icon": {
+      "kind": "rolePlugin",
+      "slot": "atk",
+      "category": "攻击提升",
+      "quality": "common",
+      "name": "攻击提升·百分比",
+      "affixes": [
+       {
+        "id": "atk_pct",
+        "desc": "攻击 +8.5%",
+        "params": {
+         "v": 0.085
+        }
+       }
+      ],
+      "pointCost": 1,
+      "pointCount": 1
      }
-    ],
-    "pointCost": 2,
-    "pointCount": 2
-   },
-   "skillId": null
-  },
-  {
-   "id": "rp_atk_pct_c3",
-   "cat": "rolePlugin",
-   "kind": "rolePlugin",
-   "name": "攻击提升·百分比 · 3 点",
-   "sub": "攻击提升",
-   "quality": "epic",
-   "qualityCn": "紫",
-   "points": 3,
-   "pointsText": "3 点",
-   "tiers": [
-    1,
-    2,
-    3
-   ],
-   "tiersText": "1 / 2 / 3",
-   "lines": [
-    "词条 · 攻击 +25.5%",
-    "说明：攻击 +25.5%"
-   ],
-   "kv": [
-    [
-     "槽位",
-     "atk"
-    ]
-   ],
-   "icon": {
-    "kind": "rolePlugin",
-    "slot": "atk",
-    "category": "攻击提升",
-    "quality": "epic",
-    "name": "攻击提升·百分比 · 3 点",
-    "affixes": [
-     {
-      "id": "atk_pct",
-      "desc": "攻击 +25.5%",
-      "params": {
-       "v": 0.255
-      }
+    },
+    {
+     "id": "rp_atk_pct",
+     "points": 2,
+     "pointsText": "2 点",
+     "effect": "攻击 +17%",
+     "value": 0.17,
+     "quality": "rare",
+     "qualityCn": "蓝",
+     "tiersText": "1 / 2 / 3",
+     "line": "点数 2 · 攻击 +17%",
+     "note": "攻击 +17%（标准值，随品质浮动）",
+     "slotCn": "攻击槽",
+     "icon": {
+      "kind": "rolePlugin",
+      "slot": "atk",
+      "category": "攻击提升",
+      "quality": "rare",
+      "name": "攻击提升·百分比",
+      "affixes": [
+       {
+        "id": "atk_pct",
+        "desc": "攻击 +17%",
+        "params": {
+         "v": 0.17
+        }
+       }
+      ],
+      "pointCost": 2,
+      "pointCount": 2
      }
-    ],
-    "pointCost": 3,
-    "pointCount": 3
-   },
-   "skillId": null
-  },
-  {
-   "id": "rp_atk_flat_c1",
-   "cat": "rolePlugin",
-   "kind": "rolePlugin",
-   "name": "攻击提升·数值 · 1 点",
-   "sub": "攻击提升",
-   "quality": "common",
-   "qualityCn": "绿",
-   "points": 1,
-   "pointsText": "1 点",
-   "tiers": [
-    1,
-    2,
-    3
-   ],
-   "tiersText": "1 / 2 / 3",
-   "lines": [
-    "词条 · 攻击 +1.275",
-    "说明：攻击 +1.275"
-   ],
-   "kv": [
-    [
-     "槽位",
-     "atk"
-    ]
-   ],
-   "icon": {
-    "kind": "rolePlugin",
-    "slot": "atk",
-    "category": "攻击提升",
-    "quality": "common",
-    "name": "攻击提升·数值 · 1 点",
-    "affixes": [
-     {
-      "id": "atk_flat",
-      "desc": "攻击 +1.275",
-      "params": {
-       "v": 1.275
-      }
+    },
+    {
+     "id": "rp_atk_pct_c3",
+     "points": 3,
+     "pointsText": "3 点",
+     "effect": "攻击 +25.5%",
+     "value": 0.255,
+     "quality": "epic",
+     "qualityCn": "紫",
+     "tiersText": "1 / 2 / 3",
+     "line": "点数 3 · 攻击 +25.5%",
+     "note": "攻击 +25.5%（标准值，随品质浮动）",
+     "slotCn": "攻击槽",
+     "icon": {
+      "kind": "rolePlugin",
+      "slot": "atk",
+      "category": "攻击提升",
+      "quality": "epic",
+      "name": "攻击提升·百分比",
+      "affixes": [
+       {
+        "id": "atk_pct",
+        "desc": "攻击 +25.5%",
+        "params": {
+         "v": 0.255
+        }
+       }
+      ],
+      "pointCost": 3,
+      "pointCount": 3
      }
-    ],
-    "pointCost": 1,
-    "pointCount": 1
-   },
+    }
+   ],
    "skillId": null
   },
   {
@@ -818,21 +777,18 @@ window.WIKI_CODEX = {
    "quality": "common",
    "qualityCn": "绿",
    "points": 1,
-   "pointsText": "1 点",
-   "tiers": [
-    1,
-    2,
-    3
-   ],
+   "pointsText": "1 / 3 点",
+   "tiers": [],
    "tiersText": "1 / 2 / 3",
-   "lines": [
-    "词条 · 攻击 +2.55",
-    "说明：攻击 +2.55"
-   ],
+   "lines": [],
    "kv": [
     [
      "槽位",
-     "atk"
+     "攻击槽"
+    ],
+    [
+     "版本",
+     "3 个"
     ]
    ],
    "icon": {
@@ -853,78 +809,127 @@ window.WIKI_CODEX = {
     "pointCost": 1,
     "pointCount": 1
    },
-   "skillId": null
-  },
-  {
-   "id": "rp_atk_flat_c3",
-   "cat": "rolePlugin",
-   "kind": "rolePlugin",
-   "name": "攻击提升·数值 · 3 点",
-   "sub": "攻击提升",
-   "quality": "epic",
-   "qualityCn": "紫",
-   "points": 3,
-   "pointsText": "3 点",
-   "tiers": [
-    1,
-    2,
-    3
-   ],
-   "tiersText": "1 / 2 / 3",
-   "lines": [
-    "词条 · 攻击 +3.825",
-    "说明：攻击 +3.825"
-   ],
-   "kv": [
-    [
-     "槽位",
-     "atk"
-    ]
-   ],
-   "icon": {
-    "kind": "rolePlugin",
-    "slot": "atk",
-    "category": "攻击提升",
-    "quality": "epic",
-    "name": "攻击提升·数值 · 3 点",
-    "affixes": [
-     {
-      "id": "atk_flat",
-      "desc": "攻击 +3.825",
-      "params": {
-       "v": 3.825
-      }
+   "family": true,
+   "members": 3,
+   "pick": "适合：点数预算紧就选 1 点版（攻击 +2.55），吃满就选 3 点版（攻击 +3.825）。 注意 1 点这档有不止一个版本：同点数取排在前面（数值更高）的那版。",
+   "versions": [
+    {
+     "id": "rp_atk_flat",
+     "points": 1,
+     "pointsText": "1 点",
+     "effect": "攻击 +2.55",
+     "value": 2.55,
+     "quality": "common",
+     "qualityCn": "绿",
+     "tiersText": "1 / 2 / 3",
+     "line": "点数 1 · 攻击 +2.55",
+     "note": "攻击 +2.55（标准值，随品质浮动）",
+     "slotCn": "攻击槽",
+     "icon": {
+      "kind": "rolePlugin",
+      "slot": "atk",
+      "category": "攻击提升",
+      "quality": "common",
+      "name": "攻击提升·数值",
+      "affixes": [
+       {
+        "id": "atk_flat",
+        "desc": "攻击 +2.55",
+        "params": {
+         "v": 2.55
+        }
+       }
+      ],
+      "pointCost": 1,
+      "pointCount": 1
      }
-    ],
-    "pointCost": 3,
-    "pointCount": 3
-   },
+    },
+    {
+     "id": "rp_atk_flat_c1",
+     "points": 1,
+     "pointsText": "1 点",
+     "effect": "攻击 +1.275",
+     "value": 1.275,
+     "quality": "common",
+     "qualityCn": "绿",
+     "tiersText": "1 / 2 / 3",
+     "line": "点数 1 · 攻击 +1.275",
+     "note": "攻击 +1.275（标准值，随品质浮动）",
+     "slotCn": "攻击槽",
+     "icon": {
+      "kind": "rolePlugin",
+      "slot": "atk",
+      "category": "攻击提升",
+      "quality": "common",
+      "name": "攻击提升·数值",
+      "affixes": [
+       {
+        "id": "atk_flat",
+        "desc": "攻击 +1.275",
+        "params": {
+         "v": 1.275
+        }
+       }
+      ],
+      "pointCost": 1,
+      "pointCount": 1
+     }
+    },
+    {
+     "id": "rp_atk_flat_c3",
+     "points": 3,
+     "pointsText": "3 点",
+     "effect": "攻击 +3.825",
+     "value": 3.825,
+     "quality": "epic",
+     "qualityCn": "紫",
+     "tiersText": "1 / 2 / 3",
+     "line": "点数 3 · 攻击 +3.825",
+     "note": "攻击 +3.825（标准值，随品质浮动）",
+     "slotCn": "攻击槽",
+     "icon": {
+      "kind": "rolePlugin",
+      "slot": "atk",
+      "category": "攻击提升",
+      "quality": "epic",
+      "name": "攻击提升·数值",
+      "affixes": [
+       {
+        "id": "atk_flat",
+        "desc": "攻击 +3.825",
+        "params": {
+         "v": 3.825
+        }
+       }
+      ],
+      "pointCost": 3,
+      "pointCount": 3
+     }
+    }
+   ],
    "skillId": null
   },
   {
-   "id": "rp_hp_pct_c1",
+   "id": "rp_hp_pct",
    "cat": "rolePlugin",
    "kind": "rolePlugin",
-   "name": "生命强化·百分比 · 1 点",
+   "name": "生命强化·百分比",
    "sub": "生命强化",
    "quality": "common",
    "qualityCn": "绿",
    "points": 1,
-   "pointsText": "1 点",
-   "tiers": [
-    1,
-    2,
-    3
-   ],
+   "pointsText": "1 / 3 / 4 点",
+   "tiers": [],
    "tiersText": "1 / 2 / 3",
-   "lines": [
-    "词条 · 生命 +8.5%",
-    "说明：生命 +8.5%"
-   ],
+   "lines": [],
    "kv": [
     [
      "槽位",
-     "hp"
+     "生命槽"
+    ],
+    [
+     "版本",
+     "3 个"
     ]
    ],
    "icon": {
@@ -932,7 +937,7 @@ window.WIKI_CODEX = {
     "slot": "hp",
     "category": "生命强化",
     "quality": "common",
-    "name": "生命强化·百分比 · 1 点",
+    "name": "生命强化·百分比",
     "affixes": [
      {
       "id": "hp_pct",
@@ -945,124 +950,127 @@ window.WIKI_CODEX = {
     "pointCost": 1,
     "pointCount": 1
    },
-   "skillId": null
-  },
-  {
-   "id": "rp_hp_pct",
-   "cat": "rolePlugin",
-   "kind": "rolePlugin",
-   "name": "生命强化·百分比",
-   "sub": "生命强化",
-   "quality": "epic",
-   "qualityCn": "紫",
-   "points": 3,
-   "pointsText": "3 点",
-   "tiers": [
-    1,
-    2,
-    3
-   ],
-   "tiersText": "1 / 2 / 3",
-   "lines": [
-    "词条 · 生命 +17%",
-    "说明：生命 +17%"
-   ],
-   "kv": [
-    [
-     "槽位",
-     "hp"
-    ]
-   ],
-   "icon": {
-    "kind": "rolePlugin",
-    "slot": "hp",
-    "category": "生命强化",
-    "quality": "epic",
-    "name": "生命强化·百分比",
-    "affixes": [
-     {
-      "id": "hp_pct",
-      "desc": "生命 +17%",
-      "params": {
-       "v": 0.17
-      }
+   "family": true,
+   "members": 3,
+   "pick": "适合：点数预算紧就选 1 点版（生命 +8.5%），吃满就选 4 点版（生命 +25.5%），中间那档是折中。",
+   "versions": [
+    {
+     "id": "rp_hp_pct_c1",
+     "points": 1,
+     "pointsText": "1 点",
+     "effect": "生命 +8.5%",
+     "value": 0.085,
+     "quality": "common",
+     "qualityCn": "绿",
+     "tiersText": "1 / 2 / 3",
+     "line": "点数 1 · 生命 +8.5%",
+     "note": "生命 +8.5%（标准值，随品质浮动）",
+     "slotCn": "生命槽",
+     "icon": {
+      "kind": "rolePlugin",
+      "slot": "hp",
+      "category": "生命强化",
+      "quality": "common",
+      "name": "生命强化·百分比",
+      "affixes": [
+       {
+        "id": "hp_pct",
+        "desc": "生命 +8.5%",
+        "params": {
+         "v": 0.085
+        }
+       }
+      ],
+      "pointCost": 1,
+      "pointCount": 1
      }
-    ],
-    "pointCost": 3,
-    "pointCount": 3
-   },
-   "skillId": null
-  },
-  {
-   "id": "rp_hp_pct_c3",
-   "cat": "rolePlugin",
-   "kind": "rolePlugin",
-   "name": "生命强化·百分比 · 3 点",
-   "sub": "生命强化",
-   "quality": "common",
-   "qualityCn": "绿",
-   "points": 4,
-   "pointsText": "4 点",
-   "tiers": [
-    1,
-    2,
-    3
-   ],
-   "tiersText": "1 / 2 / 3",
-   "lines": [
-    "词条 · 生命 +25.5%",
-    "说明：生命 +25.5%"
-   ],
-   "kv": [
-    [
-     "槽位",
-     "hp"
-    ]
-   ],
-   "icon": {
-    "kind": "rolePlugin",
-    "slot": "hp",
-    "category": "生命强化",
-    "quality": "common",
-    "name": "生命强化·百分比 · 3 点",
-    "affixes": [
-     {
-      "id": "hp_pct",
-      "desc": "生命 +25.5%",
-      "params": {
-       "v": 0.255
-      }
+    },
+    {
+     "id": "rp_hp_pct",
+     "points": 3,
+     "pointsText": "3 点",
+     "effect": "生命 +17%",
+     "value": 0.17,
+     "quality": "epic",
+     "qualityCn": "紫",
+     "tiersText": "1 / 2 / 3",
+     "line": "点数 3 · 生命 +17%",
+     "note": "生命 +17%（标准值，随品质浮动）",
+     "slotCn": "生命槽",
+     "icon": {
+      "kind": "rolePlugin",
+      "slot": "hp",
+      "category": "生命强化",
+      "quality": "epic",
+      "name": "生命强化·百分比",
+      "affixes": [
+       {
+        "id": "hp_pct",
+        "desc": "生命 +17%",
+        "params": {
+         "v": 0.17
+        }
+       }
+      ],
+      "pointCost": 3,
+      "pointCount": 3
      }
-    ],
-    "pointCost": 4,
-    "pointCount": 4
-   },
+    },
+    {
+     "id": "rp_hp_pct_c3",
+     "points": 4,
+     "pointsText": "4 点",
+     "effect": "生命 +25.5%",
+     "value": 0.255,
+     "quality": "common",
+     "qualityCn": "绿",
+     "tiersText": "1 / 2 / 3",
+     "line": "点数 4 · 生命 +25.5%",
+     "note": "生命 +25.5%（标准值，随品质浮动）",
+     "slotCn": "生命槽",
+     "icon": {
+      "kind": "rolePlugin",
+      "slot": "hp",
+      "category": "生命强化",
+      "quality": "common",
+      "name": "生命强化·百分比",
+      "affixes": [
+       {
+        "id": "hp_pct",
+        "desc": "生命 +25.5%",
+        "params": {
+         "v": 0.255
+        }
+       }
+      ],
+      "pointCost": 4,
+      "pointCount": 4
+     }
+    }
+   ],
    "skillId": null
   },
   {
-   "id": "rp_hp_flat_c1",
+   "id": "rp_hp_flat",
    "cat": "rolePlugin",
    "kind": "rolePlugin",
-   "name": "生命强化·数值 · 1 点",
+   "name": "生命强化·数值",
    "sub": "生命强化",
    "quality": "common",
    "qualityCn": "绿",
    "points": 1,
-   "pointsText": "1 点",
-   "tiers": [
-    1,
-    2,
-    3
-   ],
+   "pointsText": "1 / 2 点",
+   "tiers": [],
    "tiersText": "1 / 2 / 3",
-   "lines": [
-    "词条 · 生命 +8.075",
-    "说明：生命 +8.075"
-   ],
+   "lines": [],
    "kv": [
     [
      "槽位",
-     "hp"
+     "生命槽"
+    ],
+    [
+     "版本",
+     "3 个"
     ]
    ],
    "icon": {
@@ -1070,7 +1078,7 @@ window.WIKI_CODEX = {
     "slot": "hp",
     "category": "生命强化",
     "quality": "common",
-    "name": "生命强化·数值 · 1 点",
+    "name": "生命强化·数值",
     "affixes": [
      {
       "id": "hp_flat",
@@ -1083,124 +1091,127 @@ window.WIKI_CODEX = {
     "pointCost": 1,
     "pointCount": 1
    },
-   "skillId": null
-  },
-  {
-   "id": "rp_hp_flat",
-   "cat": "rolePlugin",
-   "kind": "rolePlugin",
-   "name": "生命强化·数值",
-   "sub": "生命强化",
-   "quality": "rare",
-   "qualityCn": "蓝",
-   "points": 2,
-   "pointsText": "2 点",
-   "tiers": [
-    1,
-    2,
-    3
-   ],
-   "tiersText": "1 / 2 / 3",
-   "lines": [
-    "词条 · 生命 +16.15",
-    "说明：生命 +16.15"
-   ],
-   "kv": [
-    [
-     "槽位",
-     "hp"
-    ]
-   ],
-   "icon": {
-    "kind": "rolePlugin",
-    "slot": "hp",
-    "category": "生命强化",
-    "quality": "rare",
-    "name": "生命强化·数值",
-    "affixes": [
-     {
-      "id": "hp_flat",
-      "desc": "生命 +16.15",
-      "params": {
-       "v": 16.15
-      }
+   "family": true,
+   "members": 3,
+   "pick": "适合：点数预算紧就选 1 点版（生命 +8.075），吃满就选 2 点版（生命 +24.225）。 注意 2 点这档有不止一个版本：同点数取排在前面（数值更高）的那版。",
+   "versions": [
+    {
+     "id": "rp_hp_flat_c1",
+     "points": 1,
+     "pointsText": "1 点",
+     "effect": "生命 +8.075",
+     "value": 8.075,
+     "quality": "common",
+     "qualityCn": "绿",
+     "tiersText": "1 / 2 / 3",
+     "line": "点数 1 · 生命 +8.075",
+     "note": "生命 +8.075（标准值，随品质浮动）",
+     "slotCn": "生命槽",
+     "icon": {
+      "kind": "rolePlugin",
+      "slot": "hp",
+      "category": "生命强化",
+      "quality": "common",
+      "name": "生命强化·数值",
+      "affixes": [
+       {
+        "id": "hp_flat",
+        "desc": "生命 +8.075",
+        "params": {
+         "v": 8.075
+        }
+       }
+      ],
+      "pointCost": 1,
+      "pointCount": 1
      }
-    ],
-    "pointCost": 2,
-    "pointCount": 2
-   },
-   "skillId": null
-  },
-  {
-   "id": "rp_hp_flat_c3",
-   "cat": "rolePlugin",
-   "kind": "rolePlugin",
-   "name": "生命强化·数值 · 3 点",
-   "sub": "生命强化",
-   "quality": "rare",
-   "qualityCn": "蓝",
-   "points": 2,
-   "pointsText": "2 点",
-   "tiers": [
-    1,
-    2,
-    3
-   ],
-   "tiersText": "1 / 2 / 3",
-   "lines": [
-    "词条 · 生命 +24.225",
-    "说明：生命 +24.225"
-   ],
-   "kv": [
-    [
-     "槽位",
-     "hp"
-    ]
-   ],
-   "icon": {
-    "kind": "rolePlugin",
-    "slot": "hp",
-    "category": "生命强化",
-    "quality": "rare",
-    "name": "生命强化·数值 · 3 点",
-    "affixes": [
-     {
-      "id": "hp_flat",
-      "desc": "生命 +24.225",
-      "params": {
-       "v": 24.225
-      }
+    },
+    {
+     "id": "rp_hp_flat_c3",
+     "points": 2,
+     "pointsText": "2 点",
+     "effect": "生命 +24.225",
+     "value": 24.225,
+     "quality": "rare",
+     "qualityCn": "蓝",
+     "tiersText": "1 / 2 / 3",
+     "line": "点数 2 · 生命 +24.225",
+     "note": "生命 +24.225（标准值，随品质浮动）",
+     "slotCn": "生命槽",
+     "icon": {
+      "kind": "rolePlugin",
+      "slot": "hp",
+      "category": "生命强化",
+      "quality": "rare",
+      "name": "生命强化·数值",
+      "affixes": [
+       {
+        "id": "hp_flat",
+        "desc": "生命 +24.225",
+        "params": {
+         "v": 24.225
+        }
+       }
+      ],
+      "pointCost": 2,
+      "pointCount": 2
      }
-    ],
-    "pointCost": 2,
-    "pointCount": 2
-   },
+    },
+    {
+     "id": "rp_hp_flat",
+     "points": 2,
+     "pointsText": "2 点",
+     "effect": "生命 +16.15",
+     "value": 16.15,
+     "quality": "rare",
+     "qualityCn": "蓝",
+     "tiersText": "1 / 2 / 3",
+     "line": "点数 2 · 生命 +16.15",
+     "note": "生命 +16.15（标准值，随品质浮动）",
+     "slotCn": "生命槽",
+     "icon": {
+      "kind": "rolePlugin",
+      "slot": "hp",
+      "category": "生命强化",
+      "quality": "rare",
+      "name": "生命强化·数值",
+      "affixes": [
+       {
+        "id": "hp_flat",
+        "desc": "生命 +16.15",
+        "params": {
+         "v": 16.15
+        }
+       }
+      ],
+      "pointCost": 2,
+      "pointCount": 2
+     }
+    }
+   ],
    "skillId": null
   },
   {
-   "id": "rp_def_flat_c1",
+   "id": "rp_def_flat",
    "cat": "rolePlugin",
    "kind": "rolePlugin",
-   "name": "防御强化·数值 · 1 点",
+   "name": "防御强化·数值",
    "sub": "防御强化",
    "quality": "common",
    "qualityCn": "绿",
    "points": 1,
-   "pointsText": "1 点",
-   "tiers": [
-    1,
-    2,
-    3
-   ],
+   "pointsText": "1 / 2 / 3 点",
+   "tiers": [],
    "tiersText": "1 / 2 / 3",
-   "lines": [
-    "词条 · 防御 +4.08",
-    "说明：防御 +4.08"
-   ],
+   "lines": [],
    "kv": [
     [
      "槽位",
-     "def"
+     "防御槽"
+    ],
+    [
+     "版本",
+     "3 个"
     ]
    ],
    "icon": {
@@ -1208,7 +1219,7 @@ window.WIKI_CODEX = {
     "slot": "def",
     "category": "防御强化",
     "quality": "common",
-    "name": "防御强化·数值 · 1 点",
+    "name": "防御强化·数值",
     "affixes": [
      {
       "id": "def_flat",
@@ -1221,144 +1232,104 @@ window.WIKI_CODEX = {
     "pointCost": 1,
     "pointCount": 1
    },
-   "skillId": null
-  },
-  {
-   "id": "rp_def_flat",
-   "cat": "rolePlugin",
-   "kind": "rolePlugin",
-   "name": "防御强化·数值",
-   "sub": "防御强化",
-   "quality": "rare",
-   "qualityCn": "蓝",
-   "points": 2,
-   "pointsText": "2 点",
-   "tiers": [
-    1,
-    2,
-    3
-   ],
-   "tiersText": "1 / 2 / 3",
-   "lines": [
-    "词条 · 防御 +8.16",
-    "说明：防御 +8.16"
-   ],
-   "kv": [
-    [
-     "槽位",
-     "def"
-    ]
-   ],
-   "icon": {
-    "kind": "rolePlugin",
-    "slot": "def",
-    "category": "防御强化",
-    "quality": "rare",
-    "name": "防御强化·数值",
-    "affixes": [
-     {
-      "id": "def_flat",
-      "desc": "防御 +8.16",
-      "params": {
-       "v": 8.16
-      }
+   "family": true,
+   "members": 3,
+   "pick": "适合：点数预算紧就选 1 点版（防御 +4.08），吃满就选 3 点版（防御 +12.24），中间那档是折中。",
+   "versions": [
+    {
+     "id": "rp_def_flat_c1",
+     "points": 1,
+     "pointsText": "1 点",
+     "effect": "防御 +4.08",
+     "value": 4.08,
+     "quality": "common",
+     "qualityCn": "绿",
+     "tiersText": "1 / 2 / 3",
+     "line": "点数 1 · 防御 +4.08",
+     "note": "防御 +4.08（标准值，按 (def+defK) 基准；随品质浮动）",
+     "slotCn": "防御槽",
+     "icon": {
+      "kind": "rolePlugin",
+      "slot": "def",
+      "category": "防御强化",
+      "quality": "common",
+      "name": "防御强化·数值",
+      "affixes": [
+       {
+        "id": "def_flat",
+        "desc": "防御 +4.08",
+        "params": {
+         "v": 4.08
+        }
+       }
+      ],
+      "pointCost": 1,
+      "pointCount": 1
      }
-    ],
-    "pointCost": 2,
-    "pointCount": 2
-   },
-   "skillId": null
-  },
-  {
-   "id": "rp_def_flat_c3",
-   "cat": "rolePlugin",
-   "kind": "rolePlugin",
-   "name": "防御强化·数值 · 3 点",
-   "sub": "防御强化",
-   "quality": "epic",
-   "qualityCn": "紫",
-   "points": 3,
-   "pointsText": "3 点",
-   "tiers": [
-    1,
-    2,
-    3
-   ],
-   "tiersText": "1 / 2 / 3",
-   "lines": [
-    "词条 · 防御 +12.24",
-    "说明：防御 +12.24"
-   ],
-   "kv": [
-    [
-     "槽位",
-     "def"
-    ]
-   ],
-   "icon": {
-    "kind": "rolePlugin",
-    "slot": "def",
-    "category": "防御强化",
-    "quality": "epic",
-    "name": "防御强化·数值 · 3 点",
-    "affixes": [
-     {
-      "id": "def_flat",
-      "desc": "防御 +12.24",
-      "params": {
-       "v": 12.24
-      }
+    },
+    {
+     "id": "rp_def_flat",
+     "points": 2,
+     "pointsText": "2 点",
+     "effect": "防御 +8.16",
+     "value": 8.16,
+     "quality": "rare",
+     "qualityCn": "蓝",
+     "tiersText": "1 / 2 / 3",
+     "line": "点数 2 · 防御 +8.16",
+     "note": "防御 +8.16（标准值，按 (def+defK) 基准；随品质浮动）",
+     "slotCn": "防御槽",
+     "icon": {
+      "kind": "rolePlugin",
+      "slot": "def",
+      "category": "防御强化",
+      "quality": "rare",
+      "name": "防御强化·数值",
+      "affixes": [
+       {
+        "id": "def_flat",
+        "desc": "防御 +8.16",
+        "params": {
+         "v": 8.16
+        }
+       }
+      ],
+      "pointCost": 2,
+      "pointCount": 2
      }
-    ],
-    "pointCost": 3,
-    "pointCount": 3
-   },
-   "skillId": null
-  },
-  {
-   "id": "rp_sp_opt_c1",
-   "cat": "rolePlugin",
-   "kind": "rolePlugin",
-   "name": "SP 优化·上限 · 1 点",
-   "sub": "SP 优化",
-   "quality": "common",
-   "qualityCn": "绿",
-   "points": 1,
-   "pointsText": "1 点",
-   "tiers": [
-    1,
-    2,
-    3
-   ],
-   "tiersText": "1 / 2 / 3",
-   "lines": [
-    "词条 · SP 上限 +8.5%",
-    "说明：SP 上限 +8.5%"
-   ],
-   "kv": [
-    [
-     "槽位",
-     "sp"
-    ]
-   ],
-   "icon": {
-    "kind": "rolePlugin",
-    "slot": "sp",
-    "category": "SP 优化",
-    "quality": "common",
-    "name": "SP 优化·上限 · 1 点",
-    "affixes": [
-     {
-      "id": "sp_cap",
-      "desc": "SP 上限 +8.5%",
-      "params": {
-       "v": 0.085
-      }
+    },
+    {
+     "id": "rp_def_flat_c3",
+     "points": 3,
+     "pointsText": "3 点",
+     "effect": "防御 +12.24",
+     "value": 12.24,
+     "quality": "epic",
+     "qualityCn": "紫",
+     "tiersText": "1 / 2 / 3",
+     "line": "点数 3 · 防御 +12.24",
+     "note": "防御 +12.24（标准值，按 (def+defK) 基准；随品质浮动）",
+     "slotCn": "防御槽",
+     "icon": {
+      "kind": "rolePlugin",
+      "slot": "def",
+      "category": "防御强化",
+      "quality": "epic",
+      "name": "防御强化·数值",
+      "affixes": [
+       {
+        "id": "def_flat",
+        "desc": "防御 +12.24",
+        "params": {
+         "v": 12.24
+        }
+       }
+      ],
+      "pointCost": 3,
+      "pointCount": 3
      }
-    ],
-    "pointCost": 1,
-    "pointCount": 1
-   },
+    }
+   ],
    "skillId": null
   },
   {
@@ -1371,20 +1342,17 @@ window.WIKI_CODEX = {
    "qualityCn": "绿",
    "points": 1,
    "pointsText": "1 点",
-   "tiers": [
-    1,
-    2,
-    3
-   ],
+   "tiers": [],
    "tiersText": "1 / 2 / 3",
-   "lines": [
-    "词条 · SP 上限 +17%",
-    "说明：SP 上限 +17%"
-   ],
+   "lines": [],
    "kv": [
     [
      "槽位",
-     "sp"
+     "体力槽"
+    ],
+    [
+     "版本",
+     "3 个"
     ]
    ],
    "icon": {
@@ -1396,53 +1364,7 @@ window.WIKI_CODEX = {
     "affixes": [
      {
       "id": "sp_cap",
-      "desc": "SP 上限 +17%",
-      "params": {
-       "v": 0.17
-      }
-     }
-    ],
-    "pointCost": 1,
-    "pointCount": 1
-   },
-   "skillId": null
-  },
-  {
-   "id": "rp_sp_opt_c3",
-   "cat": "rolePlugin",
-   "kind": "rolePlugin",
-   "name": "SP 优化·上限 · 3 点",
-   "sub": "SP 优化",
-   "quality": "common",
-   "qualityCn": "绿",
-   "points": 1,
-   "pointsText": "1 点",
-   "tiers": [
-    1,
-    2,
-    3
-   ],
-   "tiersText": "1 / 2 / 3",
-   "lines": [
-    "词条 · SP 上限 +25.5%",
-    "说明：SP 上限 +25.5%"
-   ],
-   "kv": [
-    [
-     "槽位",
-     "sp"
-    ]
-   ],
-   "icon": {
-    "kind": "rolePlugin",
-    "slot": "sp",
-    "category": "SP 优化",
-    "quality": "common",
-    "name": "SP 优化·上限 · 3 点",
-    "affixes": [
-     {
-      "id": "sp_cap",
-      "desc": "SP 上限 +25.5%",
+      "desc": "体力上限 +25.5%",
       "params": {
        "v": 0.255
       }
@@ -1451,52 +1373,104 @@ window.WIKI_CODEX = {
     "pointCost": 1,
     "pointCount": 1
    },
-   "skillId": null
-  },
-  {
-   "id": "rp_sp_flat_c1",
-   "cat": "rolePlugin",
-   "kind": "rolePlugin",
-   "name": "SP 强化·数值 · 1 点",
-   "sub": "SP 强化",
-   "quality": "common",
-   "qualityCn": "绿",
-   "points": 1,
-   "pointsText": "1 点",
-   "tiers": [
-    1,
-    2,
-    3
-   ],
-   "tiersText": "1 / 2 / 3",
-   "lines": [
-    "词条 · SP +6.205",
-    "说明：SP +6.205"
-   ],
-   "kv": [
-    [
-     "槽位",
-     "sp"
-    ]
-   ],
-   "icon": {
-    "kind": "rolePlugin",
-    "slot": "sp",
-    "category": "SP 强化",
-    "quality": "common",
-    "name": "SP 强化·数值 · 1 点",
-    "affixes": [
-     {
-      "id": "sp_flat",
-      "desc": "SP +6.205",
-      "params": {
-       "v": 6.205
-      }
+   "family": true,
+   "members": 3,
+   "pick": "适合：3 版都是 1 点，同点数不用取舍，直接拿数值最高的那版（体力上限 +25.5%）。",
+   "versions": [
+    {
+     "id": "rp_sp_opt_c3",
+     "points": 1,
+     "pointsText": "1 点",
+     "effect": "体力上限 +25.5%",
+     "value": 0.255,
+     "quality": "common",
+     "qualityCn": "绿",
+     "tiersText": "1 / 2 / 3",
+     "line": "点数 1 · 体力上限 +25.5%",
+     "note": "体力上限 +25.5%（标准值，随品质浮动）",
+     "slotCn": "体力槽",
+     "icon": {
+      "kind": "rolePlugin",
+      "slot": "sp",
+      "category": "SP 优化",
+      "quality": "common",
+      "name": "SP 优化·上限",
+      "affixes": [
+       {
+        "id": "sp_cap",
+        "desc": "体力上限 +25.5%",
+        "params": {
+         "v": 0.255
+        }
+       }
+      ],
+      "pointCost": 1,
+      "pointCount": 1
      }
-    ],
-    "pointCost": 1,
-    "pointCount": 1
-   },
+    },
+    {
+     "id": "rp_sp_opt",
+     "points": 1,
+     "pointsText": "1 点",
+     "effect": "体力上限 +17%",
+     "value": 0.17,
+     "quality": "common",
+     "qualityCn": "绿",
+     "tiersText": "1 / 2 / 3",
+     "line": "点数 1 · 体力上限 +17%",
+     "note": "体力上限 +17%（标准值，随品质浮动）",
+     "slotCn": "体力槽",
+     "icon": {
+      "kind": "rolePlugin",
+      "slot": "sp",
+      "category": "SP 优化",
+      "quality": "common",
+      "name": "SP 优化·上限",
+      "affixes": [
+       {
+        "id": "sp_cap",
+        "desc": "体力上限 +17%",
+        "params": {
+         "v": 0.17
+        }
+       }
+      ],
+      "pointCost": 1,
+      "pointCount": 1
+     }
+    },
+    {
+     "id": "rp_sp_opt_c1",
+     "points": 1,
+     "pointsText": "1 点",
+     "effect": "体力上限 +8.5%",
+     "value": 0.085,
+     "quality": "common",
+     "qualityCn": "绿",
+     "tiersText": "1 / 2 / 3",
+     "line": "点数 1 · 体力上限 +8.5%",
+     "note": "体力上限 +8.5%（标准值，随品质浮动）",
+     "slotCn": "体力槽",
+     "icon": {
+      "kind": "rolePlugin",
+      "slot": "sp",
+      "category": "SP 优化",
+      "quality": "common",
+      "name": "SP 优化·上限",
+      "affixes": [
+       {
+        "id": "sp_cap",
+        "desc": "体力上限 +8.5%",
+        "params": {
+         "v": 0.085
+        }
+       }
+      ],
+      "pointCost": 1,
+      "pointCount": 1
+     }
+    }
+   ],
    "skillId": null
   },
   {
@@ -1509,20 +1483,17 @@ window.WIKI_CODEX = {
    "qualityCn": "绿",
    "points": 1,
    "pointsText": "1 点",
-   "tiers": [
-    1,
-    2,
-    3
-   ],
+   "tiers": [],
    "tiersText": "1 / 2 / 3",
-   "lines": [
-    "词条 · SP +12.41",
-    "说明：SP +12.41"
-   ],
+   "lines": [],
    "kv": [
     [
      "槽位",
-     "sp"
+     "体力槽"
+    ],
+    [
+     "版本",
+     "3 个"
     ]
    ],
    "icon": {
@@ -1531,52 +1502,6 @@ window.WIKI_CODEX = {
     "category": "SP 强化",
     "quality": "common",
     "name": "SP 强化·数值",
-    "affixes": [
-     {
-      "id": "sp_flat",
-      "desc": "SP +12.41",
-      "params": {
-       "v": 12.41
-      }
-     }
-    ],
-    "pointCost": 1,
-    "pointCount": 1
-   },
-   "skillId": null
-  },
-  {
-   "id": "rp_sp_flat_c3",
-   "cat": "rolePlugin",
-   "kind": "rolePlugin",
-   "name": "SP 强化·数值 · 3 点",
-   "sub": "SP 强化",
-   "quality": "common",
-   "qualityCn": "绿",
-   "points": 1,
-   "pointsText": "1 点",
-   "tiers": [
-    1,
-    2,
-    3
-   ],
-   "tiersText": "1 / 2 / 3",
-   "lines": [
-    "词条 · SP +18.615",
-    "说明：SP +18.615"
-   ],
-   "kv": [
-    [
-     "槽位",
-     "sp"
-    ]
-   ],
-   "icon": {
-    "kind": "rolePlugin",
-    "slot": "sp",
-    "category": "SP 强化",
-    "quality": "common",
-    "name": "SP 强化·数值 · 3 点",
     "affixes": [
      {
       "id": "sp_flat",
@@ -1589,52 +1514,104 @@ window.WIKI_CODEX = {
     "pointCost": 1,
     "pointCount": 1
    },
-   "skillId": null
-  },
-  {
-   "id": "rp_mp_opt_c1",
-   "cat": "rolePlugin",
-   "kind": "rolePlugin",
-   "name": "MP 优化·上限 · 1 点",
-   "sub": "MP 优化",
-   "quality": "common",
-   "qualityCn": "绿",
-   "points": 1,
-   "pointsText": "1 点",
-   "tiers": [
-    1,
-    2,
-    3
-   ],
-   "tiersText": "1 / 2 / 3",
-   "lines": [
-    "词条 · MP 上限 +8.5%",
-    "说明：MP 上限 +8.5%"
-   ],
-   "kv": [
-    [
-     "槽位",
-     "mp"
-    ]
-   ],
-   "icon": {
-    "kind": "rolePlugin",
-    "slot": "mp",
-    "category": "MP 优化",
-    "quality": "common",
-    "name": "MP 优化·上限 · 1 点",
-    "affixes": [
-     {
-      "id": "mp_cap",
-      "desc": "MP 上限 +8.5%",
-      "params": {
-       "v": 0.085
-      }
+   "family": true,
+   "members": 3,
+   "pick": "适合：3 版都是 1 点，同点数不用取舍，直接拿数值最高的那版（SP +18.615）。",
+   "versions": [
+    {
+     "id": "rp_sp_flat_c3",
+     "points": 1,
+     "pointsText": "1 点",
+     "effect": "SP +18.615",
+     "value": 18.615,
+     "quality": "common",
+     "qualityCn": "绿",
+     "tiersText": "1 / 2 / 3",
+     "line": "点数 1 · SP +18.615",
+     "note": "SP +18.615（标准值，随品质浮动）",
+     "slotCn": "体力槽",
+     "icon": {
+      "kind": "rolePlugin",
+      "slot": "sp",
+      "category": "SP 强化",
+      "quality": "common",
+      "name": "SP 强化·数值",
+      "affixes": [
+       {
+        "id": "sp_flat",
+        "desc": "SP +18.615",
+        "params": {
+         "v": 18.615
+        }
+       }
+      ],
+      "pointCost": 1,
+      "pointCount": 1
      }
-    ],
-    "pointCost": 1,
-    "pointCount": 1
-   },
+    },
+    {
+     "id": "rp_sp_flat",
+     "points": 1,
+     "pointsText": "1 点",
+     "effect": "SP +12.41",
+     "value": 12.41,
+     "quality": "common",
+     "qualityCn": "绿",
+     "tiersText": "1 / 2 / 3",
+     "line": "点数 1 · SP +12.41",
+     "note": "SP +12.41（标准值，随品质浮动）",
+     "slotCn": "体力槽",
+     "icon": {
+      "kind": "rolePlugin",
+      "slot": "sp",
+      "category": "SP 强化",
+      "quality": "common",
+      "name": "SP 强化·数值",
+      "affixes": [
+       {
+        "id": "sp_flat",
+        "desc": "SP +12.41",
+        "params": {
+         "v": 12.41
+        }
+       }
+      ],
+      "pointCost": 1,
+      "pointCount": 1
+     }
+    },
+    {
+     "id": "rp_sp_flat_c1",
+     "points": 1,
+     "pointsText": "1 点",
+     "effect": "SP +6.205",
+     "value": 6.205,
+     "quality": "common",
+     "qualityCn": "绿",
+     "tiersText": "1 / 2 / 3",
+     "line": "点数 1 · SP +6.205",
+     "note": "SP +6.205（标准值，随品质浮动）",
+     "slotCn": "体力槽",
+     "icon": {
+      "kind": "rolePlugin",
+      "slot": "sp",
+      "category": "SP 强化",
+      "quality": "common",
+      "name": "SP 强化·数值",
+      "affixes": [
+       {
+        "id": "sp_flat",
+        "desc": "SP +6.205",
+        "params": {
+         "v": 6.205
+        }
+       }
+      ],
+      "pointCost": 1,
+      "pointCount": 1
+     }
+    }
+   ],
    "skillId": null
   },
   {
@@ -1647,20 +1624,17 @@ window.WIKI_CODEX = {
    "qualityCn": "绿",
    "points": 1,
    "pointsText": "1 点",
-   "tiers": [
-    1,
-    2,
-    3
-   ],
+   "tiers": [],
    "tiersText": "1 / 2 / 3",
-   "lines": [
-    "词条 · MP 上限 +17%",
-    "说明：MP 上限 +17%"
-   ],
+   "lines": [],
    "kv": [
     [
      "槽位",
-     "mp"
+     "法力槽"
+    ],
+    [
+     "版本",
+     "3 个"
     ]
    ],
    "icon": {
@@ -1672,53 +1646,7 @@ window.WIKI_CODEX = {
     "affixes": [
      {
       "id": "mp_cap",
-      "desc": "MP 上限 +17%",
-      "params": {
-       "v": 0.17
-      }
-     }
-    ],
-    "pointCost": 1,
-    "pointCount": 1
-   },
-   "skillId": null
-  },
-  {
-   "id": "rp_mp_opt_c3",
-   "cat": "rolePlugin",
-   "kind": "rolePlugin",
-   "name": "MP 优化·上限 · 3 点",
-   "sub": "MP 优化",
-   "quality": "common",
-   "qualityCn": "绿",
-   "points": 1,
-   "pointsText": "1 点",
-   "tiers": [
-    1,
-    2,
-    3
-   ],
-   "tiersText": "1 / 2 / 3",
-   "lines": [
-    "词条 · MP 上限 +25.5%",
-    "说明：MP 上限 +25.5%"
-   ],
-   "kv": [
-    [
-     "槽位",
-     "mp"
-    ]
-   ],
-   "icon": {
-    "kind": "rolePlugin",
-    "slot": "mp",
-    "category": "MP 优化",
-    "quality": "common",
-    "name": "MP 优化·上限 · 3 点",
-    "affixes": [
-     {
-      "id": "mp_cap",
-      "desc": "MP 上限 +25.5%",
+      "desc": "法力上限 +25.5%",
       "params": {
        "v": 0.255
       }
@@ -1727,52 +1655,104 @@ window.WIKI_CODEX = {
     "pointCost": 1,
     "pointCount": 1
    },
-   "skillId": null
-  },
-  {
-   "id": "rp_mp_flat_c1",
-   "cat": "rolePlugin",
-   "kind": "rolePlugin",
-   "name": "MP 强化·数值 · 1 点",
-   "sub": "MP 强化",
-   "quality": "common",
-   "qualityCn": "绿",
-   "points": 1,
-   "pointsText": "1 点",
-   "tiers": [
-    1,
-    2,
-    3
-   ],
-   "tiersText": "1 / 2 / 3",
-   "lines": [
-    "词条 · MP +5.27",
-    "说明：MP +5.27"
-   ],
-   "kv": [
-    [
-     "槽位",
-     "mp"
-    ]
-   ],
-   "icon": {
-    "kind": "rolePlugin",
-    "slot": "mp",
-    "category": "MP 强化",
-    "quality": "common",
-    "name": "MP 强化·数值 · 1 点",
-    "affixes": [
-     {
-      "id": "mp_flat",
-      "desc": "MP +5.27",
-      "params": {
-       "v": 5.27
-      }
+   "family": true,
+   "members": 3,
+   "pick": "适合：3 版都是 1 点，同点数不用取舍，直接拿数值最高的那版（法力上限 +25.5%）。",
+   "versions": [
+    {
+     "id": "rp_mp_opt_c3",
+     "points": 1,
+     "pointsText": "1 点",
+     "effect": "法力上限 +25.5%",
+     "value": 0.255,
+     "quality": "common",
+     "qualityCn": "绿",
+     "tiersText": "1 / 2 / 3",
+     "line": "点数 1 · 法力上限 +25.5%",
+     "note": "法力上限 +25.5%（标准值，随品质浮动）",
+     "slotCn": "法力槽",
+     "icon": {
+      "kind": "rolePlugin",
+      "slot": "mp",
+      "category": "MP 优化",
+      "quality": "common",
+      "name": "MP 优化·上限",
+      "affixes": [
+       {
+        "id": "mp_cap",
+        "desc": "法力上限 +25.5%",
+        "params": {
+         "v": 0.255
+        }
+       }
+      ],
+      "pointCost": 1,
+      "pointCount": 1
      }
-    ],
-    "pointCost": 1,
-    "pointCount": 1
-   },
+    },
+    {
+     "id": "rp_mp_opt",
+     "points": 1,
+     "pointsText": "1 点",
+     "effect": "法力上限 +17%",
+     "value": 0.17,
+     "quality": "common",
+     "qualityCn": "绿",
+     "tiersText": "1 / 2 / 3",
+     "line": "点数 1 · 法力上限 +17%",
+     "note": "法力上限 +17%（标准值，随品质浮动）",
+     "slotCn": "法力槽",
+     "icon": {
+      "kind": "rolePlugin",
+      "slot": "mp",
+      "category": "MP 优化",
+      "quality": "common",
+      "name": "MP 优化·上限",
+      "affixes": [
+       {
+        "id": "mp_cap",
+        "desc": "法力上限 +17%",
+        "params": {
+         "v": 0.17
+        }
+       }
+      ],
+      "pointCost": 1,
+      "pointCount": 1
+     }
+    },
+    {
+     "id": "rp_mp_opt_c1",
+     "points": 1,
+     "pointsText": "1 点",
+     "effect": "法力上限 +8.5%",
+     "value": 0.085,
+     "quality": "common",
+     "qualityCn": "绿",
+     "tiersText": "1 / 2 / 3",
+     "line": "点数 1 · 法力上限 +8.5%",
+     "note": "法力上限 +8.5%（标准值，随品质浮动）",
+     "slotCn": "法力槽",
+     "icon": {
+      "kind": "rolePlugin",
+      "slot": "mp",
+      "category": "MP 优化",
+      "quality": "common",
+      "name": "MP 优化·上限",
+      "affixes": [
+       {
+        "id": "mp_cap",
+        "desc": "法力上限 +8.5%",
+        "params": {
+         "v": 0.085
+        }
+       }
+      ],
+      "pointCost": 1,
+      "pointCount": 1
+     }
+    }
+   ],
    "skillId": null
   },
   {
@@ -1785,20 +1765,17 @@ window.WIKI_CODEX = {
    "qualityCn": "绿",
    "points": 1,
    "pointsText": "1 点",
-   "tiers": [
-    1,
-    2,
-    3
-   ],
+   "tiers": [],
    "tiersText": "1 / 2 / 3",
-   "lines": [
-    "词条 · MP +10.54",
-    "说明：MP +10.54"
-   ],
+   "lines": [],
    "kv": [
     [
      "槽位",
-     "mp"
+     "法力槽"
+    ],
+    [
+     "版本",
+     "3 个"
     ]
    ],
    "icon": {
@@ -1807,52 +1784,6 @@ window.WIKI_CODEX = {
     "category": "MP 强化",
     "quality": "common",
     "name": "MP 强化·数值",
-    "affixes": [
-     {
-      "id": "mp_flat",
-      "desc": "MP +10.54",
-      "params": {
-       "v": 10.54
-      }
-     }
-    ],
-    "pointCost": 1,
-    "pointCount": 1
-   },
-   "skillId": null
-  },
-  {
-   "id": "rp_mp_flat_c3",
-   "cat": "rolePlugin",
-   "kind": "rolePlugin",
-   "name": "MP 强化·数值 · 3 点",
-   "sub": "MP 强化",
-   "quality": "common",
-   "qualityCn": "绿",
-   "points": 1,
-   "pointsText": "1 点",
-   "tiers": [
-    1,
-    2,
-    3
-   ],
-   "tiersText": "1 / 2 / 3",
-   "lines": [
-    "词条 · MP +15.81",
-    "说明：MP +15.81"
-   ],
-   "kv": [
-    [
-     "槽位",
-     "mp"
-    ]
-   ],
-   "icon": {
-    "kind": "rolePlugin",
-    "slot": "mp",
-    "category": "MP 强化",
-    "quality": "common",
-    "name": "MP 强化·数值 · 3 点",
     "affixes": [
      {
       "id": "mp_flat",
@@ -1865,6 +1796,104 @@ window.WIKI_CODEX = {
     "pointCost": 1,
     "pointCount": 1
    },
+   "family": true,
+   "members": 3,
+   "pick": "适合：3 版都是 1 点，同点数不用取舍，直接拿数值最高的那版（MP +15.81）。",
+   "versions": [
+    {
+     "id": "rp_mp_flat_c3",
+     "points": 1,
+     "pointsText": "1 点",
+     "effect": "MP +15.81",
+     "value": 15.81,
+     "quality": "common",
+     "qualityCn": "绿",
+     "tiersText": "1 / 2 / 3",
+     "line": "点数 1 · MP +15.81",
+     "note": "MP +15.81（标准值，随品质浮动）",
+     "slotCn": "法力槽",
+     "icon": {
+      "kind": "rolePlugin",
+      "slot": "mp",
+      "category": "MP 强化",
+      "quality": "common",
+      "name": "MP 强化·数值",
+      "affixes": [
+       {
+        "id": "mp_flat",
+        "desc": "MP +15.81",
+        "params": {
+         "v": 15.81
+        }
+       }
+      ],
+      "pointCost": 1,
+      "pointCount": 1
+     }
+    },
+    {
+     "id": "rp_mp_flat",
+     "points": 1,
+     "pointsText": "1 点",
+     "effect": "MP +10.54",
+     "value": 10.54,
+     "quality": "common",
+     "qualityCn": "绿",
+     "tiersText": "1 / 2 / 3",
+     "line": "点数 1 · MP +10.54",
+     "note": "MP +10.54（标准值，随品质浮动）",
+     "slotCn": "法力槽",
+     "icon": {
+      "kind": "rolePlugin",
+      "slot": "mp",
+      "category": "MP 强化",
+      "quality": "common",
+      "name": "MP 强化·数值",
+      "affixes": [
+       {
+        "id": "mp_flat",
+        "desc": "MP +10.54",
+        "params": {
+         "v": 10.54
+        }
+       }
+      ],
+      "pointCost": 1,
+      "pointCount": 1
+     }
+    },
+    {
+     "id": "rp_mp_flat_c1",
+     "points": 1,
+     "pointsText": "1 点",
+     "effect": "MP +5.27",
+     "value": 5.27,
+     "quality": "common",
+     "qualityCn": "绿",
+     "tiersText": "1 / 2 / 3",
+     "line": "点数 1 · MP +5.27",
+     "note": "MP +5.27（标准值，随品质浮动）",
+     "slotCn": "法力槽",
+     "icon": {
+      "kind": "rolePlugin",
+      "slot": "mp",
+      "category": "MP 强化",
+      "quality": "common",
+      "name": "MP 强化·数值",
+      "affixes": [
+       {
+        "id": "mp_flat",
+        "desc": "MP +5.27",
+        "params": {
+         "v": 5.27
+        }
+       }
+      ],
+      "pointCost": 1,
+      "pointCount": 1
+     }
+    }
+   ],
    "skillId": null
   },
   {
@@ -1877,18 +1906,19 @@ window.WIKI_CODEX = {
    "qualityCn": "绿",
    "points": 1,
    "pointsText": "1 点",
-   "tiers": [
-    1
-   ],
+   "tiers": [],
    "tiersText": "1",
    "lines": [
-    "词条 · 每 tick 生命 +1",
-    "说明：每 tick 生命 +1"
+    "说明：每 tick 生命 +1（基准场次 T=20 时 EP ≈ 21%；随品质浮动）"
    ],
    "kv": [
     [
      "槽位",
-     "special"
+     "特殊槽"
+    ],
+    [
+     "版本",
+     "1 个"
     ]
    ],
    "icon": {
@@ -1909,6 +1939,42 @@ window.WIKI_CODEX = {
     "pointCost": 1,
     "pointCount": 1
    },
+   "family": true,
+   "members": 1,
+   "pick": "",
+   "versions": [
+    {
+     "id": "rp_regen",
+     "points": 1,
+     "pointsText": "1 点",
+     "effect": "每 tick 生命 +1",
+     "value": 1,
+     "quality": "common",
+     "qualityCn": "绿",
+     "tiersText": "1",
+     "line": "点数 1 · 每 tick 生命 +1",
+     "note": "每 tick 生命 +1（基准场次 T=20 时 EP ≈ 21%；随品质浮动）",
+     "slotCn": "特殊槽",
+     "icon": {
+      "kind": "rolePlugin",
+      "slot": "special",
+      "category": "回复",
+      "quality": "common",
+      "name": "再生",
+      "affixes": [
+       {
+        "id": "hp_regen",
+        "desc": "每 tick 生命 +1",
+        "params": {
+         "v": 1
+        }
+       }
+      ],
+      "pointCost": 1,
+      "pointCount": 1
+     }
+    }
+   ],
    "skillId": null
   },
   {
@@ -1921,18 +1987,19 @@ window.WIKI_CODEX = {
    "qualityCn": "绿",
    "points": 1,
    "pointsText": "1 点",
-   "tiers": [
-    1
-   ],
+   "tiers": [],
    "tiersText": "1",
    "lines": [
-    "词条 · 每 tick SP +1",
-    "说明：每 tick SP +1"
+    "说明：每 tick SP +1（价值 ∝ 战斗时长与资源模型）"
    ],
    "kv": [
     [
      "槽位",
-     "sp"
+     "体力槽"
+    ],
+    [
+     "版本",
+     "1 个"
     ]
    ],
    "icon": {
@@ -1953,6 +2020,42 @@ window.WIKI_CODEX = {
     "pointCost": 1,
     "pointCount": 1
    },
+   "family": true,
+   "members": 1,
+   "pick": "",
+   "versions": [
+    {
+     "id": "rp_sp_regen",
+     "points": 1,
+     "pointsText": "1 点",
+     "effect": "每 tick SP +1",
+     "value": 1,
+     "quality": "common",
+     "qualityCn": "绿",
+     "tiersText": "1",
+     "line": "点数 1 · 每 tick SP +1",
+     "note": "每 tick SP +1（价值 ∝ 战斗时长与资源模型）",
+     "slotCn": "体力槽",
+     "icon": {
+      "kind": "rolePlugin",
+      "slot": "sp",
+      "category": "SP 优化",
+      "quality": "common",
+      "name": "体力循环",
+      "affixes": [
+       {
+        "id": "sp_regen",
+        "desc": "每 tick SP +1",
+        "params": {
+         "v": 1
+        }
+       }
+      ],
+      "pointCost": 1,
+      "pointCount": 1
+     }
+    }
+   ],
    "skillId": null
   },
   {
@@ -1965,18 +2068,19 @@ window.WIKI_CODEX = {
    "qualityCn": "绿",
    "points": 1,
    "pointsText": "1 点",
-   "tiers": [
-    1
-   ],
+   "tiers": [],
    "tiersText": "1",
    "lines": [
-    "词条 · 每 tick MP +1",
-    "说明：每 tick MP +1"
+    "说明：每 tick MP +1（价值 ∝ 战斗时长与资源模型）"
    ],
    "kv": [
     [
      "槽位",
-     "mp"
+     "法力槽"
+    ],
+    [
+     "版本",
+     "1 个"
     ]
    ],
    "icon": {
@@ -1997,6 +2101,42 @@ window.WIKI_CODEX = {
     "pointCost": 1,
     "pointCount": 1
    },
+   "family": true,
+   "members": 1,
+   "pick": "",
+   "versions": [
+    {
+     "id": "rp_mp_regen",
+     "points": 1,
+     "pointsText": "1 点",
+     "effect": "每 tick MP +1",
+     "value": 1,
+     "quality": "common",
+     "qualityCn": "绿",
+     "tiersText": "1",
+     "line": "点数 1 · 每 tick MP +1",
+     "note": "每 tick MP +1（价值 ∝ 战斗时长与资源模型）",
+     "slotCn": "法力槽",
+     "icon": {
+      "kind": "rolePlugin",
+      "slot": "mp",
+      "category": "MP 优化",
+      "quality": "common",
+      "name": "法力循环",
+      "affixes": [
+       {
+        "id": "mp_regen",
+        "desc": "每 tick MP +1",
+        "params": {
+         "v": 1
+        }
+       }
+      ],
+      "pointCost": 1,
+      "pointCount": 1
+     }
+    }
+   ],
    "skillId": null
   },
   {
@@ -2008,21 +2148,18 @@ window.WIKI_CODEX = {
    "quality": "epic",
    "qualityCn": "紫",
    "points": 3,
-   "pointsText": "3 点",
-   "tiers": [
-    1,
-    2,
-    3
-   ],
+   "pointsText": "3 / 5 点",
+   "tiers": [],
    "tiersText": "1 / 2 / 3",
-   "lines": [
-    "词条 · 闪避率 +14.53%",
-    "说明：闪避率 +14.53%"
-   ],
+   "lines": [],
    "kv": [
     [
      "槽位",
-     "special"
+     "特殊槽"
+    ],
+    [
+     "版本",
+     "2 个"
     ]
    ],
    "icon": {
@@ -2043,52 +2180,73 @@ window.WIKI_CODEX = {
     "pointCost": 3,
     "pointCount": 3
    },
-   "skillId": null
-  },
-  {
-   "id": "rp_dodge_c3",
-   "cat": "rolePlugin",
-   "kind": "rolePlugin",
-   "name": "闪避 · 3 点",
-   "sub": "闪避",
-   "quality": "common",
-   "qualityCn": "绿",
-   "points": 5,
-   "pointsText": "5 点",
-   "tiers": [
-    1,
-    2,
-    3
-   ],
-   "tiersText": "1 / 2 / 3",
-   "lines": [
-    "词条 · 闪避率 +20.32%",
-    "说明：闪避率 +20.32%"
-   ],
-   "kv": [
-    [
-     "槽位",
-     "special"
-    ]
-   ],
-   "icon": {
-    "kind": "rolePlugin",
-    "slot": "special",
-    "category": "闪避",
-    "quality": "common",
-    "name": "闪避 · 3 点",
-    "affixes": [
-     {
-      "id": "dodge_chance",
-      "desc": "闪避率 +20.32%",
-      "params": {
-       "v": 0.2032
-      }
+   "family": true,
+   "members": 2,
+   "pick": "适合：点数预算紧就选 3 点版（闪避率 +14.53%），吃满就选 5 点版（闪避率 +20.32%）。",
+   "versions": [
+    {
+     "id": "rp_dodge",
+     "points": 3,
+     "pointsText": "3 点",
+     "effect": "闪避率 +14.53%",
+     "value": 0.1453,
+     "quality": "epic",
+     "qualityCn": "紫",
+     "tiersText": "1 / 2 / 3",
+     "line": "点数 3 · 闪避率 +14.53%",
+     "note": "闪避率 +14.53%（标准值，随品质浮动；累加封顶 100%）",
+     "slotCn": "特殊槽",
+     "icon": {
+      "kind": "rolePlugin",
+      "slot": "special",
+      "category": "闪避",
+      "quality": "epic",
+      "name": "闪避",
+      "affixes": [
+       {
+        "id": "dodge_chance",
+        "desc": "闪避率 +14.53%",
+        "params": {
+         "v": 0.1453
+        }
+       }
+      ],
+      "pointCost": 3,
+      "pointCount": 3
      }
-    ],
-    "pointCost": 5,
-    "pointCount": 5
-   },
+    },
+    {
+     "id": "rp_dodge_c3",
+     "points": 5,
+     "pointsText": "5 点",
+     "effect": "闪避率 +20.32%",
+     "value": 0.2032,
+     "quality": "common",
+     "qualityCn": "绿",
+     "tiersText": "1 / 2 / 3",
+     "line": "点数 5 · 闪避率 +20.32%",
+     "note": "闪避率 +20.32%（标准值，随品质浮动）",
+     "slotCn": "特殊槽",
+     "icon": {
+      "kind": "rolePlugin",
+      "slot": "special",
+      "category": "闪避",
+      "quality": "common",
+      "name": "闪避",
+      "affixes": [
+       {
+        "id": "dodge_chance",
+        "desc": "闪避率 +20.32%",
+        "params": {
+         "v": 0.2032
+        }
+       }
+      ],
+      "pointCost": 5,
+      "pointCount": 5
+     }
+    }
+   ],
    "skillId": null
   },
   {
@@ -2100,21 +2258,18 @@ window.WIKI_CODEX = {
    "quality": "rare",
    "qualityCn": "蓝",
    "points": 2,
-   "pointsText": "2 点",
-   "tiers": [
-    1,
-    2,
-    3
-   ],
+   "pointsText": "2 / 3 点",
+   "tiers": [],
    "tiersText": "1 / 2 / 3",
-   "lines": [
-    "词条 · 暴击率 +17%",
-    "说明：暴击率 +17%"
-   ],
+   "lines": [],
    "kv": [
     [
      "槽位",
-     "special"
+     "特殊槽"
+    ],
+    [
+     "版本",
+     "2 个"
     ]
    ],
    "icon": {
@@ -2135,52 +2290,73 @@ window.WIKI_CODEX = {
     "pointCost": 2,
     "pointCount": 2
    },
-   "skillId": null
-  },
-  {
-   "id": "rp_crit_c3",
-   "cat": "rolePlugin",
-   "kind": "rolePlugin",
-   "name": "暴击 · 3 点",
-   "sub": "暴击",
-   "quality": "epic",
-   "qualityCn": "紫",
-   "points": 3,
-   "pointsText": "3 点",
-   "tiers": [
-    1,
-    2,
-    3
-   ],
-   "tiersText": "1 / 2 / 3",
-   "lines": [
-    "词条 · 暴击率 +25.5%",
-    "说明：暴击率 +25.5%"
-   ],
-   "kv": [
-    [
-     "槽位",
-     "special"
-    ]
-   ],
-   "icon": {
-    "kind": "rolePlugin",
-    "slot": "special",
-    "category": "暴击",
-    "quality": "epic",
-    "name": "暴击 · 3 点",
-    "affixes": [
-     {
-      "id": "crit_chance",
-      "desc": "暴击率 +25.5%",
-      "params": {
-       "v": 0.255
-      }
+   "family": true,
+   "members": 2,
+   "pick": "适合：点数预算紧就选 2 点版（暴击率 +17%），吃满就选 3 点版（暴击率 +25.5%）。",
+   "versions": [
+    {
+     "id": "rp_crit",
+     "points": 2,
+     "pointsText": "2 点",
+     "effect": "暴击率 +17%",
+     "value": 0.17,
+     "quality": "rare",
+     "qualityCn": "蓝",
+     "tiersText": "1 / 2 / 3",
+     "line": "点数 2 · 暴击率 +17%",
+     "note": "暴击率 +17%（标准值，随品质浮动；暴击倍率 2.0）",
+     "slotCn": "特殊槽",
+     "icon": {
+      "kind": "rolePlugin",
+      "slot": "special",
+      "category": "暴击",
+      "quality": "rare",
+      "name": "暴击",
+      "affixes": [
+       {
+        "id": "crit_chance",
+        "desc": "暴击率 +17%",
+        "params": {
+         "v": 0.17
+        }
+       }
+      ],
+      "pointCost": 2,
+      "pointCount": 2
      }
-    ],
-    "pointCost": 3,
-    "pointCount": 3
-   },
+    },
+    {
+     "id": "rp_crit_c3",
+     "points": 3,
+     "pointsText": "3 点",
+     "effect": "暴击率 +25.5%",
+     "value": 0.255,
+     "quality": "epic",
+     "qualityCn": "紫",
+     "tiersText": "1 / 2 / 3",
+     "line": "点数 3 · 暴击率 +25.5%",
+     "note": "暴击率 +25.5%（标准值，随品质浮动）",
+     "slotCn": "特殊槽",
+     "icon": {
+      "kind": "rolePlugin",
+      "slot": "special",
+      "category": "暴击",
+      "quality": "epic",
+      "name": "暴击",
+      "affixes": [
+       {
+        "id": "crit_chance",
+        "desc": "暴击率 +25.5%",
+        "params": {
+         "v": 0.255
+        }
+       }
+      ],
+      "pointCost": 3,
+      "pointCount": 3
+     }
+    }
+   ],
    "skillId": null
   },
   {
@@ -2192,21 +2368,18 @@ window.WIKI_CODEX = {
    "quality": "rare",
    "qualityCn": "蓝",
    "points": 2,
-   "pointsText": "2 点",
-   "tiers": [
-    1,
-    2,
-    3
-   ],
+   "pointsText": "2 / 3 点",
+   "tiers": [],
    "tiersText": "1 / 2 / 3",
-   "lines": [
-    "词条 · 吸血 +17%",
-    "说明：吸血 +17%"
-   ],
+   "lines": [],
    "kv": [
     [
      "槽位",
-     "special"
+     "特殊槽"
+    ],
+    [
+     "版本",
+     "2 个"
     ]
    ],
    "icon": {
@@ -2227,52 +2400,73 @@ window.WIKI_CODEX = {
     "pointCost": 2,
     "pointCount": 2
    },
-   "skillId": null
-  },
-  {
-   "id": "rp_lifesteal_c3",
-   "cat": "rolePlugin",
-   "kind": "rolePlugin",
-   "name": "吸血 · 3 点",
-   "sub": "吸血",
-   "quality": "epic",
-   "qualityCn": "紫",
-   "points": 3,
-   "pointsText": "3 点",
-   "tiers": [
-    1,
-    2,
-    3
-   ],
-   "tiersText": "1 / 2 / 3",
-   "lines": [
-    "词条 · 吸血 +25.5%",
-    "说明：吸血 +25.5%"
-   ],
-   "kv": [
-    [
-     "槽位",
-     "special"
-    ]
-   ],
-   "icon": {
-    "kind": "rolePlugin",
-    "slot": "special",
-    "category": "吸血",
-    "quality": "epic",
-    "name": "吸血 · 3 点",
-    "affixes": [
-     {
-      "id": "lifesteal",
-      "desc": "吸血 +25.5%",
-      "params": {
-       "v": 0.255
-      }
+   "family": true,
+   "members": 2,
+   "pick": "适合：点数预算紧就选 2 点版（吸血 +17%），吃满就选 3 点版（吸血 +25.5%）。",
+   "versions": [
+    {
+     "id": "rp_lifesteal",
+     "points": 2,
+     "pointsText": "2 点",
+     "effect": "吸血 +17%",
+     "value": 0.17,
+     "quality": "rare",
+     "qualityCn": "蓝",
+     "tiersText": "1 / 2 / 3",
+     "line": "点数 2 · 吸血 +17%",
+     "note": "吸血 +17%（标准值，随品质浮动）",
+     "slotCn": "特殊槽",
+     "icon": {
+      "kind": "rolePlugin",
+      "slot": "special",
+      "category": "吸血",
+      "quality": "rare",
+      "name": "吸血",
+      "affixes": [
+       {
+        "id": "lifesteal",
+        "desc": "吸血 +17%",
+        "params": {
+         "v": 0.17
+        }
+       }
+      ],
+      "pointCost": 2,
+      "pointCount": 2
      }
-    ],
-    "pointCost": 3,
-    "pointCount": 3
-   },
+    },
+    {
+     "id": "rp_lifesteal_c3",
+     "points": 3,
+     "pointsText": "3 点",
+     "effect": "吸血 +25.5%",
+     "value": 0.255,
+     "quality": "epic",
+     "qualityCn": "紫",
+     "tiersText": "1 / 2 / 3",
+     "line": "点数 3 · 吸血 +25.5%",
+     "note": "吸血 +25.5%（标准值，随品质浮动）",
+     "slotCn": "特殊槽",
+     "icon": {
+      "kind": "rolePlugin",
+      "slot": "special",
+      "category": "吸血",
+      "quality": "epic",
+      "name": "吸血",
+      "affixes": [
+       {
+        "id": "lifesteal",
+        "desc": "吸血 +25.5%",
+        "params": {
+         "v": 0.255
+        }
+       }
+      ],
+      "pointCost": 3,
+      "pointCount": 3
+     }
+    }
+   ],
    "skillId": null
   },
   {
@@ -2284,21 +2478,18 @@ window.WIKI_CODEX = {
    "quality": "epic",
    "qualityCn": "紫",
    "points": 3,
-   "pointsText": "3 点",
-   "tiers": [
-    1,
-    2,
-    3
-   ],
+   "pointsText": "3 / 4 点",
+   "tiers": [],
    "tiersText": "1 / 2 / 3",
-   "lines": [
-    "词条 · 受击反弹 攻击者攻击力 × 11.33%",
-    "说明：受击反弹 攻击者攻击力 × 11.33%"
-   ],
+   "lines": [],
    "kv": [
     [
      "槽位",
-     "special"
+     "特殊槽"
+    ],
+    [
+     "版本",
+     "2 个"
     ]
    ],
    "icon": {
@@ -2319,52 +2510,73 @@ window.WIKI_CODEX = {
     "pointCost": 3,
     "pointCount": 3
    },
-   "skillId": null
-  },
-  {
-   "id": "rp_thorns_c3",
-   "cat": "rolePlugin",
-   "kind": "rolePlugin",
-   "name": "荆棘 · 3 点",
-   "sub": "荆棘",
-   "quality": "common",
-   "qualityCn": "绿",
-   "points": 4,
-   "pointsText": "4 点",
-   "tiers": [
-    1,
-    2,
-    3
-   ],
-   "tiersText": "1 / 2 / 3",
-   "lines": [
-    "词条 · 受击反弹 攻击者攻击力 × 17%",
-    "说明：受击反弹 攻击者攻击力 × 17%"
-   ],
-   "kv": [
-    [
-     "槽位",
-     "special"
-    ]
-   ],
-   "icon": {
-    "kind": "rolePlugin",
-    "slot": "special",
-    "category": "荆棘",
-    "quality": "common",
-    "name": "荆棘 · 3 点",
-    "affixes": [
-     {
-      "id": "thorns",
-      "desc": "受击反弹 攻击者攻击力 × 17%",
-      "params": {
-       "v": 0.17
-      }
+   "family": true,
+   "members": 2,
+   "pick": "适合：点数预算紧就选 3 点版（受击反弹 攻击者攻击力 × 11.33%），吃满就选 4 点版（受击反弹 攻击者攻击力 × 17%）。",
+   "versions": [
+    {
+     "id": "rp_thorns",
+     "points": 3,
+     "pointsText": "3 点",
+     "effect": "受击反弹 攻击者攻击力 × 11.33%",
+     "value": 0.1133,
+     "quality": "epic",
+     "qualityCn": "紫",
+     "tiersText": "1 / 2 / 3",
+     "line": "点数 3 · 受击反弹 攻击者攻击力 × 11.33%",
+     "note": "受击反弹 攻击者攻击力 × 11.33%（标准值，随品质浮动）",
+     "slotCn": "特殊槽",
+     "icon": {
+      "kind": "rolePlugin",
+      "slot": "special",
+      "category": "荆棘",
+      "quality": "epic",
+      "name": "荆棘",
+      "affixes": [
+       {
+        "id": "thorns",
+        "desc": "受击反弹 攻击者攻击力 × 11.33%",
+        "params": {
+         "v": 0.1133
+        }
+       }
+      ],
+      "pointCost": 3,
+      "pointCount": 3
      }
-    ],
-    "pointCost": 4,
-    "pointCount": 4
-   },
+    },
+    {
+     "id": "rp_thorns_c3",
+     "points": 4,
+     "pointsText": "4 点",
+     "effect": "受击反弹 攻击者攻击力 × 17%",
+     "value": 0.17,
+     "quality": "common",
+     "qualityCn": "绿",
+     "tiersText": "1 / 2 / 3",
+     "line": "点数 4 · 受击反弹 攻击者攻击力 × 17%",
+     "note": "受击反弹 攻击者攻击力 × 17%（标准值，随品质浮动）",
+     "slotCn": "特殊槽",
+     "icon": {
+      "kind": "rolePlugin",
+      "slot": "special",
+      "category": "荆棘",
+      "quality": "common",
+      "name": "荆棘",
+      "affixes": [
+       {
+        "id": "thorns",
+        "desc": "受击反弹 攻击者攻击力 × 17%",
+        "params": {
+         "v": 0.17
+        }
+       }
+      ],
+      "pointCost": 4,
+      "pointCount": 4
+     }
+    }
+   ],
    "skillId": null
   },
   {
@@ -2377,20 +2589,19 @@ window.WIKI_CODEX = {
    "qualityCn": "蓝",
    "points": 2,
    "pointsText": "2 点",
-   "tiers": [
-    1,
-    2,
-    3
-   ],
+   "tiers": [],
    "tiersText": "1 / 2 / 3",
    "lines": [
-    "词条 · 暴击倍率 +0.34",
-    "说明：暴击倍率 +0.34"
+    "说明：暴击倍率 +0.34（标准值，随品质浮动；需配合暴击率使用）"
    ],
    "kv": [
     [
      "槽位",
-     "special"
+     "特殊槽"
+    ],
+    [
+     "版本",
+     "1 个"
     ]
    ],
    "icon": {
@@ -2411,6 +2622,42 @@ window.WIKI_CODEX = {
     "pointCost": 2,
     "pointCount": 2
    },
+   "family": true,
+   "members": 1,
+   "pick": "",
+   "versions": [
+    {
+     "id": "rp_critdmg",
+     "points": 2,
+     "pointsText": "2 点",
+     "effect": "暴击倍率 +0.34",
+     "value": 0.34,
+     "quality": "rare",
+     "qualityCn": "蓝",
+     "tiersText": "1 / 2 / 3",
+     "line": "点数 2 · 暴击倍率 +0.34",
+     "note": "暴击倍率 +0.34（标准值，随品质浮动；需配合暴击率使用）",
+     "slotCn": "特殊槽",
+     "icon": {
+      "kind": "rolePlugin",
+      "slot": "special",
+      "category": "致命",
+      "quality": "rare",
+      "name": "致命",
+      "affixes": [
+       {
+        "id": "critMul",
+        "desc": "暴击倍率 +0.34",
+        "params": {
+         "v": 0.34
+        }
+       }
+      ],
+      "pointCost": 2,
+      "pointCount": 2
+     }
+    }
+   ],
    "skillId": null
   },
   {
@@ -2423,20 +2670,19 @@ window.WIKI_CODEX = {
    "qualityCn": "紫",
    "points": 3,
    "pointsText": "3 点",
-   "tiers": [
-    1,
-    2,
-    3
-   ],
+   "tiers": [],
    "tiersText": "1 / 2 / 3",
    "lines": [
-    "词条 · 生命低于 50% 时 攻击 +51%",
-    "说明：生命低于 50% 时 攻击 +51%"
+    "说明：生命低于 50% 时 攻击 +51%（标准值，随品质浮动）"
    ],
    "kv": [
     [
      "槽位",
-     "special"
+     "特殊槽"
+    ],
+    [
+     "版本",
+     "1 个"
     ]
    ],
    "icon": {
@@ -2457,6 +2703,42 @@ window.WIKI_CODEX = {
     "pointCost": 3,
     "pointCount": 3
    },
+   "family": true,
+   "members": 1,
+   "pick": "",
+   "versions": [
+    {
+     "id": "rp_lowhp",
+     "points": 3,
+     "pointsText": "3 点",
+     "effect": "生命低于 50% 时 攻击 +51%",
+     "value": 0.51,
+     "quality": "epic",
+     "qualityCn": "紫",
+     "tiersText": "1 / 2 / 3",
+     "line": "点数 3 · 生命低于 50% 时 攻击 +51%",
+     "note": "生命低于 50% 时 攻击 +51%（标准值，随品质浮动）",
+     "slotCn": "特殊槽",
+     "icon": {
+      "kind": "rolePlugin",
+      "slot": "special",
+      "category": "背水",
+      "quality": "epic",
+      "name": "背水",
+      "affixes": [
+       {
+        "id": "lowHpAtk",
+        "desc": "生命低于 50% 时 攻击 +51%",
+        "params": {
+         "v": 0.51
+        }
+       }
+      ],
+      "pointCost": 3,
+      "pointCount": 3
+     }
+    }
+   ],
    "skillId": null
   },
   {
@@ -2477,7 +2759,7 @@ window.WIKI_CODEX = {
    "tiersText": "1 / 2 / 3",
    "lines": [
     "词条 · 倍率 +8.5%",
-    "说明：倍率 +8.5%"
+    "说明：倍率 +8.5%（标准值，随品质浮动）"
    ],
    "kv": [
     [
@@ -2521,7 +2803,7 @@ window.WIKI_CODEX = {
    "tiersText": "1 / 2 / 3",
    "lines": [
     "词条 · 暴击率 +8.5%",
-    "说明：暴击率 +8.5%"
+    "说明：暴击率 +8.5%（标准值，随品质浮动）"
    ],
    "kv": [
     [
@@ -2565,7 +2847,7 @@ window.WIKI_CODEX = {
    "tiersText": "1 / 2 / 3",
    "lines": [
     "词条 · 暴击倍率 +0.17",
-    "说明：暴击倍率 +0.17"
+    "说明：暴击倍率 +0.17（标准值，按 50% 暴击率折算 = +8.5% 伤害）"
    ],
    "kv": [
     [
@@ -2609,7 +2891,7 @@ window.WIKI_CODEX = {
    "tiersText": "1 / 2 / 3",
    "lines": [
     "词条 · 冷却 −25%",
-    "说明：冷却 −25%"
+    "说明：冷却 −25%（向下取整，下限 1）"
    ],
    "kv": [
     [
@@ -2742,7 +3024,7 @@ window.WIKI_CODEX = {
    "lines": [
     "词条 · 倍率 −10%",
     "词条 · 改为真实伤害",
-    "说明：倍率 −10%，整次命中改为真实伤害"
+    "说明：倍率 −10%，整次命中改为真实伤害（无视防御）"
    ],
    "kv": [
     [
@@ -2788,8 +3070,8 @@ window.WIKI_CODEX = {
    "tiers": [],
    "tiersText": "不浮动",
    "lines": [
-    "归属：近战技能",
-    "真实数值：射程 0 – 3 格 · 等级 弹幕 2 · 消耗 MP 8 · SP 25 · 冷却 5 帧 · 倍率 ×1.00"
+    "归属：近战技能（近战）",
+    "真实数值：射程 0 – 3 格 · 等级 弹幕 2 · 消耗法力8 · SP 25 · 冷却 5 帧 · 倍率 ×2.60"
    ],
    "kv": [
     [
@@ -2820,8 +3102,8 @@ window.WIKI_CODEX = {
    "tiers": [],
    "tiersText": "不浮动",
    "lines": [
-    "归属：近战技能",
-    "真实数值：射程 0 – 1 格 · 等级 弹幕 2 · 消耗 MP 3 · SP 10 · 冷却 2 帧 · 倍率 ×0.90 · 命中效果 暴击率 +25% / 暴击倍率 +0.50",
+    "归属：近战技能（近战）",
+    "真实数值：射程 0 – 1 格 · 等级 弹幕 2 · 消耗法力3 · SP 10 · 冷却 2 帧 · 倍率 ×2.34 · 命中效果 暴击率 +25% / 暴击倍率 +0.50",
     "命中/施放效果：暴击率 +25% / 暴击倍率 +0.50"
    ],
    "kv": [
@@ -2853,8 +3135,8 @@ window.WIKI_CODEX = {
    "tiers": [],
    "tiersText": "不浮动",
    "lines": [
-    "归属：近战技能",
-    "真实数值：射程 -1 – 1 格 · 等级 弹幕 2 · 消耗 MP 4 · SP 13 · 冷却 3 帧 · 倍率 ×1.00"
+    "归属：近战技能（近战）",
+    "真实数值：射程 -1 – 1 格 · 等级 弹幕 2 · 消耗法力4 · SP 13 · 冷却 3 帧 · 倍率 ×2.60"
    ],
    "kv": [
     [
@@ -2885,8 +3167,8 @@ window.WIKI_CODEX = {
    "tiers": [],
    "tiersText": "不浮动",
    "lines": [
-    "归属：近战技能",
-    "真实数值：射程 0 – 2 格 · 等级 弹幕 2 · 消耗 MP 10 · SP 29 · 冷却 5 帧 · 倍率 ×1.00 · 命中效果 眩晕 1 帧",
+    "归属：近战技能（近战）",
+    "真实数值：射程 0 – 2 格 · 等级 弹幕 2 · 消耗法力10 · SP 29 · 冷却 5 帧 · 倍率 ×2.60 · 命中效果 眩晕 1 帧",
     "命中/施放效果：眩晕 1 帧"
    ],
    "kv": [
@@ -2918,8 +3200,8 @@ window.WIKI_CODEX = {
    "tiers": [],
    "tiersText": "不浮动",
    "lines": [
-    "归属：平射技能",
-    "真实数值：射程 5 格 · 弹幕 等级 1 · 1 发 · 消耗 MP 14 · SP 4 · 冷却 5 帧 · 倍率 ×1.10"
+    "归属：平射技能（平射）",
+    "真实数值：射程 5 格 · 弹幕 等级 1 · 1 发 · 消耗法力14 · SP 4 · 冷却 5 帧 · 倍率 ×1.10"
    ],
    "kv": [
     [
@@ -2950,8 +3232,8 @@ window.WIKI_CODEX = {
    "tiers": [],
    "tiersText": "不浮动",
    "lines": [
-    "归属：平射技能",
-    "真实数值：射程 5 格 · 弹幕 等级 4 · 3 发 · 消耗 MP 11 · SP 3 · 冷却 2 帧 · 倍率 ×0.45"
+    "归属：平射技能（平射）",
+    "真实数值：射程 5 格 · 弹幕 等级 4 · 3 发 · 消耗法力11 · SP 3 · 冷却 2 帧 · 倍率 ×0.45"
    ],
    "kv": [
     [
@@ -2982,9 +3264,9 @@ window.WIKI_CODEX = {
    "tiers": [],
    "tiersText": "不浮动",
    "lines": [
-    "归属：平射技能",
-    "真实数值：射程 2 格 · 弹幕 等级 4 · 5 发 · 消耗 MP 21 · SP 7 · 冷却 5 帧 · 倍率 ×0.50 · 命中效果 击退 1 格 · 1 帧",
-    "命中/施放效果：击退 1 格 · 1 帧"
+    "归属：平射技能（平射）",
+    "真实数值：射程 2 格 · 弹幕 等级 4 · 5 发 · 消耗法力21 · SP 7 · 冷却 5 帧 · 倍率 ×0.50 · 命中效果 击退 1 格（1 帧）",
+    "命中/施放效果：击退 1 格（1 帧）"
    ],
    "kv": [
     [
@@ -3015,8 +3297,8 @@ window.WIKI_CODEX = {
    "tiers": [],
    "tiersText": "不浮动",
    "lines": [
-    "归属：平射技能",
-    "真实数值：射程 8 格 · 弹幕 等级 2 · 1 发 · 消耗 MP 17 · SP 5 · 冷却 3 帧 · 倍率 ×1.00 · 命中效果 暴击率 +30% / 暴击倍率 +0.50",
+    "归属：平射技能（平射）",
+    "真实数值：射程 8 格 · 弹幕 等级 2 · 1 发 · 消耗法力17 · SP 5 · 冷却 3 帧 · 倍率 ×1.00 · 命中效果 暴击率 +30% / 暴击倍率 +0.50",
     "命中/施放效果：暴击率 +30% / 暴击倍率 +0.50"
    ],
    "kv": [
@@ -3048,8 +3330,8 @@ window.WIKI_CODEX = {
    "tiers": [],
    "tiersText": "不浮动",
    "lines": [
-    "归属：定点技能",
-    "真实数值：射程 5 格 · 范围 3 格 · 等级 弹幕 1 · 消耗 MP 29 · SP 10 · 冷却 6 帧 · 倍率 ×1.00 · 衰减 0.2 · 命中效果 持续伤害 20% 攻击力 × 3 帧",
+    "归属：定点技能（定点）",
+    "真实数值：射程 5 格 · 范围 3 格 · 等级 弹幕 1 · 消耗法力29 · SP 10 · 冷却 6 帧 · 倍率 ×1.00 · 衰减 0.2 · 命中效果 持续伤害 20% 攻击力 × 3 帧",
     "命中/施放效果：持续伤害 20% 攻击力 × 3 帧"
    ],
    "kv": [
@@ -3081,8 +3363,8 @@ window.WIKI_CODEX = {
    "tiers": [],
    "tiersText": "不浮动",
    "lines": [
-    "归属：定点技能",
-    "真实数值：射程 7 格 · 范围 5 格 · 等级 弹幕 1 · 消耗 MP 25 · SP 8 · 冷却 5 帧 · 倍率 ×0.50 · 衰减 无"
+    "归属：定点技能（定点）",
+    "真实数值：射程 7 格 · 范围 5 格 · 等级 弹幕 1 · 消耗法力25 · SP 8 · 冷却 5 帧 · 倍率 ×0.50 · 衰减 无"
    ],
    "kv": [
     [
@@ -3113,8 +3395,8 @@ window.WIKI_CODEX = {
    "tiers": [],
    "tiersText": "不浮动",
    "lines": [
-    "归属：定点技能",
-    "真实数值：射程 3 格 · 范围 1 格 · 等级 弹幕 1 · 消耗 MP 27 · SP 9 · 冷却 6 帧 · 倍率 ×1.00 · 衰减 0.2 · 命中效果 眩晕 2 帧",
+    "归属：定点技能（定点）",
+    "真实数值：射程 3 格 · 范围 1 格 · 等级 弹幕 1 · 消耗法力27 · SP 9 · 冷却 6 帧 · 倍率 ×1.00 · 衰减 0.2 · 命中效果 眩晕 2 帧",
     "命中/施放效果：眩晕 2 帧"
    ],
    "kv": [
@@ -3146,8 +3428,8 @@ window.WIKI_CODEX = {
    "tiers": [],
    "tiersText": "不浮动",
    "lines": [
-    "归属：定点技能",
-    "真实数值：射程 5 格 · 范围 3 格 · 等级 弹幕 1 · 消耗 MP 25 · SP 8 · 冷却 5 帧 · 倍率 ×1.00 · 衰减 0.2 · 命中效果 目标防御 -4 × 3 帧",
+    "归属：定点技能（定点）",
+    "真实数值：射程 5 格 · 范围 3 格 · 等级 弹幕 1 · 消耗法力25 · SP 8 · 冷却 5 帧 · 倍率 ×1.00 · 衰减 0.2 · 命中效果 目标防御 -4 × 3 帧",
     "命中/施放效果：目标防御 -4 × 3 帧"
    ],
    "kv": [
@@ -3179,9 +3461,9 @@ window.WIKI_CODEX = {
    "tiers": [],
    "tiersText": "不浮动",
    "lines": [
-    "归属：位移技能",
-    "真实数值：位移 3 格 · 穿人 不可 · 消耗 MP 10 · SP 30 · 冷却 5 帧 · 倍率 ×0.80 · 命中效果 击退 1 格 · 1 帧 / 自身防御 +4 × 2 帧",
-    "命中/施放效果：击退 1 格 · 1 帧 / 自身防御 +4 × 2 帧"
+    "归属：位移技能（位移）",
+    "真实数值：位移 3 格 · 穿人 不可 · 消耗法力10 · SP 30 · 冷却 5 帧 · 倍率 ×0.80 · 命中效果 击退 1 格（1 帧） / 自身防御 +4 × 2 帧",
+    "命中/施放效果：击退 1 格（1 帧） / 自身防御 +4 × 2 帧"
    ],
    "kv": [
     [
@@ -3212,8 +3494,8 @@ window.WIKI_CODEX = {
    "tiers": [],
    "tiersText": "不浮动",
    "lines": [
-    "归属：位移技能",
-    "真实数值：位移 5 格 · 穿人 可 · 消耗 MP 11 · SP 31 · 冷却 8 帧 · 倍率 无"
+    "归属：位移技能（位移）",
+    "真实数值：位移 5 格 · 穿人 可 · 消耗法力11 · SP 31 · 冷却 8 帧 · 倍率 无"
    ],
    "kv": [
     [
@@ -3244,8 +3526,8 @@ window.WIKI_CODEX = {
    "tiers": [],
    "tiersText": "不浮动",
    "lines": [
-    "归属：位移技能",
-    "真实数值：位移 2 格 · 穿人 可 · 消耗 MP 7 · SP 19 · 冷却 5 帧 · 倍率 ×0.80 · 命中效果 暴击率 +25% / 暴击倍率 +0.50",
+    "归属：位移技能（位移）",
+    "真实数值：位移 2 格 · 穿人 可 · 消耗法力7 · SP 19 · 冷却 5 帧 · 倍率 ×0.80 · 命中效果 暴击率 +25% / 暴击倍率 +0.50",
     "命中/施放效果：暴击率 +25% / 暴击倍率 +0.50"
    ],
    "kv": [
@@ -3277,8 +3559,8 @@ window.WIKI_CODEX = {
    "tiers": [],
    "tiersText": "不浮动",
    "lines": [
-    "归属：位移技能",
-    "真实数值：位移 背向 2 格 · 穿人 不可 · 消耗 MP 4 · SP 11 · 冷却 4 帧 · 倍率 无 · 命中效果 自身攻击 +4.5 × 2 帧",
+    "归属：位移技能（位移）",
+    "真实数值：位移 背向 2 格 · 穿人 不可 · 消耗法力4 · SP 11 · 冷却 4 帧 · 倍率 无 · 命中效果 自身攻击 +4.5 × 2 帧",
     "命中/施放效果：自身攻击 +4.5 × 2 帧"
    ],
    "kv": [
@@ -3312,9 +3594,13 @@ window.WIKI_CODEX = {
       title: '物品图鉴',
       en: 'ITEM CODEX',
       body:
-        '<p>11 个角色 + 63 个插件：40 角色插件 / 7 技能通用 / 16 专属技能的<b>一页图鉴</b>：' +
+        '<p><b>11 个角色 + 18 个角色插件家族 + ' +
+        '7 个技能通用 + 16 个专属技能</b>的一页图鉴：' +
         '左边是分类图标网格，点任意一格在右边看详情；点开<b>专属技能插件</b>时，详情里会直接插入' +
         '它把技能改成什么样的<b>实机演示</b>。</p>' +
+        '<p><b>同类型不同点数算同一件物品</b>：角色插件按<b>家族</b>占一格（40 个版本合并成 ' +
+        '18 格，其中 13 个家族有多档），' +
+        '格子上只写家族名，点开才看得到这一家的<b>版本表</b>——点数、词条数值、适合怎么选都在里面。</p>' +
         '<div data-demo="codex" data-id="codex"></div>'
     }]
   });
@@ -3326,7 +3612,7 @@ window.WIKI_CODEX = {
     en: 'SKILL FORMS',
     entries: [{
       id: 'skill-demos',
-      title: '技能演示 · 20 形态',
+      title: '技能演示（20 形态）',
       en: 'SKILL DEMOS',
       body:
         '<p>四类技能各一段：近战、平射、定点、' +

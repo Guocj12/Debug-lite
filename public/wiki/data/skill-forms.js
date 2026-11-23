@@ -21,7 +21,7 @@ window.WIKI_SKILL_FORMS = [
    ],
    "bulletCount": 1,
    "bulletLevel": 2,
-   "multiplier": 1,
+   "multiplier": 2.6,
    "cooldown": 4,
    "cost": {
     "hp": 0,
@@ -56,7 +56,7 @@ window.WIKI_SKILL_FORMS = [
    ],
    [
     "倍率",
-    "×1.00"
+    "×2.60"
    ]
   ],
   "scene": {
@@ -340,7 +340,7 @@ window.WIKI_SKILL_FORMS = [
    ],
    "bulletCount": 1,
    "bulletLevel": 2,
-   "multiplier": 1,
+   "multiplier": 2.6,
    "cooldown": 5,
    "cost": {
     "hp": 0,
@@ -375,7 +375,7 @@ window.WIKI_SKILL_FORMS = [
    ],
    [
     "倍率",
-    "×1.00"
+    "×2.60"
    ]
   ],
   "scene": {
@@ -425,7 +425,7 @@ window.WIKI_SKILL_FORMS = [
    ],
    "bulletCount": 1,
    "bulletLevel": 2,
-   "multiplier": 0.9,
+   "multiplier": 2.34,
    "cooldown": 2,
    "cost": {
     "hp": 0,
@@ -463,7 +463,7 @@ window.WIKI_SKILL_FORMS = [
    ],
    [
     "倍率",
-    "×0.90"
+    "×2.34"
    ],
    [
     "命中效果",
@@ -515,7 +515,7 @@ window.WIKI_SKILL_FORMS = [
    ],
    "bulletCount": 1,
    "bulletLevel": 2,
-   "multiplier": 1,
+   "multiplier": 2.6,
    "cooldown": 3,
    "cost": {
     "hp": 0,
@@ -550,7 +550,7 @@ window.WIKI_SKILL_FORMS = [
    ],
    [
     "倍率",
-    "×1.00"
+    "×2.60"
    ]
   ],
   "scene": {
@@ -600,7 +600,7 @@ window.WIKI_SKILL_FORMS = [
    ],
    "bulletCount": 1,
    "bulletLevel": 2,
-   "multiplier": 1,
+   "multiplier": 2.6,
    "cooldown": 5,
    "cost": {
     "hp": 0,
@@ -641,7 +641,7 @@ window.WIKI_SKILL_FORMS = [
    ],
    [
     "倍率",
-    "×1.00"
+    "×2.60"
    ],
    [
     "命中效果",
@@ -906,7 +906,7 @@ window.WIKI_SKILL_FORMS = [
    ],
    [
     "命中效果",
-    "击退 1 格 · 1 帧"
+    "击退 1 格（1 帧）"
    ]
   ],
   "scene": {
@@ -1491,7 +1491,7 @@ window.WIKI_SKILL_FORMS = [
    ],
    [
     "命中效果",
-    "击退 1 格 · 1 帧 / 自身防御 +4 × 2 帧"
+    "击退 1 格（1 帧） / 自身防御 +4 × 2 帧"
    ]
   ],
   "scene": {

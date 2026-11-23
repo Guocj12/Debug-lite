@@ -276,18 +276,9 @@ function buildPanel(loadout, opts) {
           const p = findItem(wh, s.pluginUid);
           if (p) plugins.push(p);
         }
-        // 2026-11-22（用户裁定）：近战的补偿必须是高伤害 —— 已经写进 skill-templates（近战基础倍率 2.6）。
-        //   但技能物品的 params 在发放那一刻就冻结了，老仓库里的近战仍是 1.0 基准。
-        //   这里做一次性内容迁移：旧近战物品（倍率落在 1.0×品质系数区间，即 < 2.6）按 2.6 倍抬升；
-        //   新物品本来就是 2.6 基准（≥ 4.16），不会被重复放大 → 幂等。
-        const MELEE_BASE_MULT = 2.6;
-        // 迁移作用在**源参数**上（stParams），两条分支（有无插件）都以它为输入 ——
-        //   否则带专属插件的近战会走 instantiateSkill(模板)+sk.params 那条路，绕过迁移。
+        // 2026-11-22（用户裁定）：数值修正全部写在 server/data 的基础值里 ——
+        //   这里不做任何"内容迁移 / 额外乘区"，物品 params 就是最终值。
         const stParams = Object.assign({}, sk.params || {});
-        if (sk.templateId === 'skill_melee' && typeof stParams.multiplier === 'number'
-            && stParams.multiplier > 0 && stParams.multiplier < MELEE_BASE_MULT) {
-          stParams.multiplier = Math.round(stParams.multiplier * MELEE_BASE_MULT * 100) / 100;
-        }
         let params = Object.assign({}, stParams);
         if (plugins.length > 0) {
           const base = skills.instantiateSkill(sk.templateId, sk.quality || 'common', STUB_RNG);

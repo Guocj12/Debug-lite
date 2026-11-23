@@ -61,13 +61,16 @@
 <script src="wiki/data/combat.js"></script>
 <script src="wiki/data/skills.js"></script>
 <script src="wiki/data/items.js"></script>
-<!-- 物品图鉴页的数据：74 条（角色 11 / 角色插件 40 / 技能通用 7 / 专属 16），由 scripts/build-codex.cjs 生成 -->
+<!-- 物品图鉴页的数据：52 格（角色 11 / 角色插件 18 家族 = 40 个版本合并 / 技能通用 7 / 专属 16），由 scripts/build-codex.cjs 生成 -->
 <script src="wiki/data/codex.js"></script>
 <script src="wiki/data/ai.js"></script>
 <script src="wiki/data/modes.js"></script>
 <script src="wiki/data/faq.js"></script>
 <!-- 兜底聚合器：把上面的 WIKI_SECTIONS 收成 window.WIKI（必须排在所有 data/*.js 之后、wiki.js 之前） -->
 <script src="wiki/wiki-data.js"></script>
+<!-- 百科段位门控表（段位 → 物品/技能/积木/大类 的映射），由 scripts/build-wiki-unlock.cjs 生成；
+     必须在 ui/wiki.js 与 ui/wiki-demos.js 之前（两者都读 window.WIKI_UNLOCK） -->
+<script src="wiki/unlock-map.js"></script>
 <!-- 演示块引擎 + 弹窗；必须在 pxdraw/pixfont/iconkit/ai-model 之后 -->
 <!-- 技能演示的美术：由 scripts/build-skillart.cjs 从 battle.html 逐字抽取（当前实装） -->
 <script src="ui/skillart.js"></script>
@@ -75,6 +78,7 @@
 <script src="wiki/data/skill-forms.js"></script>
 <script src="wiki/item-facts.js"></script>
   <script src="ui/wiki-demos.js"></script>
+<script src="wiki/facts.js"></script>
 <script src="ui/wiki.js"></script>
 <script src="ui/pages.js"></script>
 <script src="ui/app.js"></script>

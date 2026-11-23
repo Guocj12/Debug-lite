@@ -1,0 +1,157 @@
+===ID ex_whirl
+<p><b>旋风斩</b>是近战类专属插件，占用 1 个专属槽，范围为 {{f:plugin:ex_whirl.merged.rangeText}}。</p>
+<table class="wg-tbl">
+<thead><tr><th>项</th><th>覆盖</th><th>装配期</th><th>基础近战</th></tr></thead>
+<tbody>
+<tr><td>冷却</td><td>{{f:plugin:ex_whirl.merged.cooldown}}</td><td>{{f:plugin:ex_whirl.assembly.cooldown}}</td><td>{{f:plugin:ex_whirl.baseAssembly.cooldown}}</td></tr>
+<tr><td>法力</td><td>{{f:plugin:ex_whirl.merged.cost.mp}}</td><td>{{f:plugin:ex_whirl.assembly.cost.mp}}</td><td>{{f:plugin:ex_whirl.baseAssembly.cost.mp}}</td></tr>
+<tr><td>体力</td><td>{{f:plugin:ex_whirl.merged.cost.sp}}</td><td>{{f:plugin:ex_whirl.assembly.cost.sp}}</td><td>{{f:plugin:ex_whirl.baseAssembly.cost.sp}}</td></tr>
+</tbody></table>
+
+===ID ex_hammer
+<p><b>重锤</b>是近战类专属插件，占用 1 个专属槽，范围为 {{f:plugin:ex_hammer.merged.rangeText}}，{{f:plugin:ex_hammer.hitText}}，眩晕持续 1 帧。</p>
+<table class="wg-tbl">
+<thead><tr><th>项</th><th>覆盖</th><th>装配期</th><th>基础近战</th></tr></thead>
+<tbody>
+<tr><td>冷却</td><td>{{f:plugin:ex_hammer.merged.cooldown}}</td><td>{{f:plugin:ex_hammer.assembly.cooldown}}</td><td>{{f:plugin:ex_hammer.baseAssembly.cooldown}}</td></tr>
+<tr><td>法力</td><td>{{f:plugin:ex_hammer.merged.cost.mp}}</td><td>{{f:plugin:ex_hammer.assembly.cost.mp}}</td><td>{{f:plugin:ex_hammer.baseAssembly.cost.mp}}</td></tr>
+<tr><td>体力</td><td>{{f:plugin:ex_hammer.merged.cost.sp}}</td><td>{{f:plugin:ex_hammer.assembly.cost.sp}}</td><td>{{f:plugin:ex_hammer.baseAssembly.cost.sp}}</td></tr>
+</tbody></table>
+
+===ID ex_pierce
+<p><b>穿甲</b>是平射类专属插件，占用 1 个专属槽，覆盖后弹幕等级为 {{f:plugin:ex_pierce.merged.bulletLevel}}。</p>
+<table class="wg-tbl">
+<thead><tr><th>项</th><th>基础平射</th><th>穿甲</th></tr></thead>
+<tbody>
+<tr><td>倍率</td><td>{{f:skill:skill_straight.multiplier}}</td><td></td></tr>
+<tr><td>弹幕等级</td><td>{{f:skill:skill_straight.bulletLevel}}</td><td>{{f:plugin:ex_pierce.merged.bulletLevel}}</td></tr>
+<tr><td>射程</td><td>{{f:skill:skill_straight.rangeText}}</td><td>{{f:plugin:ex_pierce.merged.rangeText}}</td></tr>
+<tr><td>弹幕数</td><td>{{f:skill:skill_straight.bulletCount}}</td><td>{{f:plugin:ex_pierce.merged.bulletCount}}</td></tr>
+<tr><td>冷却</td><td>{{f:skill:skill_straight.cooldown}}</td><td>{{f:plugin:ex_pierce.merged.cooldown}}</td></tr>
+<tr><td>消耗</td><td>{{f:skill:skill_straight.costText}}</td><td>{{f:plugin:ex_pierce.merged.costText}}</td></tr>
+</tbody></table>
+<p>弹幕等级数值越小越强，对拼时穿甲的弹幕吞掉对方弹幕。装配期冷却由 {{f:skill:skill_straight.assembly.cooldown}} 变为 {{f:plugin:ex_pierce.assembly.cooldown}}，法力由 11 升到 21，体力由 3 升到 6。基础倍率 1.10 与通用倍率 1.085 相乘为 1.194。</p>
+<div data-demo="item" data-id="ex_pierce" data-title="物品图鉴 · 穿甲"></div>
+
+===ID ex_rapid
+<p><b>连射</b>是平射类专属插件，占用 1 个专属槽，弹幕数 {{f:plugin:ex_rapid.bulletCountByQualityText}}，弹幕等级 {{f:plugin:ex_rapid.merged.bulletLevel}}，倍率 {{f:plugin:ex_rapid.merged.multiplier}}。</p>
+<table class="wg-tbl">
+<thead><tr><th>项</th><th>覆盖</th><th>装配期</th><th>基础平射</th></tr></thead>
+<tbody>
+<tr><td>冷却</td><td>{{f:plugin:ex_rapid.merged.cooldown}}</td><td>{{f:plugin:ex_rapid.assembly.cooldown}}</td><td>{{f:plugin:ex_rapid.baseAssembly.cooldown}}</td></tr>
+<tr><td>法力</td><td>{{f:plugin:ex_rapid.merged.cost.mp}}</td><td>{{f:plugin:ex_rapid.assembly.cost.mp}}</td><td>{{f:plugin:ex_rapid.baseAssembly.cost.mp}}</td></tr>
+<tr><td>体力</td><td>{{f:plugin:ex_rapid.merged.cost.sp}}</td><td>{{f:plugin:ex_rapid.assembly.cost.sp}}</td><td>{{f:plugin:ex_rapid.baseAssembly.cost.sp}}</td></tr>
+</tbody></table>
+
+===ID ex_scatter
+<p><b>霰弹</b>是平射类专属插件，占用 1 个专属槽，弹幕数为 5，弹幕等级 {{f:plugin:ex_scatter.merged.bulletLevel}}，射程 {{f:plugin:ex_scatter.merged.rangeText}}，{{f:plugin:ex_scatter.hitText}}。</p>
+<table class="wg-tbl">
+<thead><tr><th>项</th><th>覆盖</th><th>装配期</th><th>基础平射</th></tr></thead>
+<tbody>
+<tr><td>倍率</td><td>{{f:plugin:ex_scatter.merged.multiplier}}</td><td></td><td></td></tr>
+<tr><td>弹幕数</td><td>{{f:plugin:ex_scatter.merged.bulletCount}}</td><td></td><td></td></tr>
+<tr><td>冷却</td><td>{{f:plugin:ex_scatter.merged.cooldown}}</td><td>{{f:plugin:ex_scatter.assembly.cooldown}}</td><td>{{f:plugin:ex_scatter.baseAssembly.cooldown}}</td></tr>
+<tr><td>法力</td><td>{{f:plugin:ex_scatter.merged.cost.mp}}</td><td>{{f:plugin:ex_scatter.assembly.cost.mp}}</td><td>{{f:plugin:ex_scatter.baseAssembly.cost.mp}}</td></tr>
+<tr><td>体力</td><td>{{f:plugin:ex_scatter.merged.cost.sp}}</td><td>{{f:plugin:ex_scatter.assembly.cost.sp}}</td><td>{{f:plugin:ex_scatter.baseAssembly.cost.sp}}</td></tr>
+</tbody></table>
+
+===ID ex_snipe
+<p><b>狙击</b>是平射类专属插件，占用 1 个专属槽，弹幕等级 2，射程 {{f:plugin:ex_snipe.merged.rangeText}}，倍率 {{f:plugin:ex_snipe.merged.multiplier}}，{{f:plugin:ex_snipe.specialsText}}。</p>
+<table class="wg-tbl">
+<thead><tr><th>项</th><th>覆盖</th><th>装配期</th><th>基础平射</th></tr></thead>
+<tbody>
+<tr><td>弹幕等级</td><td>{{f:plugin:ex_snipe.merged.bulletLevel}}</td><td></td><td></td></tr>
+<tr><td>冷却</td><td>{{f:plugin:ex_snipe.merged.cooldown}}</td><td>{{f:plugin:ex_snipe.assembly.cooldown}}</td><td>{{f:plugin:ex_snipe.baseAssembly.cooldown}}</td></tr>
+<tr><td>法力</td><td>{{f:plugin:ex_snipe.merged.cost.mp}}</td><td>{{f:plugin:ex_snipe.assembly.cost.mp}}</td><td>{{f:plugin:ex_snipe.baseAssembly.cost.mp}}</td></tr>
+<tr><td>体力</td><td>{{f:plugin:ex_snipe.merged.cost.sp}}</td><td>{{f:plugin:ex_snipe.assembly.cost.sp}}</td><td>{{f:plugin:ex_snipe.baseAssembly.cost.sp}}</td></tr>
+</tbody></table>
+
+===ID ex_fireball
+<p><b>火球</b>是定点类专属插件，占用 1 个专属槽，范围为 {{f:plugin:ex_fireball.merged.rangeText}}，命中后{{f:plugin:ex_fireball.hitText}}。</p>
+<table class="wg-tbl">
+<thead><tr><th>项</th><th>覆盖</th><th>装配期</th><th>基础定点</th></tr></thead>
+<tbody>
+<tr><td>倍率</td><td>{{f:plugin:ex_fireball.merged.multiplier}}</td><td></td><td></td></tr>
+<tr><td>射程</td><td>{{f:plugin:ex_fireball.merged.rangeText}}</td><td></td><td></td></tr>
+<tr><td>衰减</td><td>{{f:plugin:ex_fireball.merged.falloff}}</td><td></td><td></td></tr>
+<tr><td>冷却</td><td>{{f:plugin:ex_fireball.merged.cooldown}}</td><td>{{f:plugin:ex_fireball.assembly.cooldown}}</td><td>{{f:plugin:ex_fireball.baseAssembly.cooldown}}</td></tr>
+<tr><td>法力</td><td>{{f:plugin:ex_fireball.merged.cost.mp}}</td><td>{{f:plugin:ex_fireball.assembly.cost.mp}}</td><td>{{f:plugin:ex_fireball.baseAssembly.cost.mp}}</td></tr>
+<tr><td>体力</td><td>{{f:plugin:ex_fireball.merged.cost.sp}}</td><td>{{f:plugin:ex_fireball.assembly.cost.sp}}</td><td>{{f:plugin:ex_fireball.baseAssembly.cost.sp}}</td></tr>
+</tbody></table>
+
+===ID ex_rain
+<p><b>箭雨</b>是定点类专属插件，占用 1 个专属槽，射程 {{f:plugin:ex_rain.merged.rangeText}}，范围 {{f:plugin:ex_rain.merged.rangeText}}，倍率 {{f:plugin:ex_rain.merged.multiplier}}，边缘衰减为 0。</p>
+<table class="wg-tbl">
+<thead><tr><th>项</th><th>覆盖</th><th>装配期</th><th>基础定点</th></tr></thead>
+<tbody>
+<tr><td>衰减</td><td>{{f:plugin:ex_rain.merged.falloff}}</td><td></td><td></td></tr>
+<tr><td>冷却</td><td>{{f:plugin:ex_rain.merged.cooldown}}</td><td>{{f:plugin:ex_rain.assembly.cooldown}}</td><td>{{f:plugin:ex_rain.baseAssembly.cooldown}}</td></tr>
+<tr><td>法力</td><td>{{f:plugin:ex_rain.merged.cost.mp}}</td><td>{{f:plugin:ex_rain.assembly.cost.mp}}</td><td>{{f:plugin:ex_rain.baseAssembly.cost.mp}}</td></tr>
+<tr><td>体力</td><td>{{f:plugin:ex_rain.merged.cost.sp}}</td><td>{{f:plugin:ex_rain.assembly.cost.sp}}</td><td>{{f:plugin:ex_rain.baseAssembly.cost.sp}}</td></tr>
+</tbody></table>
+
+===ID ex_vine
+<p><b>藤蔓</b>是定点类专属插件，占用 1 个专属槽，射程 {{f:plugin:ex_vine.merged.rangeText}}，{{f:plugin:ex_vine.hitText}}，眩晕持续 2 帧。</p>
+<table class="wg-tbl">
+<thead><tr><th>项</th><th>覆盖</th><th>装配期</th><th>基础定点</th></tr></thead>
+<tbody>
+<tr><td>倍率</td><td>{{f:plugin:ex_vine.merged.multiplier}}</td><td></td><td></td></tr>
+<tr><td>范围</td><td>{{f:plugin:ex_vine.merged.rangeText}}</td><td></td><td></td></tr>
+<tr><td>衰减</td><td>{{f:plugin:ex_vine.merged.falloff}}</td><td></td><td></td></tr>
+<tr><td>冷却</td><td>{{f:plugin:ex_vine.merged.cooldown}}</td><td>{{f:plugin:ex_vine.assembly.cooldown}}</td><td>{{f:plugin:ex_vine.baseAssembly.cooldown}}</td></tr>
+<tr><td>法力</td><td>{{f:plugin:ex_vine.merged.cost.mp}}</td><td>{{f:plugin:ex_vine.assembly.cost.mp}}</td><td>{{f:plugin:ex_vine.baseAssembly.cost.mp}}</td></tr>
+<tr><td>体力</td><td>{{f:plugin:ex_vine.merged.cost.sp}}</td><td>{{f:plugin:ex_vine.assembly.cost.sp}}</td><td>{{f:plugin:ex_vine.baseAssembly.cost.sp}}</td></tr>
+</tbody></table>
+
+===ID ex_curse
+<p><b>诅咒</b>是定点类专属插件，占用 1 个专属槽，范围为 {{f:plugin:ex_curse.merged.rangeText}}，{{f:plugin:ex_curse.hitText}}，命中后防御降低 4 点、持续 3 帧。</p>
+<table class="wg-tbl">
+<thead><tr><th>项</th><th>覆盖</th><th>装配期</th><th>基础定点</th></tr></thead>
+<tbody>
+<tr><td>倍率</td><td>{{f:plugin:ex_curse.merged.multiplier}}</td><td></td><td></td></tr>
+<tr><td>射程</td><td>{{f:plugin:ex_curse.merged.rangeText}}</td><td></td><td></td></tr>
+<tr><td>衰减</td><td>{{f:plugin:ex_curse.merged.falloff}}</td><td></td><td></td></tr>
+<tr><td>冷却</td><td>{{f:plugin:ex_curse.merged.cooldown}}</td><td>{{f:plugin:ex_curse.assembly.cooldown}}</td><td>{{f:plugin:ex_curse.baseAssembly.cooldown}}</td></tr>
+<tr><td>法力</td><td>{{f:plugin:ex_curse.merged.cost.mp}}</td><td>{{f:plugin:ex_curse.assembly.cost.mp}}</td><td>{{f:plugin:ex_curse.baseAssembly.cost.mp}}</td></tr>
+<tr><td>体力</td><td>{{f:plugin:ex_curse.merged.cost.sp}}</td><td>{{f:plugin:ex_curse.assembly.cost.sp}}</td><td>{{f:plugin:ex_curse.baseAssembly.cost.sp}}</td></tr>
+</tbody></table>
+
+===ID ex_bash
+<p><b>盾突</b>是位移类专属插件，占用 1 个专属槽，距离 {{f:plugin:ex_bash.merged.distance}}，倍率 {{f:plugin:ex_bash.merged.multiplier}}，{{f:plugin:ex_bash.castText}}，{{f:plugin:ex_bash.hitText}}。</p>
+<table class="wg-tbl">
+<thead><tr><th>项</th><th>覆盖</th><th>装配期</th><th>基础位移</th></tr></thead>
+<tbody>
+<tr><td>冷却</td><td>{{f:plugin:ex_bash.merged.cooldown}}</td><td>{{f:plugin:ex_bash.assembly.cooldown}}</td><td>{{f:plugin:ex_bash.baseAssembly.cooldown}}</td></tr>
+<tr><td>法力</td><td>{{f:plugin:ex_bash.merged.cost.mp}}</td><td>{{f:plugin:ex_bash.assembly.cost.mp}}</td><td>{{f:plugin:ex_bash.baseAssembly.cost.mp}}</td></tr>
+<tr><td>体力</td><td>{{f:plugin:ex_bash.merged.cost.sp}}</td><td>{{f:plugin:ex_bash.assembly.cost.sp}}</td><td>{{f:plugin:ex_bash.baseAssembly.cost.sp}}</td></tr>
+</tbody></table>
+
+===ID ex_blink
+<p><b>瞬移</b>是位移类专属插件，占用 1 个专属槽，距离 {{f:plugin:ex_blink.merged.distance}}，可穿人，位移帧免疫。</p>
+<table class="wg-tbl">
+<thead><tr><th>项</th><th>覆盖</th><th>装配期</th><th>基础位移</th></tr></thead>
+<tbody>
+<tr><td>冷却</td><td>{{f:plugin:ex_blink.merged.cooldown}}</td><td>{{f:plugin:ex_blink.assembly.cooldown}}</td><td>{{f:plugin:ex_blink.baseAssembly.cooldown}}</td></tr>
+<tr><td>法力</td><td>{{f:plugin:ex_blink.merged.cost.mp}}</td><td>{{f:plugin:ex_blink.assembly.cost.mp}}</td><td>{{f:plugin:ex_blink.baseAssembly.cost.mp}}</td></tr>
+<tr><td>体力</td><td>{{f:plugin:ex_blink.merged.cost.sp}}</td><td>{{f:plugin:ex_blink.assembly.cost.sp}}</td><td>{{f:plugin:ex_blink.baseAssembly.cost.sp}}</td></tr>
+</tbody></table>
+
+===ID ex_thrust
+<p><b>突刺</b>是位移类专属插件，占用 1 个专属槽，距离 {{f:plugin:ex_thrust.merged.distance}}，倍率 {{f:plugin:ex_thrust.merged.multiplier}}，{{f:plugin:ex_thrust.specialsText}}。</p>
+<table class="wg-tbl">
+<thead><tr><th>项</th><th>覆盖</th><th>装配期</th><th>基础位移</th></tr></thead>
+<tbody>
+<tr><td>冷却</td><td>{{f:plugin:ex_thrust.merged.cooldown}}</td><td>{{f:plugin:ex_thrust.assembly.cooldown}}</td><td>{{f:plugin:ex_thrust.baseAssembly.cooldown}}</td></tr>
+<tr><td>法力</td><td>{{f:plugin:ex_thrust.merged.cost.mp}}</td><td>{{f:plugin:ex_thrust.assembly.cost.mp}}</td><td>{{f:plugin:ex_thrust.baseAssembly.cost.mp}}</td></tr>
+<tr><td>体力</td><td>{{f:plugin:ex_thrust.merged.cost.sp}}</td><td>{{f:plugin:ex_thrust.assembly.cost.sp}}</td><td>{{f:plugin:ex_thrust.baseAssembly.cost.sp}}</td></tr>
+</tbody></table>
+
+===ID ex_retreat
+<p><b>后撤</b>是位移类专属插件，占用 1 个专属槽，距离 {{f:plugin:ex_retreat.merged.distance}}，方向背向，{{f:plugin:ex_retreat.castText}}。</p>
+<table class="wg-tbl">
+<thead><tr><th>项</th><th>覆盖</th><th>装配期</th><th>基础位移</th></tr></thead>
+<tbody>
+<tr><td>冷却</td><td>{{f:plugin:ex_retreat.merged.cooldown}}</td><td>{{f:plugin:ex_retreat.assembly.cooldown}}</td><td>{{f:plugin:ex_retreat.baseAssembly.cooldown}}</td></tr>
+<tr><td>法力</td><td>{{f:plugin:ex_retreat.merged.cost.mp}}</td><td>{{f:plugin:ex_retreat.assembly.cost.mp}}</td><td>{{f:plugin:ex_retreat.baseAssembly.cost.mp}}</td></tr>
+<tr><td>体力</td><td>{{f:plugin:ex_retreat.merged.cost.sp}}</td><td>{{f:plugin:ex_retreat.assembly.cost.sp}}</td><td>{{f:plugin:ex_retreat.baseAssembly.cost.sp}}</td></tr>
+</tbody></table>

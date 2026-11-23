@@ -1,0 +1,14 @@
+
+五维 
+{{f:role:role_exp_mp.hp}}/{{f:role:role_exp_mp.atk}}/{{f:role:role_exp_mp.def}}/{{f:role:role_exp_mp.sp}}/{{f:role:role_exp_mp.mp}}
+：HP/ATK/DEF/SP/MP，每帧回复法力 {{f:role:role_exp_mp.regenMp}}/体力 {{f:role:role_exp_mp.regenSp}}：装配期 ×0.75 向下取整、最低 1 → 实际各 {{f:role:role_exp_mp.regenAssembly}}。
+怎么打
+MP 135，定点流专属
+关键数字
+{{f:role:role_exp_mp.reduceLine}}
+{{f:role:role_exp_mp.hitLine}}
+{{f:role:role_exp_mp.baseLine}}
+{{f:role:role_exp_mp.timeoutLine}}
+：模板数值会被品质系数与掉落类型修饰再乘一遍——图鉴里的数字是
+标准发装
+值，不是抽到的那件。

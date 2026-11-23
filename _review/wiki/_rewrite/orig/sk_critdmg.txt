@@ -1,0 +1,9 @@
+
+效果
+：{{f:plugin:sk_critdmg.affixes.0.label}}。
+点数
+：不耗点数，只占 1 个通用槽
+档位
+：{{f:plugin:sk_critdmg.tierLine}}
+打法
+：必须配暴击率；按 50% 暴击率折算 ≈ {{f:plugin:sk_critdmg.affixes.0.at50CritText}} 伤害

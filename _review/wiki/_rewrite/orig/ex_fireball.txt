@@ -1,0 +1,10 @@
+
+范围 {{f:plugin:ex_fireball.merged.rangeText}}；命中后{{f:plugin:ex_fireball.hitText}}、冷却 {{f:plugin:ex_fireball.merged.cooldown}}。绑定 
+定点
+，只吃 1 个专属槽。
+覆盖要点
+：倍率 {{f:plugin:ex_fireball.merged.multiplier}}、射程 {{f:plugin:ex_fireball.merged.rangeText}}、范围 {{f:plugin:ex_fireball.merged.rangeText}}、距离衰减 {{f:plugin:ex_fireball.merged.falloff}}、冷却 {{f:plugin:ex_fireball.merged.cooldown}}、消耗法力 {{f:plugin:ex_fireball.merged.cost.mp}} / 体力 {{f:plugin:ex_fireball.merged.cost.sp}}、{{f:plugin:ex_fireball.hitText}}
+装配期
+：冷却 {{f:plugin:ex_fireball.assembly.cooldown}}、消耗法力 {{f:plugin:ex_fireball.assembly.cost.mp}} / 体力 {{f:plugin:ex_fireball.assembly.cost.sp}}：基础定点是冷却 {{f:plugin:ex_fireball.baseAssembly.cooldown}}、法力 {{f:plugin:ex_fireball.baseAssembly.cost.mp}}/体力 {{f:plugin:ex_fireball.baseAssembly.cost.sp}}
+打法
+：持续输出：专治厚血

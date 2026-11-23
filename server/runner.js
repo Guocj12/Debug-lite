@@ -97,6 +97,12 @@ function projectSnapshot(state, owner) {
     const cd = cds || {};
     const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
     const reach = (s) => {
+      // 位移类技能没有"向前射程"（只有移动距离）⇒ 给足够大的哨兵值，
+      //   否则 DSL 的 skill() 射程门（gap <= range，null→0）会恒判"够不着"，位移永远不出手。
+      if (s.type === 'displacement') {
+        const d = num(s.distance);
+        return d === null ? 99 : Math.max(99, d);
+      }
       const r = s.range;
       if (Array.isArray(r)) return num(r[1]) === null ? num(r[0]) : num(r[1]);
       return num(r);

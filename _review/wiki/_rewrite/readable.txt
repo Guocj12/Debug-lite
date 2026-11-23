@@ -1,0 +1,986 @@
+===== items-kind | 三类物品：角色 / 技能 / 插件 | len=4213
+百科里说的「物品」有 六类，但真正参与装配的只有 三类：角色、技能、插件：角色插件 / 技能插件。前两类是「模板物品」——自己带插槽；插件是往插槽里塞的零件——自己不带插槽。
+
+[TABLE]
+类别 | 内部类型 | 自带插槽 | 吃不吃插件点数 | 只能装什么
+角色 | 角色 | 有，0–6 个：类型生命/攻击/防御/体力/法力/万能槽/特殊槽 | 吃 | 只能装角色插件
+技能 | 技能 | 有，固定 1 个专属槽 + 0–4 个通用槽 | 不吃 | 只能装技能插件
+角色插件 | 角色插件 | 无 | 自己被消耗 N 点 | 只能进角色的五维 / 万能槽 / 特殊槽
+技能插件 | 技能插件 | 无 | 不耗点数 | 通用进通用槽，专属进专属槽
+包 / AI 节点 | 礼包 · 战术节点 | 无 | 无关 | 不进插槽
+[/TABLE]
+最容易混的一句：角色插件装不进技能，技能插件也装不进角色——装配时先按类型拦一道，报插槽类型不匹配。
+下面的图鉴卡就是一张角色物品：它自己的数值（192/19/15/90/80）是模板基准乘品质系数来的，插槽和插件点数是另外两个掷出来的字段。
+
+===== items-quality | 品质：五档绿蓝紫橙青 | len=4932
+品质决定四件事：词条系数区间、插槽数区间、插件点数区间、颜色。它不改模板基准——生成时只乘一次随机系数。
+
+[TABLE]
+品质 | 词条系数 | 角色插槽数 | 技能通用槽 | 角色插件点数 | 掉落占比
+绿 | 0.80–1.05 | 0–2 | 0–1 | 2–3 | 55%
+蓝 | 1.00–1.25 | 1–3 | 0–2 | 4–6 | 28%
+紫 | 1.20–1.45 | 2–4 | 1–3 | 6–9 | 12%
+橙 | 1.40–1.70 | 3–5 | 2–4 | 8–12 | 4%
+青 | 1.60–2.00 | 4–6 | 3–4 | 10–15 | 1%
+[/TABLE]
+「掉落占比」是未按段位截断前的全局比例：实际抽取时品质池只到你自己的段位为止，再在池内重新归一（绿段位 100% 绿；蓝段位绿约 66% / 蓝约 34%）。
+
+- 角色物品的数值 = 模板基准 × 品质系数，四舍五入——同一件「均衡」绿品质可能 154 血，青品质可能 384 血。
+
+- 技能物品只有 倍率随品质浮动，射程 / 范围 / 弹幕数 / 等级 / 消耗 / 冷却一律不浮动。
+
+- 专属插件的覆盖值不随品质浮动。
+
+：品质高 ≠ 一定更强。绿品质上限 1.05 与蓝品质下限 1.00 重叠，同一条词条可能被蓝品质的低段反超。
+
+===== items-tier | 档位：一档 / 二档 / 三档 | len=9150
+档位是品质内部的强度细分：生成时先在品质系数区间里掷一个系数，再看它落在三段的哪一段——第 1 段 = 一档、第 2 段 = 二档、第 3 段 = 三档。
+
+[TABLE]
+品质 | 一档 | 二档 | 三档
+绿 | 0.8–0.88 | 0.88–0.97 | 0.97–1.05
+蓝 | 1–1.0833 | 1.0833–1.1667 | 1.1667–1.25
+紫 | 1.2–1.2833 | 1.2833–1.3667 | 1.3667–1.45
+橙 | 1.4–1.5 | 1.5–1.6 | 1.6–1.7
+青 | 1.6–1.7333 | 1.7333–1.8667 | 1.8667–2
+[/TABLE]
+
+## 档位只改数值，不改点数
+角色的插件点数是插件定义里的固定值固定的点数成本，与档位、品质都无关。所以一档与三档的差别只有词条数值本身。
+
+[TABLE]
+品质 | 攻击提升·百分比一档 | 二档 | 三档 | 生命强化·数值一档 | 二档 | 三档
+绿 | 13.6%–15% | 15%–16.5% | 16.5%–17.9% | 12.92–14.212 | 14.212–15.665 | 15.665–16.958
+蓝 | 17%–18.4% | 18.4%–19.8% | 19.8%–21.3% | 16.15–17.495 | 17.495–18.842 | 18.842–20.188
+紫 | 20.4%–21.8% | 21.8%–23.2% | 23.2%–24.7% | 19.38–20.725 | 20.725–22.072 | 22.072–23.417
+橙 | 23.8%–25.5% | 25.5%–27.2% | 27.2%–28.9% | 22.61–24.225 | 24.225–25.84 | 25.84–27.455
+青 | 27.2%–29.5% | 29.5%–31.7% | 31.7%–34% | 25.84–27.993 | 27.993–30.147 | 30.147–32.3
+[/TABLE]
+
+- 同一条攻击提升·百分比：标准值 +17%、2 点：绿一档只有 13.6%–15%，青三档有 31.7%–34%——差 2.5 倍。
+
+- 同一条生命强化·数值：标准值 +16.15、2 点：绿一档 12.92–14.212，青三档 30.147–32.3。
+
+- 只有一档的插件：再生 / 体力循环 / 法力循环在数据里标了只有一档，系数会被夹进第一段——它们只会出一档。
+
+- 技能专属插件的覆盖值不吃档位，只有通用插件的词条值吃档位。
+
+：「3 点档」不等于「3 点」。名字里的 · 1 点 / · 3 点 是分档设计，真正扣多少点看下表 点数 一列——同名不同价、甚至同价不同值的情况都存在。
+
+===== items-slot | 插槽类型与匹配规则 | len=10879
+插槽是物品身上的形状，插件身上写着自己是什么形状；装配只做一件事：形状对上就装。下表是逐格核对过的匹配矩阵。
+
+[TABLE]
+插件的插槽 ↓ / 插槽类型 → | 攻击槽 | 生命槽 | 防御槽 | 体力槽 | 法力槽 | 万能槽 | 特殊槽 | 通用槽 | 专属槽
+五维 · 攻击 | ✔ | — | — | — | — | ✔ | — | — | —
+五维 · 生命 | — | ✔ | — | — | — | ✔ | — | — | —
+五维 · 防御 | — | — | ✔ | — | — | ✔ | — | — | —
+五维 · 体力 | — | — | — | ✔ | — | ✔ | — | — | —
+五维 · 法力 | — | — | — | — | ✔ | ✔ | — | — | —
+特殊槽 | — | — | — | — | — | — | ✔ | — | —
+通用槽 | — | — | — | — | — | — | — | ✔ | —
+专属槽 | — | — | — | — | — | — | — | — | ✔
+[/TABLE]
+
+- 五维插件：攻击 / 生命 / 防御 / 体力 / 法力只能进同名槽，或者进万能槽；互不通用：攻击插件进不了生命槽。
+
+- 万能槽只接受五维插件，特殊槽 / 专属 / 通用都不行。
+
+- 角色插槽类型按权重掷：五维各 15% ×5、万能槽 10%、特殊槽 15%。
+
+- 技能插槽不随机：固定 1 个专属槽 + 品质区间的通用槽。
+
+- 专属插件还多一道适用技能类型绑定：重锤写了只适配近战，装到平射技能上报插槽类型不匹配。
+
+：「万能槽什么都能装」——万能槽只吃五维，荆棘一样进不去。
+
+===== items-slotcount | 插槽数与重复衰减 | len=3365
+一件物品有几个槽，由品质区间均匀掷整数。
+
+[TABLE]
+品质 | 角色插槽数 | 技能通用槽 | 技能总槽数
+绿 | 0–2 | 0–1 | 1–2
+蓝 | 1–3 | 0–2 | 1–3
+紫 | 2–4 | 1–3 | 2–4
+橙 | 3–5 | 2–4 | 3–5
+青 | 4–6 | 3–4 | 4–5
+[/TABLE]
+
+- 角色多槽时，同一类型每多出现一次，权重 ×0.35——所以 5 槽角色大概率「五维各一个」，只有小概率出现两个攻击槽。
+
+- 技能槽确定性：1 个专属槽永远在，通用槽数量按品质掷。
+
+- 插槽数量在生成那一刻就冻结了，之后不会变；洗品质也不改变槽数。
+
+：「槽越多越强」——槽多但点数不够照样装不满。青品质角色 6 槽但只有 10–15 点，装两个 5 点插件就到顶了。
+
+===== items-points | 点数预算：点数不够会怎样 | len=4295
+角色物品除了插槽，还有一份插件点数；每个角色插件写着固定消耗固定的点数成本。装配时逐槽相加：已用 + 本次 &gt; 总额 → 直接拒绝。
+
+[TABLE]
+品质 | 点数区间 | 1 点插件 | 3 点插件 | 5 点插件
+绿 | 2–3 | 最多 3 个 | 最多 1 个 | 最多 0 个
+蓝 | 4–6 | 最多 6 个 | 最多 2 个 | 最多 1 个
+紫 | 6–9 | 最多 9 个 | 最多 3 个 | 最多 1 个
+橙 | 8–12 | 最多 12 个 | 最多 4 个 | 最多 2 个
+青 | 10–15 | 最多 15 个 | 最多 5 个 | 最多 3 个
+[/TABLE]
+
+## 点数不够会发生什么
+
+- 装配被拒：返回点数超限，文案形如点数超限：3+2 &gt; 3。
+
+- 状态完全不变：校验跑在克隆出来的仓库上，失败就丢掉克隆，原物品一个字节都不动。
+
+- 已经装上的不会被拆：不存在「装不下就自动卸一个」的逻辑，得自己拆。
+
+- 技能插件不耗点数：技能插件在数据里根本没有插件点数成本字段——它们只占槽。
+
+：绿品质角色掷出 3 点、有 2 个槽。先装荆棘 · 3 点 → 已用 3/3，剩 1 个空槽；再装暴击 · 2 点 → 3+2 &gt; 3 被拒，槽位仍然空着。
+：「点数 = 档位」——不是。点数来自插件定义，档位来自生成时的随机系数，两者独立。
+
+===== items-exclgen | 专属与通用 | len=2757
+技能插件分两类：专属改技能形态，通用只加词条。一个技能至多 1 个专属——因为技能物品只有一个专属槽，且聚合时只应用找到的第一个。
+
+[TABLE]
+项 | 专属槽 · 16 条 | 通用槽 · 7 条
+改什么 | 射程 / 范围 / 弹幕数 / 等级 / 倍率 / 冷却 / 消耗 / 命中与释放效果 | 纯词条：倍率、暴击、暴击倍率、冷却、消耗、真伤
+数值是否浮动 | 连射弹幕数按品质 | 吃品质与档位系数
+代价 | 通常拉高冷却与消耗 | 零代价
+能装几个 | 每个技能至多 1 个 | 看技能品质：0–4 个
+槽位 | 专属槽 | 通用槽
+[/TABLE]
+
+## 叠加顺序
+专属先去改形态 → 通用再依次叠词条 → 最后进装配期统一变换。顺序反了数字就不同：先把倍率乘成 1.4 再被专属覆盖回 1.10，和先覆盖再乘，结果差一倍。
+：「装两个专属等于双倍形态」——装不上，也没地方装；想要两种形态只能换一件技能物品。
+
+===== items-stack | 多个同类插件怎么叠：加算 / 乘算 / 上限 | len=9519
+叠法分两条链：角色面板走「加算后一次取整」，技能链走「专属覆盖 + 通用逐个应用」。两条链的上限规则也不一样。
+
+## ① 角色面板：先 Σ百分比、再 Σ数值、只取整一次
+最终值 = 基础值 ×（1 + 百分比之和）+ 数值之和，最后四舍五入一次。
+
+- 均衡 192 血 + 生命强化·百分比 + 攻击提升·百分比换成血（17%）+ 生命强化·数值（16.15） → 四舍五入(192 × 1.255 + 16.15) = 257。
+
+- 百分比加算：两件 +8.5% ≠ ×1.085×1.085，而是 ×1.17。
+
+- 数值加算：两件 +2.55 就是 +5.1。
+
+- 五维聚合结果有下限 1。
+
+## ② 概率类：加算 + 封顶 100%
+
+[TABLE]
+词条 | 谁在用 | 叠法 | 上限
+闪避率 | 闪避 / 闪避 | 加算；闪避动作再 +0.2 | 封顶 1（100%）
+暴击率 | 暴击 / 暴击率 / 专属 | 面板值 + 技能值加算 | 封顶 1（100%）
+吸血 | 吸血 | 加算 | 封顶 1（100%）
+荆棘 | 荆棘 | 加算 | 不封顶
+暴击倍率加成 | 致命 / 暴击伤害 | 加算（倍率 = 1 + 1.0 + Σ加成） | 不封顶
+低血加攻 | 背水 | 加算（攻击 ×(1+Σ)） | 不封顶
+[/TABLE]
+
+## ③ 技能链：倍率乘算、概率加算
+
+- 倍率：乘算——两件增伤 → 1.085 × 1.085 = 1.177（+17.7%）。
+
+- 暴击率 / 暴击倍率：暴击率 / 暴击伤害：加算，暴击率封顶 1。
+
+- 冷却：逐件连乘 + 向下取整、下限 1，之后还有装配期的 +2 与 ≥4。
+
+- 消耗：体力消耗 / 法力消耗：按维度乘 + 向上取整，之后装配期再 ×1.5 上取整。
+
+- 真伤：直接给技能打上真实伤害开关，不可叠加。
+
+## ④ 装配期
+
+[TABLE]
+模板 | 基础倍率 | 基础冷却 | 装配期冷却 | 装配期消耗 | 弹幕等级 | 射程/范围
+近战 | 1 | {{f:skill:skill_melee.cd.base}} | {{f:skill:skill_melee.assembly.cooldown}} | {{f:skill:skill_melee.assembly.costText}} | {{f:skill:skill_melee.bulletLevel}} | {{f:skill:skill_melee.rangeText}}
+平射 | 1.2 | {{f:skill:skill_straight.cd.base}} | {{f:skill:skill_straight.assembly.cooldown}} | {{f:skill:skill_straight.assembly.costText}} | {{f:skill:skill_straight.bulletLevel}} | {{f:skill:skill_straight.rangeText}}
+定点 | 1 | {{f:skill:skill_vertical.cd.base}} | {{f:skill:skill_vertical.assembly.cooldown}} | {{f:skill:skill_vertical.assembly.costText}} | {{f:skill:skill_vertical.bulletLevel}} | {{f:skill:skill_vertical.rangeText}}
+位移 | 0 | {{f:skill:skill_displace.cd.base}} | {{f:skill:skill_displace.assembly.cooldown}} | {{f:skill:skill_displace.assembly.costText}} | {{f:skill:skill_displace.bulletLevel}} | {{f:skill:skill_displace.rangeText}}
+[/TABLE]
+装配期固定做三件事：消耗 ×1.5 后向上取整、冷却 +2、冷却硬夹 ≥4。所以「减冷却」和「减耗」的最终效果，永远要看这一列，而不是数据里的原始值。
+
+===== items-unique | 装备唯一性 | len=307
+同一件插件不能同时占两个槽；同一件物品也不能在一份出战配置里出现两次。
+
+- 装配层：插件已经已装配时再装 → 插件已在别处装配。
+
+- 配置层：角色 + 3 技能 + 全部插件引用必须两两不同 → 同一插件被双处引用。
+
+- AI 号例外：允许同一物品多处使用时跳过唯一性判断——AI 号的物品不限量。
+
+- 想要「叠加」必须有两件插件，而不是一件装两次。
+
+：「同一件插件装两个槽能双倍」——先被拒；即使绕过唯一性，点数那一关也会按两次消耗算。
+
+===== items-assemble | 装配与拆卸：七道校验 | len=4807
+装配依次跑七道校验，任何一道失败就返回错误码、状态不变：先克隆、成功才提交。
+
+[TABLE]
+# | 校验 | 错误码 | 触发条件
+① | 目标与插件都存在 | 物品不存在 | 编号不在仓库里
+② | 目标必须是角色 / 技能 | 插槽类型不匹配 | 拿插件当目标
+③ | 类别匹配 | 插槽类型不匹配 | 角色装技能插件
+④ | 槽位存在且形状匹配 | 插槽类型不匹配 | 槽位越界 / 攻击插件塞特殊槽
+⑤ | 专属插件的技能类型绑定 | 插槽类型不匹配 | 重锤装到平射上
+⑥ | 段位门控 | 段位未解锁 | 物品解锁段位高于玩家段位
+⑦ | 点数预算 | 点数超限 | 已用 + 本次 > 总点数
+⑧ | 槽位空闲 + 插件唯一 | 插槽已被占用 / 插件已在别处装配 | 槽里已有插件 / 插件已装别处
+[/TABLE]
+
+## 拆卸
+
+- 拆卸：清空槽位 + 把插件置回未装配。
+
+- 空槽 → 插槽是空的；槽里记着但仓库里找不到 → 插件不存在。
+
+- 拆卸不消耗、不损坏插件，可以立刻装到别处。
+
+：「装错了会把物品弄坏」——不会。失败一次什么都没发生，物品与插件都还是原样。
+
+===== role_bal | 均衡 | len=13500
+基准角色：五维 {{f:role:role_bal.hp}}/{{f:role:role_bal.atk}}/{{f:role:role_bal.def}}/{{f:role:role_bal.sp}}/{{f:role:role_bal.mp}}：顺序 HP/ATK/DEF/SP/MP，没有任何一项低于 15，是唯一没有短板的模板。
+
+[TABLE]
+角色 | HP | ATK | DEF | SP | MP | DEF 减伤 | 一句话定位
+均衡 | {{f:role:role_bal.hp}} | {{f:role:role_bal.atk}} | {{f:role:role_bal.def}} | {{f:role:role_bal.sp}} | {{f:role:role_bal.mp}} | {{f:role:role_bal.reduceText}} | 没有短板：五维都过线，超时前也能靠血量吃几下
+特化·HP | {{f:role:role_spc_hp.hp}} | {{f:role:role_spc_hp.atk}} | {{f:role:role_spc_hp.def}} | {{f:role:role_spc_hp.sp}} | {{f:role:role_spc_hp.mp}} | {{f:role:role_spc_hp.reduceText}} | 血厚输出低，靠荆棘 / 吸血 / 回血把局拖长
+特化·攻击 | {{f:role:role_spc_atk.hp}} | {{f:role:role_spc_atk.atk}} | {{f:role:role_spc_atk.def}} | {{f:role:role_spc_atk.sp}} | {{f:role:role_spc_atk.mp}} | {{f:role:role_spc_atk.reduceText}} | 一刀顶别人两刀，但只够挨七下平砍
+特化·防御 | {{f:role:role_spc_def.hp}} | {{f:role:role_spc_def.atk}} | {{f:role:role_spc_def.def}} | {{f:role:role_spc_def.sp}} | {{f:role:role_spc_def.mp}} | {{f:role:role_spc_def.reduceText}} | 减伤 40.3%，输出低，得靠技能倍率与真伤补
+特化·SP | {{f:role:role_spc_sp.hp}} | {{f:role:role_spc_sp.atk}} | {{f:role:role_spc_sp.def}} | {{f:role:role_spc_sp.sp}} | {{f:role:role_spc_sp.mp}} | {{f:role:role_spc_sp.reduceText}} | 近战 / 位移连放次数最多，平射几乎吃不动
+特化·MP | {{f:role:role_spc_mp.hp}} | {{f:role:role_spc_mp.atk}} | {{f:role:role_spc_mp.def}} | {{f:role:role_spc_mp.sp}} | {{f:role:role_spc_mp.mp}} | {{f:role:role_spc_mp.reduceText}} | 平射 / 定点连射次数最多，与 SP 特化正好镜像
+专家·HP | {{f:role:role_exp_hp.hp}} | {{f:role:role_exp_hp.atk}} | {{f:role:role_exp_hp.def}} | {{f:role:role_exp_hp.sp}} | {{f:role:role_exp_hp.mp}} | {{f:role:role_exp_hp.reduceText}} | 全场最厚，适合拖；但超时按自身上限扣，拖到 48 帧后先掉光
+专家·攻击 | {{f:role:role_exp_atk.hp}} | {{f:role:role_exp_atk.atk}} | {{f:role:role_exp_atk.def}} | {{f:role:role_exp_atk.sp}} | {{f:role:role_exp_atk.mp}} | {{f:role:role_exp_atk.reduceText}} | 全场最高攻击，破家最快，血最薄
+专家·防御 | {{f:role:role_exp_def.hp}} | {{f:role:role_exp_def.atk}} | {{f:role:role_exp_def.def}} | {{f:role:role_exp_def.sp}} | {{f:role:role_exp_def.mp}} | {{f:role:role_exp_def.reduceText}} | 防御 36 减伤 47.4%，防御态 59.0%；真伤是唯一天敌
+专家·SP | {{f:role:role_exp_sp.hp}} | {{f:role:role_exp_sp.atk}} | {{f:role:role_exp_sp.def}} | {{f:role:role_exp_sp.sp}} | {{f:role:role_exp_sp.mp}} | {{f:role:role_exp_sp.reduceText}} | SP 150，位移流专属：瞬移 / 突刺 / 后撤
+专家·MP | {{f:role:role_exp_mp.hp}} | {{f:role:role_exp_mp.atk}} | {{f:role:role_exp_mp.def}} | {{f:role:role_exp_mp.sp}} | {{f:role:role_exp_mp.mp}} | {{f:role:role_exp_mp.reduceText}} | MP 135，定点流专属
+[/TABLE]
+
+## 怎么打
+没有短板：五维都过线，超时前也能靠血量吃几下
+
+## 关键数字
+
+- {{f:role:role_bal.reduceLine}}
+
+- {{f:role:role_bal.hitLine}}
+
+- {{f:role:role_bal.baseLine}}
+
+- {{f:role:role_bal.timeoutLine}}
+
+：模板数值会被品质系数与掉落类型修饰再乘一遍——图鉴里的数字是标准发装值，不是抽到的那件。
+
+===== role_spc_hp | 特化·HP | len=595
+五维 {{f:role:role_spc_hp.hp}}/{{f:role:role_spc_hp.atk}}/{{f:role:role_spc_hp.def}}/{{f:role:role_spc_hp.sp}}/{{f:role:role_spc_hp.mp}}：HP/ATK/DEF/SP/MP，每帧回复法力 {{f:role:role_spc_hp.regenMp}}/体力 {{f:role:role_spc_hp.regenSp}}：装配期 ×0.75 向下取整、最低 1 → 实际各 {{f:role:role_spc_hp.regenAssembly}}。
+
+## 怎么打
+血厚输出低，靠荆棘 / 吸血 / 回血把局拖长
+
+## 关键数字
+
+- {{f:role:role_spc_hp.reduceLine}}
+
+- {{f:role:role_spc_hp.hitLine}}
+
+- {{f:role:role_spc_hp.baseLine}}
+
+- {{f:role:role_spc_hp.timeoutLine}}
+
+：模板数值会被品质系数与掉落类型修饰再乘一遍——图鉴里的数字是标准发装值，不是抽到的那件。
+
+===== role_spc_atk | 特化·攻击 | len=600
+五维 {{f:role:role_spc_atk.hp}}/{{f:role:role_spc_atk.atk}}/{{f:role:role_spc_atk.def}}/{{f:role:role_spc_atk.sp}}/{{f:role:role_spc_atk.mp}}：HP/ATK/DEF/SP/MP，每帧回复法力 {{f:role:role_spc_atk.regenMp}}/体力 {{f:role:role_spc_atk.regenSp}}：装配期 ×0.75 向下取整、最低 1 → 实际各 {{f:role:role_spc_atk.regenAssembly}}。
+
+## 怎么打
+一刀顶别人两刀，但只够挨七下平砍
+
+## 关键数字
+
+- {{f:role:role_spc_atk.reduceLine}}
+
+- {{f:role:role_spc_atk.hitLine}}
+
+- {{f:role:role_spc_atk.baseLine}}
+
+- {{f:role:role_spc_atk.timeoutLine}}
+
+：模板数值会被品质系数与掉落类型修饰再乘一遍——图鉴里的数字是标准发装值，不是抽到的那件。
+
+===== role_spc_def | 特化·防御 | len=607
+五维 {{f:role:role_spc_def.hp}}/{{f:role:role_spc_def.atk}}/{{f:role:role_spc_def.def}}/{{f:role:role_spc_def.sp}}/{{f:role:role_spc_def.mp}}：HP/ATK/DEF/SP/MP，每帧回复法力 {{f:role:role_spc_def.regenMp}}/体力 {{f:role:role_spc_def.regenSp}}：装配期 ×0.75 向下取整、最低 1 → 实际各 {{f:role:role_spc_def.regenAssembly}}。
+
+## 怎么打
+减伤 40.3%，输出低，得靠技能倍率与真伤补
+
+## 关键数字
+
+- {{f:role:role_spc_def.reduceLine}}
+
+- {{f:role:role_spc_def.hitLine}}
+
+- {{f:role:role_spc_def.baseLine}}
+
+- {{f:role:role_spc_def.timeoutLine}}
+
+：模板数值会被品质系数与掉落类型修饰再乘一遍——图鉴里的数字是标准发装值，不是抽到的那件。
+
+===== role_spc_sp | 特化·SP | len=593
+五维 {{f:role:role_spc_sp.hp}}/{{f:role:role_spc_sp.atk}}/{{f:role:role_spc_sp.def}}/{{f:role:role_spc_sp.sp}}/{{f:role:role_spc_sp.mp}}：HP/ATK/DEF/SP/MP，每帧回复法力 {{f:role:role_spc_sp.regenMp}}/体力 {{f:role:role_spc_sp.regenSp}}：装配期 ×0.75 向下取整、最低 1 → 实际各 {{f:role:role_spc_sp.regenAssembly}}。
+
+## 怎么打
+近战 / 位移连放次数最多，平射几乎吃不动
+
+## 关键数字
+
+- {{f:role:role_spc_sp.reduceLine}}
+
+- {{f:role:role_spc_sp.hitLine}}
+
+- {{f:role:role_spc_sp.baseLine}}
+
+- {{f:role:role_spc_sp.timeoutLine}}
+
+：模板数值会被品质系数与掉落类型修饰再乘一遍——图鉴里的数字是标准发装值，不是抽到的那件。
+
+===== role_spc_mp | 特化·MP | len=597
+五维 {{f:role:role_spc_mp.hp}}/{{f:role:role_spc_mp.atk}}/{{f:role:role_spc_mp.def}}/{{f:role:role_spc_mp.sp}}/{{f:role:role_spc_mp.mp}}：HP/ATK/DEF/SP/MP，每帧回复法力 {{f:role:role_spc_mp.regenMp}}/体力 {{f:role:role_spc_mp.regenSp}}：装配期 ×0.75 向下取整、最低 1 → 实际各 {{f:role:role_spc_mp.regenAssembly}}。
+
+## 怎么打
+平射 / 定点连射次数最多，与 SP 特化正好镜像
+
+## 关键数字
+
+- {{f:role:role_spc_mp.reduceLine}}
+
+- {{f:role:role_spc_mp.hitLine}}
+
+- {{f:role:role_spc_mp.baseLine}}
+
+- {{f:role:role_spc_mp.timeoutLine}}
+
+：模板数值会被品质系数与掉落类型修饰再乘一遍——图鉴里的数字是标准发装值，不是抽到的那件。
+
+===== role_exp_hp | 专家·HP | len=602
+五维 {{f:role:role_exp_hp.hp}}/{{f:role:role_exp_hp.atk}}/{{f:role:role_exp_hp.def}}/{{f:role:role_exp_hp.sp}}/{{f:role:role_exp_hp.mp}}：HP/ATK/DEF/SP/MP，每帧回复法力 {{f:role:role_exp_hp.regenMp}}/体力 {{f:role:role_exp_hp.regenSp}}：装配期 ×0.75 向下取整、最低 1 → 实际各 {{f:role:role_exp_hp.regenAssembly}}。
+
+## 怎么打
+全场最厚，适合拖；但超时按自身上限扣，拖到 48 帧后先掉光
+
+## 关键数字
+
+- {{f:role:role_exp_hp.reduceLine}}
+
+- {{f:role:role_exp_hp.hitLine}}
+
+- {{f:role:role_exp_hp.baseLine}}
+
+- {{f:role:role_exp_hp.timeoutLine}}
+
+：模板数值会被品质系数与掉落类型修饰再乘一遍——图鉴里的数字是标准发装值，不是抽到的那件。
+
+===== role_exp_atk | 专家·攻击 | len=599
+五维 {{f:role:role_exp_atk.hp}}/{{f:role:role_exp_atk.atk}}/{{f:role:role_exp_atk.def}}/{{f:role:role_exp_atk.sp}}/{{f:role:role_exp_atk.mp}}：HP/ATK/DEF/SP/MP，每帧回复法力 {{f:role:role_exp_atk.regenMp}}/体力 {{f:role:role_exp_atk.regenSp}}：装配期 ×0.75 向下取整、最低 1 → 实际各 {{f:role:role_exp_atk.regenAssembly}}。
+
+## 怎么打
+全场最高攻击，破家最快，血最薄
+
+## 关键数字
+
+- {{f:role:role_exp_atk.reduceLine}}
+
+- {{f:role:role_exp_atk.hitLine}}
+
+- {{f:role:role_exp_atk.baseLine}}
+
+- {{f:role:role_exp_atk.timeoutLine}}
+
+：模板数值会被品质系数与掉落类型修饰再乘一遍——图鉴里的数字是标准发装值，不是抽到的那件。
+
+===== role_exp_def | 专家·防御 | len=616
+五维 {{f:role:role_exp_def.hp}}/{{f:role:role_exp_def.atk}}/{{f:role:role_exp_def.def}}/{{f:role:role_exp_def.sp}}/{{f:role:role_exp_def.mp}}：HP/ATK/DEF/SP/MP，每帧回复法力 {{f:role:role_exp_def.regenMp}}/体力 {{f:role:role_exp_def.regenSp}}：装配期 ×0.75 向下取整、最低 1 → 实际各 {{f:role:role_exp_def.regenAssembly}}。
+
+## 怎么打
+防御 36 减伤 47.4%，防御态 59.0%；真伤是唯一天敌
+
+## 关键数字
+
+- {{f:role:role_exp_def.reduceLine}}
+
+- {{f:role:role_exp_def.hitLine}}
+
+- {{f:role:role_exp_def.baseLine}}
+
+- {{f:role:role_exp_def.timeoutLine}}
+
+：模板数值会被品质系数与掉落类型修饰再乘一遍——图鉴里的数字是标准发装值，不是抽到的那件。
+
+===== role_exp_sp | 专家·SP | len=597
+五维 {{f:role:role_exp_sp.hp}}/{{f:role:role_exp_sp.atk}}/{{f:role:role_exp_sp.def}}/{{f:role:role_exp_sp.sp}}/{{f:role:role_exp_sp.mp}}：HP/ATK/DEF/SP/MP，每帧回复法力 {{f:role:role_exp_sp.regenMp}}/体力 {{f:role:role_exp_sp.regenSp}}：装配期 ×0.75 向下取整、最低 1 → 实际各 {{f:role:role_exp_sp.regenAssembly}}。
+
+## 怎么打
+SP 150，位移流专属：瞬移 / 突刺 / 后撤
+
+## 关键数字
+
+- {{f:role:role_exp_sp.reduceLine}}
+
+- {{f:role:role_exp_sp.hitLine}}
+
+- {{f:role:role_exp_sp.baseLine}}
+
+- {{f:role:role_exp_sp.timeoutLine}}
+
+：模板数值会被品质系数与掉落类型修饰再乘一遍——图鉴里的数字是标准发装值，不是抽到的那件。
+
+===== role_exp_mp | 专家·MP | len=584
+五维 {{f:role:role_exp_mp.hp}}/{{f:role:role_exp_mp.atk}}/{{f:role:role_exp_mp.def}}/{{f:role:role_exp_mp.sp}}/{{f:role:role_exp_mp.mp}}：HP/ATK/DEF/SP/MP，每帧回复法力 {{f:role:role_exp_mp.regenMp}}/体力 {{f:role:role_exp_mp.regenSp}}：装配期 ×0.75 向下取整、最低 1 → 实际各 {{f:role:role_exp_mp.regenAssembly}}。
+
+## 怎么打
+MP 135，定点流专属
+
+## 关键数字
+
+- {{f:role:role_exp_mp.reduceLine}}
+
+- {{f:role:role_exp_mp.hitLine}}
+
+- {{f:role:role_exp_mp.baseLine}}
+
+- {{f:role:role_exp_mp.timeoutLine}}
+
+：模板数值会被品质系数与掉落类型修饰再乘一遍——图鉴里的数字是标准发装值，不是抽到的那件。
+
+===== rp_atk_pct | 攻击提升·百分比 | len=3125
+家族：攻击槽里的按比例加攻击：最终攻击 = 基础攻击 ×（1 + 所有百分比之和）。角色自己的攻击越高，同一档加的绝对值越大；它进的是角色面板那条链，和「攻击提升·数值」一起用时先乘百分比、再加数值、最后只取整一次。
+装在哪：攻击槽。这一家有 3 个版本，机制完全一样，只有点数与数值分档——点数不写进名字，挑哪一版看下面这张表（页首数值卡读的是数据表里的基名版）。
+
+## 3 档版本
+
+[TABLE]
+点数 | 词条效果 | 档位 | 这个版本适合
+{{f:plugin:rp_atk_pct_c1.pointCost}} 点（最低档） | {{f:plugin:rp_atk_pct_c1.affixes.0.label}} | {{f:plugin:rp_atk_pct_c1.tierShort}} | 高攻击角色的小补；1 点刚好吃掉零头点数
+{{f:plugin:rp_atk_pct.pointCost}} 点 | {{f:plugin:rp_atk_pct.affixes.0.label}} | {{f:plugin:rp_atk_pct.tierShort}} | 通用输出首选：攻击 19 的角色 → 22（+3）
+{{f:plugin:rp_atk_pct_c3.pointCost}} 点 | {{f:plugin:rp_atk_pct_c3.affixes.0.label}} | {{f:plugin:rp_atk_pct_c3.tierShort}} | 明确走输出时的主力；攻击 19 → 24
+[/TABLE]
+适合：点数预算紧就选 {{f:plugin:rp_atk_pct_c1.pointCost}} 点版（{{f:plugin:rp_atk_pct_c1.affixes.0.label}}），吃满就选 {{f:plugin:rp_atk_pct_c3.pointCost}} 点版（{{f:plugin:rp_atk_pct_c3.affixes.0.label}}），中间那档是折中。
+怎么读这张表：点数 = 装进角色时消耗的插件点数；词条效果是该版本的标准值（实际发装会再乘品质系数）；档位是同一品质内部的强度细分。同一家族不能靠装两个版本叠自己——一件插件只能占一个槽。
+
+===== rp_atk_flat | 攻击提升·数值 | len=3156
+家族：攻击槽里的固定加攻击数值：不吃基础值，加多少就是多少。所以低攻击角色拿它收益更明显，高攻击角色不如同槽的百分比版。它和百分比版共用同一条聚合公式：先 Σ百分比、再 Σ数值、只取整一次。
+装在哪：攻击槽。这一家有 3 个版本，机制完全一样，只有点数与数值分档——点数不写进名字，挑哪一版看下面这张表（页首数值卡读的是数据表里的基名版）。
+
+## 3 档版本
+
+[TABLE]
+点数 | 词条效果 | 档位 | 这个版本适合
+{{f:plugin:rp_atk_flat.pointCost}} 点（最低档） | {{f:plugin:rp_atk_flat.affixes.0.label}} | {{f:plugin:rp_atk_flat.tierShort}} | 1 点里最划算的攻击数值；低攻击角色优先
+{{f:plugin:rp_atk_flat_c1.pointCost}} 点 | {{f:plugin:rp_atk_flat_c1.affixes.0.label}} | {{f:plugin:rp_atk_flat_c1.tierShort}} | 占位填点；对攻击 11 的角色等于 +11.6%
+{{f:plugin:rp_atk_flat_c3.pointCost}} 点 | {{f:plugin:rp_atk_flat_c3.affixes.0.label}} | {{f:plugin:rp_atk_flat_c3.tierShort}} | 攻击 11 的角色 = +34.8%，前期数值比百分比更实
+[/TABLE]
+适合：点数预算紧就选 {{f:plugin:rp_atk_flat.pointCost}} 点版（{{f:plugin:rp_atk_flat.affixes.0.label}}），吃满就选 {{f:plugin:rp_atk_flat_c3.pointCost}} 点版（{{f:plugin:rp_atk_flat_c3.affixes.0.label}}）。 注意 1 点这档有不止一个版本：同点数取表里排在前面（数值更高）的那版。
+怎么读这张表：点数 = 装进角色时消耗的插件点数；词条效果是该版本的标准值（实际发装会再乘品质系数）；档位是同一品质内部的强度细分。同一家族不能靠装两个版本叠自己——一件插件只能占一个槽。
+
+===== rp_hp_pct | 生命强化·百分比 | len=3033
+家族：生命槽里的按比例加生命上限：血越厚加得越多，是血量角色的续航首选；低血角色拿它收益小，那种情况该看数值版。
+装在哪：生命槽。这一家有 3 个版本，机制完全一样，只有点数与数值分档——点数不写进名字，挑哪一版看下面这张表（页首数值卡读的是数据表里的基名版）。
+
+## 3 档版本
+
+[TABLE]
+点数 | 词条效果 | 档位 | 这个版本适合
+{{f:plugin:rp_hp_pct_c1.pointCost}} 点（最低档） | {{f:plugin:rp_hp_pct_c1.affixes.0.label}} | {{f:plugin:rp_hp_pct_c1.tierShort}} | 高血角色的小补（192 → 208）
+{{f:plugin:rp_hp_pct.pointCost}} 点 | {{f:plugin:rp_hp_pct.affixes.0.label}} | {{f:plugin:rp_hp_pct.tierShort}} | 通用续航：192 → 225
+{{f:plugin:rp_hp_pct_c3.pointCost}} 点 | {{f:plugin:rp_hp_pct_c3.affixes.0.label}} | {{f:plugin:rp_hp_pct_c3.tierShort}} | 坦克流：384 → 482
+[/TABLE]
+适合：点数预算紧就选 {{f:plugin:rp_hp_pct_c1.pointCost}} 点版（{{f:plugin:rp_hp_pct_c1.affixes.0.label}}），吃满就选 {{f:plugin:rp_hp_pct_c3.pointCost}} 点版（{{f:plugin:rp_hp_pct_c3.affixes.0.label}}），中间那档是折中。
+怎么读这张表：点数 = 装进角色时消耗的插件点数；词条效果是该版本的标准值（实际发装会再乘品质系数）；档位是同一品质内部的强度细分。同一家族不能靠装两个版本叠自己——一件插件只能占一个槽。
+
+===== rp_hp_flat | 生命强化·数值 | len=3180
+家族：生命槽里的固定加生命上限：不吃基数，加多少就是多少。低血角色收益最高；高血角色该换百分比版（同一份点数换来的生命更多）。
+装在哪：生命槽。这一家有 3 个版本，机制完全一样，只有点数与数值分档——点数不写进名字，挑哪一版看下面这张表（页首数值卡读的是数据表里的基名版）。
+
+## 3 档版本
+
+[TABLE]
+点数 | 词条效果 | 档位 | 这个版本适合
+{{f:plugin:rp_hp_flat_c1.pointCost}} 点（最低档） | {{f:plugin:rp_hp_flat_c1.affixes.0.label}} | {{f:plugin:rp_hp_flat_c1.tierShort}} | 补血零头；低血角色的性价比位
+{{f:plugin:rp_hp_flat_c3.pointCost}} 点 | {{f:plugin:rp_hp_flat_c3.affixes.0.label}} | {{f:plugin:rp_hp_flat_c3.tierShort}} | 同为 2 点但数值更高，优先取这一件
+{{f:plugin:rp_hp_flat.pointCost}} 点 | {{f:plugin:rp_hp_flat.affixes.0.label}} | {{f:plugin:rp_hp_flat.tierShort}} | 同为 2 点的那版里数值较低的一个：点数一样，优先取上面那件
+[/TABLE]
+适合：点数预算紧就选 {{f:plugin:rp_hp_flat_c1.pointCost}} 点版（{{f:plugin:rp_hp_flat_c1.affixes.0.label}}），吃满就选 {{f:plugin:rp_hp_flat_c3.pointCost}} 点版（{{f:plugin:rp_hp_flat_c3.affixes.0.label}}）。 注意 2 点这档有不止一个版本：同点数取表里排在前面（数值更高）的那版。
+怎么读这张表：点数 = 装进角色时消耗的插件点数；词条效果是该版本的标准值（实际发装会再乘品质系数）；档位是同一品质内部的强度细分。同一家族不能靠装两个版本叠自己——一件插件只能占一个槽。
+
+===== rp_def_flat | 防御强化·数值 | len=3161
+家族：防御槽里的固定加防御力：防御先进减伤公式（减伤率 = 防御 ÷（防御 + 40））再参与结算，所以防御越高、每一点新防御带来的减伤越少——它是「起手补坦度」的插件，不是堆越高越赚。
+装在哪：防御槽。这一家有 3 个版本，机制完全一样，只有点数与数值分档——点数不写进名字，挑哪一版看下面这张表（页首数值卡读的是数据表里的基名版）。
+
+## 3 档版本
+
+[TABLE]
+点数 | 词条效果 | 档位 | 这个版本适合
+{{f:plugin:rp_def_flat_c1.pointCost}} 点（最低档） | {{f:plugin:rp_def_flat_c1.affixes.0.label}} | {{f:plugin:rp_def_flat_c1.tierShort}} | 减伤起手：防御 8 → 12.08（16.7% → 23.2%）
+{{f:plugin:rp_def_flat.pointCost}} 点 | {{f:plugin:rp_def_flat.affixes.0.label}} | {{f:plugin:rp_def_flat.tierShort}} | 中等坦度：防御 15 → 23.16（27.3% → 36.7%）
+{{f:plugin:rp_def_flat_c3.pointCost}} 点 | {{f:plugin:rp_def_flat_c3.affixes.0.label}} | {{f:plugin:rp_def_flat_c3.tierShort}} | 高坦：防御 27 → 39.24（40.3% → 49.5%），越高收益越低
+[/TABLE]
+适合：点数预算紧就选 {{f:plugin:rp_def_flat_c1.pointCost}} 点版（{{f:plugin:rp_def_flat_c1.affixes.0.label}}），吃满就选 {{f:plugin:rp_def_flat_c3.pointCost}} 点版（{{f:plugin:rp_def_flat_c3.affixes.0.label}}），中间那档是折中。
+怎么读这张表：点数 = 装进角色时消耗的插件点数；词条效果是该版本的标准值（实际发装会再乘品质系数）；档位是同一品质内部的强度细分。同一家族不能靠装两个版本叠自己——一件插件只能占一个槽。
+
+===== rp_sp_opt | SP 优化·上限 | len=2936
+家族：体力槽里的按比例加体力上限：只抬高「一共能放几次」的池子，不改变每帧回复速度。近战 / 位移这类连放次数多的打法最吃它。
+装在哪：体力槽。这一家有 3 个版本，机制完全一样，只有点数与数值分档——点数不写进名字，挑哪一版看下面这张表（页首数值卡读的是数据表里的基名版）。
+
+## 3 档版本
+
+[TABLE]
+点数 | 词条效果 | 档位 | 这个版本适合
+{{f:plugin:rp_sp_opt_c3.pointCost}} 点 | {{f:plugin:rp_sp_opt_c3.affixes.0.label}} | {{f:plugin:rp_sp_opt_c3.tierShort}} | 同点数最优（数值最高的那版）
+{{f:plugin:rp_sp_opt.pointCost}} 点 | {{f:plugin:rp_sp_opt.affixes.0.label}} | {{f:plugin:rp_sp_opt.tierShort}} | 同点数次优
+{{f:plugin:rp_sp_opt_c1.pointCost}} 点 | {{f:plugin:rp_sp_opt_c1.affixes.0.label}} | {{f:plugin:rp_sp_opt_c1.tierShort}} | 近战 / 位移多放一次
+[/TABLE]
+适合：这 3 版都是 {{f:plugin:rp_sp_opt_c3.pointCost}} 点，同点数不用取舍，直接拿数值最高的那版（{{f:plugin:rp_sp_opt_c3.affixes.0.label}}）。
+怎么读这张表：点数 = 装进角色时消耗的插件点数；词条效果是该版本的标准值（实际发装会再乘品质系数）；档位是同一品质内部的强度细分。同一家族不能靠装两个版本叠自己——一件插件只能占一个槽。
+
+===== rp_sp_flat | SP 强化·数值 | len=2930
+家族：体力槽里的固定加体力：补的是连放次数，不是回复速度；和「体力循环」（每 tick 回 1）分工不同。
+装在哪：体力槽。这一家有 3 个版本，机制完全一样，只有点数与数值分档——点数不写进名字，挑哪一版看下面这张表（页首数值卡读的是数据表里的基名版）。
+
+## 3 档版本
+
+[TABLE]
+点数 | 词条效果 | 档位 | 这个版本适合
+{{f:plugin:rp_sp_flat_c3.pointCost}} 点 | {{f:plugin:rp_sp_flat_c3.affixes.0.label}} | {{f:plugin:rp_sp_flat_c3.tierShort}} | 位移流；同价更高值
+{{f:plugin:rp_sp_flat.pointCost}} 点 | {{f:plugin:rp_sp_flat.affixes.0.label}} | {{f:plugin:rp_sp_flat.tierShort}} | 补连放次数
+{{f:plugin:rp_sp_flat_c1.pointCost}} 点 | {{f:plugin:rp_sp_flat_c1.affixes.0.label}} | {{f:plugin:rp_sp_flat_c1.tierShort}} | 低 SP 角色补位
+[/TABLE]
+适合：这 3 版都是 {{f:plugin:rp_sp_flat_c3.pointCost}} 点，同点数不用取舍，直接拿数值最高的那版（{{f:plugin:rp_sp_flat_c3.affixes.0.label}}）。
+怎么读这张表：点数 = 装进角色时消耗的插件点数；词条效果是该版本的标准值（实际发装会再乘品质系数）；档位是同一品质内部的强度细分。同一家族不能靠装两个版本叠自己——一件插件只能占一个槽。
+
+===== rp_mp_opt | MP 优化·上限 | len=2917
+家族：法力槽里的按比例加法力上限：只抬池子上限，平射 / 定点这类高频耗蓝的打法最吃它。
+装在哪：法力槽。这一家有 3 个版本，机制完全一样，只有点数与数值分档——点数不写进名字，挑哪一版看下面这张表（页首数值卡读的是数据表里的基名版）。
+
+## 3 档版本
+
+[TABLE]
+点数 | 词条效果 | 档位 | 这个版本适合
+{{f:plugin:rp_mp_opt_c3.pointCost}} 点 | {{f:plugin:rp_mp_opt_c3.affixes.0.label}} | {{f:plugin:rp_mp_opt_c3.tierShort}} | 同点数最优（数值最高的那版）
+{{f:plugin:rp_mp_opt.pointCost}} 点 | {{f:plugin:rp_mp_opt.affixes.0.label}} | {{f:plugin:rp_mp_opt.tierShort}} | 同点数次优
+{{f:plugin:rp_mp_opt_c1.pointCost}} 点 | {{f:plugin:rp_mp_opt_c1.affixes.0.label}} | {{f:plugin:rp_mp_opt_c1.tierShort}} | 平射 / 定点多放一次
+[/TABLE]
+适合：这 3 版都是 {{f:plugin:rp_mp_opt_c3.pointCost}} 点，同点数不用取舍，直接拿数值最高的那版（{{f:plugin:rp_mp_opt_c3.affixes.0.label}}）。
+怎么读这张表：点数 = 装进角色时消耗的插件点数；词条效果是该版本的标准值（实际发装会再乘品质系数）；档位是同一品质内部的强度细分。同一家族不能靠装两个版本叠自己——一件插件只能占一个槽。
+
+===== rp_mp_flat | MP 强化·数值 | len=2921
+家族：法力槽里的固定加法力：补连放次数；和「法力循环」（每 tick 回 1）分工不同。
+装在哪：法力槽。这一家有 3 个版本，机制完全一样，只有点数与数值分档——点数不写进名字，挑哪一版看下面这张表（页首数值卡读的是数据表里的基名版）。
+
+## 3 档版本
+
+[TABLE]
+点数 | 词条效果 | 档位 | 这个版本适合
+{{f:plugin:rp_mp_flat_c3.pointCost}} 点 | {{f:plugin:rp_mp_flat_c3.affixes.0.label}} | {{f:plugin:rp_mp_flat_c3.tierShort}} | 定点流；同价更高值
+{{f:plugin:rp_mp_flat.pointCost}} 点 | {{f:plugin:rp_mp_flat.affixes.0.label}} | {{f:plugin:rp_mp_flat.tierShort}} | 补连放次数
+{{f:plugin:rp_mp_flat_c1.pointCost}} 点 | {{f:plugin:rp_mp_flat_c1.affixes.0.label}} | {{f:plugin:rp_mp_flat_c1.tierShort}} | 低 MP 角色补位
+[/TABLE]
+适合：这 3 版都是 {{f:plugin:rp_mp_flat_c3.pointCost}} 点，同点数不用取舍，直接拿数值最高的那版（{{f:plugin:rp_mp_flat_c3.affixes.0.label}}）。
+怎么读这张表：点数 = 装进角色时消耗的插件点数；词条效果是该版本的标准值（实际发装会再乘品质系数）；档位是同一品质内部的强度细分。同一家族不能靠装两个版本叠自己——一件插件只能占一个槽。
+
+===== rp_regen | 再生 | len=8943
+## 本组总表 · 特殊 · {{f:plugin:rp_regen.affixes.0.value}}{{f:plugin:rp_regen.affixes.0.value}} 条
+
+[TABLE]
+名称 | 效果 | 点数 | 档位 | 适合什么打法
+再生 | 每帧回 {{f:plugin:rp_regen.affixes.0.value}} 点生命 | {{f:plugin:rp_regen.pointCost}} | {{f:plugin:rp_regen.tierShort}} | 长局拖延：54 帧回 54 血 = 均衡 192 血的 28%
+闪避 | 闪避率 {{f:plugin:rp_dodge.affixes.0.signedValue}} | {{f:plugin:rp_dodge.pointCost}} | {{f:plugin:rp_dodge.tierShort}} | 通用防御型；配闪避动作 20% 叠到 {{f:plugin:rp_dodge.withDodgeActionText}}
+闪避 · 3 点 | 闪避率 {{f:plugin:rp_dodge_c3.affixes.0.signedValue}} | {{f:plugin:rp_dodge_c3.pointCost}} | {{f:plugin:rp_dodge_c3.tierShort}} | 高闪避流：配闪避动作 40.32%
+暴击 | 暴击率 {{f:plugin:rp_crit.affixes.0.signedValue}} | {{f:plugin:rp_crit.pointCost}} | {{f:plugin:rp_crit.tierShort}} | 通用输出；暴击基础倍率 ×2
+暴击 · 3 点 | 暴击率 {{f:plugin:rp_crit_c3.affixes.0.signedValue}} | {{f:plugin:rp_crit_c3.pointCost}} | {{f:plugin:rp_crit_c3.tierShort}} | 暴击流主力
+吸血 | 吸血 {{f:plugin:rp_lifesteal.affixes.0.signedValue}} | {{f:plugin:rp_lifesteal.pointCost}} | {{f:plugin:rp_lifesteal.tierShort}} | 续航；单发 11 点只回 1 点
+吸血 · 3 点 | 吸血 {{f:plugin:rp_lifesteal_c3.affixes.0.signedValue}} | {{f:plugin:rp_lifesteal_c3.pointCost}} | {{f:plugin:rp_lifesteal_c3.tierShort}} | 高续航；单发 11 点回 2 点
+荆棘 | 受击反弹：攻击者攻击力 ×{{f:plugin:rp_thorns.affixes.0.value}} | {{f:plugin:rp_thorns.pointCost}} | {{f:plugin:rp_thorns.tierShort}} | 反伤；对 36 攻击的专家攻击 = 4 点／次
+荆棘 · 3 点 | 受击反弹：攻击者攻击力 ×{{f:plugin:rp_thorns_c3.affixes.0.value}} | {{f:plugin:rp_thorns_c3.pointCost}} | {{f:plugin:rp_thorns_c3.tierShort}} | 反伤主力；对 36 攻击 = 6 点／次
+致命 | 暴击倍率 {{f:plugin:rp_critdmg.affixes.0.signedValue}} | {{f:plugin:rp_critdmg.pointCost}} | {{f:plugin:rp_critdmg.tierShort}} | 必须配暴击率：暴击倍率变 2.34
+背水 | 生命低于 50% 时攻击 {{f:plugin:rp_lowhp.affixes.0.signedValue}} | {{f:plugin:rp_lowhp.pointCost}} | {{f:plugin:rp_lowhp.tierShort}} | 残血反打：攻击 19 → 28.69，平砍 11 → 17
+[/TABLE]
+效果：{{f:plugin:rp_regen.affixes.0.label}}。
+
+- 点数：{{f:plugin:rp_regen.pointCost}} 点
+
+- 档位：{{f:plugin:rp_regen.tierLine}}
+
+- 打法：长局拖延：54 帧回 54 血 = 均衡 {{f:plugin:rp_regen.affixes.0.value}}92 血的 28%
+
+===== rp_sp_regen | 体力循环 | len=263
+效果：{{f:plugin:rp_sp_regen.affixes.0.label}}。
+
+- 点数：{{f:plugin:rp_sp_regen.pointCost}} 点
+
+- 档位：{{f:plugin:rp_sp_regen.tierLine}}
+
+- 打法：位移 / 近战续航：模板 2 → 3，装配期后实际 {{f:plugin:rp_sp_regen.affixes.0.value}} → 2
+
+===== rp_mp_regen | 法力循环 | len=259
+效果：{{f:plugin:rp_mp_regen.affixes.0.label}}。
+
+- 点数：{{f:plugin:rp_mp_regen.pointCost}} 点
+
+- 档位：{{f:plugin:rp_mp_regen.tierLine}}
+
+- 打法：平射 / 定点续航：模板 2 → 3，实际 {{f:plugin:rp_mp_regen.affixes.0.value}} → 2
+
+===== rp_dodge | 闪避 | len=2525
+家族：特殊槽里的闪避率：和「闪避」动作给的加成加算，总闪避率封顶 100%。闪避是通用防御向的收益，对多段弹幕（连射 / 霰弹）反而更划算。
+装在哪：特殊槽。这一家有 2 个版本，机制完全一样，只有点数与数值分档——点数不写进名字，挑哪一版看下面这张表（页首数值卡读的是数据表里的基名版）。
+
+## 2 档版本
+
+[TABLE]
+点数 | 词条效果 | 档位 | 这个版本适合
+{{f:plugin:rp_dodge.pointCost}} 点（最低档） | {{f:plugin:rp_dodge.affixes.0.label}} | {{f:plugin:rp_dodge.tierShort}} | 省点数那档：零头点数刚好用掉
+{{f:plugin:rp_dodge_c3.pointCost}} 点 | {{f:plugin:rp_dodge_c3.affixes.0.label}} | {{f:plugin:rp_dodge_c3.tierShort}} | 高闪避流：配闪避动作 40.32%
+[/TABLE]
+适合：点数预算紧就选 {{f:plugin:rp_dodge.pointCost}} 点版（{{f:plugin:rp_dodge.affixes.0.label}}），吃满就选 {{f:plugin:rp_dodge_c3.pointCost}} 点版（{{f:plugin:rp_dodge_c3.affixes.0.label}}）。
+怎么读这张表：点数 = 装进角色时消耗的插件点数；词条效果是该版本的标准值（实际发装会再乘品质系数）；档位是同一品质内部的强度细分。同一家族不能靠装两个版本叠自己——一件插件只能占一个槽。
+
+===== rp_crit | 暴击 | len=2420
+家族：特殊槽里的暴击率：加算、封顶 100%；暴击的基础倍率是 ×2，所以暴击率越高，暴击倍率类词条（如「致命」）的价值才越高。
+装在哪：特殊槽。这一家有 2 个版本，机制完全一样，只有点数与数值分档——点数不写进名字，挑哪一版看下面这张表（页首数值卡读的是数据表里的基名版）。
+
+## 2 档版本
+
+[TABLE]
+点数 | 词条效果 | 档位 | 这个版本适合
+{{f:plugin:rp_crit.pointCost}} 点（最低档） | {{f:plugin:rp_crit.affixes.0.label}} | {{f:plugin:rp_crit.tierShort}} | 通用输出；暴击基础倍率 ×2
+{{f:plugin:rp_crit_c3.pointCost}} 点 | {{f:plugin:rp_crit_c3.affixes.0.label}} | {{f:plugin:rp_crit_c3.tierShort}} | 暴击流主力
+[/TABLE]
+适合：点数预算紧就选 {{f:plugin:rp_crit.pointCost}} 点版（{{f:plugin:rp_crit.affixes.0.label}}），吃满就选 {{f:plugin:rp_crit_c3.pointCost}} 点版（{{f:plugin:rp_crit_c3.affixes.0.label}}）。
+怎么读这张表：点数 = 装进角色时消耗的插件点数；词条效果是该版本的标准值（实际发装会再乘品质系数）；档位是同一品质内部的强度细分。同一家族不能靠装两个版本叠自己——一件插件只能占一个槽。
+
+===== rp_lifesteal | 吸血 | len=2484
+家族：特殊槽里的吸血：按造成伤害的比例回血，取整、最低 1 点。单发伤害低的时候几乎回不动，它是「高伤单发 + 长局」的续航插件。
+装在哪：特殊槽。这一家有 2 个版本，机制完全一样，只有点数与数值分档——点数不写进名字，挑哪一版看下面这张表（页首数值卡读的是数据表里的基名版）。
+
+## 2 档版本
+
+[TABLE]
+点数 | 词条效果 | 档位 | 这个版本适合
+{{f:plugin:rp_lifesteal.pointCost}} 点（最低档） | {{f:plugin:rp_lifesteal.affixes.0.label}} | {{f:plugin:rp_lifesteal.tierShort}} | 续航；单发 11 点只回 1 点
+{{f:plugin:rp_lifesteal_c3.pointCost}} 点 | {{f:plugin:rp_lifesteal_c3.affixes.0.label}} | {{f:plugin:rp_lifesteal_c3.tierShort}} | 高续航；单发 11 点回 2 点
+[/TABLE]
+适合：点数预算紧就选 {{f:plugin:rp_lifesteal.pointCost}} 点版（{{f:plugin:rp_lifesteal.affixes.0.label}}），吃满就选 {{f:plugin:rp_lifesteal_c3.pointCost}} 点版（{{f:plugin:rp_lifesteal_c3.affixes.0.label}}）。
+怎么读这张表：点数 = 装进角色时消耗的插件点数；词条效果是该版本的标准值（实际发装会再乘品质系数）；档位是同一品质内部的强度细分。同一家族不能靠装两个版本叠自己——一件插件只能占一个槽。
+
+===== rp_thorns | 荆棘 | len=2463
+家族：特殊槽里的荆棘：挨打时按攻击者的攻击力反弹伤害，所以对面攻击越高，它回敬得越多；对高攻低血的打法收益最大。
+装在哪：特殊槽。这一家有 2 个版本，机制完全一样，只有点数与数值分档——点数不写进名字，挑哪一版看下面这张表（页首数值卡读的是数据表里的基名版）。
+
+## 2 档版本
+
+[TABLE]
+点数 | 词条效果 | 档位 | 这个版本适合
+{{f:plugin:rp_thorns.pointCost}} 点（最低档） | {{f:plugin:rp_thorns.affixes.0.label}} | {{f:plugin:rp_thorns.tierShort}} | 反伤；对 36 攻击的专家攻击 = 4 点／次
+{{f:plugin:rp_thorns_c3.pointCost}} 点 | {{f:plugin:rp_thorns_c3.affixes.0.label}} | {{f:plugin:rp_thorns_c3.tierShort}} | 反伤主力；对 36 攻击 = 6 点／次
+[/TABLE]
+适合：点数预算紧就选 {{f:plugin:rp_thorns.pointCost}} 点版（{{f:plugin:rp_thorns.affixes.0.label}}），吃满就选 {{f:plugin:rp_thorns_c3.pointCost}} 点版（{{f:plugin:rp_thorns_c3.affixes.0.label}}）。
+怎么读这张表：点数 = 装进角色时消耗的插件点数；词条效果是该版本的标准值（实际发装会再乘品质系数）；档位是同一品质内部的强度细分。同一家族不能靠装两个版本叠自己——一件插件只能占一个槽。
+
+===== rp_critdmg | 致命 | len=207
+效果：{{f:plugin:rp_critdmg.affixes.0.label}}。
+
+- 点数：{{f:plugin:rp_critdmg.pointCost}} 点
+
+- 档位：{{f:plugin:rp_critdmg.tierLine}}
+
+- 打法：必须配暴击率：暴击倍率变 2.34
+
+===== rp_lowhp | 背水 | len=884
+血量掉到一半以下时，攻击力直接乘 {{f:plugin:rp_lowhp.lowHpMulText}}。
+
+## 规则
+
+- 触发条件当前血量 ÷ 血量上限 &lt; 0.5，严格小于：刚好一半（96/192）不触发，95/192 才触发。
+
+- 乘在面板攻击上得到「有效攻击力」，然后 弹幕、碰撞、撞基地三条路一起放大。
+
+- 非概率词条，不封顶；多件加算（两件 {{f:plugin:rp_lowhp.affixes.0.v}} → ×{{f:plugin:rp_lowhp.twoStacksMulText}}）。
+
+- 档位只改数值：绿一档 40.8%–44.9% · 青三档 95.2%–102%（标准值 {{f:plugin:rp_lowhp.affixes.0.v}} → 实际区间）。
+
+## 算例
+攻击 19、血量 49/100：有效攻击 = 19 × {{f:plugin:rp_lowhp.lowHpMulText}} = 28.69。同一刀：倍率 1、对方防御 8、减伤 16.7%原始伤害 28.69 × 0.8333 = 23.9 → 压缩 ×0.75 → 17 点；不触发时只有 11 点。撞基地：28.69 × 0.8 × 0.3846 = 8.83 → 8 点。
+
+## 什么时候值得带
+只有「能被揍到一半血还活着」的角色才吃得到：专家·HP与带吸血的均衡可以。特化·攻击常常来不及用。
+：残血加攻不是「越残越多」，是阶跃——跨过 50% 那一刻直接满额 {{f:plugin:rp_lowhp.affixes.0.value}}，再往下掉不会更高。
+
+===== sk_mult | 增伤 | len=6734
+## 本组总表 · 技能通用插件 · 7 条
+
+[TABLE]
+名称 | 词条效果 | 点数 | 档位 | 适合什么打法
+增伤 | 本技能倍率 {{f:plugin:sk_mult.affixes.0.signedValue}} | {{f:plugin:sk_mult.costText}} | {{f:plugin:sk_mult.tierShort}} | 通用输出；两件叠 {{f:plugin:sk_mult.affixes.0.onePlusText}}² = {{f:plugin:sk_mult.affixes.0.twoStacksText}}
+暴击率 | 本技能命中暴击率 {{f:plugin:sk_crit.affixes.0.signedValue}} | {{f:plugin:sk_crit.costText}} | {{f:plugin:sk_crit.tierShort}} | 配暴击流；和角色面板暴击率相加
+暴击伤害 | 暴击倍率 {{f:plugin:sk_critdmg.affixes.0.signedValue}} | {{f:plugin:sk_critdmg.costText}} | {{f:plugin:sk_critdmg.tierShort}} | 必须配暴击率；按 50% 暴击率折算 ≈ {{f:plugin:sk_critdmg.affixes.0.at50CritText}} 伤害
+冷却缩减 | 冷却 {{f:plugin:sk_cd_down.affixes.0.signedValue}}：向下取整、下限 1 | {{f:plugin:sk_cd_down.costText}} | {{f:plugin:sk_cd_down.tierShort}} | 只对高冷却技能有效：近战 {{f:skill:skill_melee.cd.without}} → {{f:skill:skill_melee.cd.assembly}}、位移 {{f:skill:skill_displace.cd.without}} → {{f:skill:skill_displace.cd.assembly}}；平射/定点被硬下限 {{f:consts.assembly.cooldownMin}} 吃掉
+体力消耗 | SP 消耗 {{f:plugin:sk_sp_down.affixes.0.signedValue}} | {{f:plugin:sk_sp_down.costText}} | {{f:plugin:sk_sp_down.tierShort}} | 近战 / 位移：体力 {{f:skill:skill_melee.cost.sp}} → {{f:skill:skill_melee.spMinus}}，装配期 ×1.5 后 {{f:skill:skill_melee.assembly.cost.sp}} → {{f:skill:skill_melee.spAssemblyMinus}}
+法力消耗 | MP 消耗 {{f:plugin:sk_mp_down.affixes.0.signedValue}} | {{f:plugin:sk_mp_down.costText}} | {{f:plugin:sk_mp_down.tierShort}} | 平射 / 定点：法力 {{f:skill:skill_straight.cost.mp}} → {{f:skill:skill_straight.mpMinus}}，装配期 ×1.5 后 {{f:skill:skill_straight.assembly.cost.mp}} → {{f:skill:skill_straight.mpAssemblyMinus}}
+真实伤害 | 倍率 {{f:plugin:sk_true.affixes.0.signedValue}} + {{f:plugin:sk_true.affixes.1.label}} | {{f:plugin:sk_true.costText}} | {{f:plugin:sk_true.tierShort}} | 破高防 / 破基地级防御；对防御 0 目标反而更弱
+[/TABLE]
+效果：{{f:plugin:sk_mult.affixes.0.label}}。
+
+- 点数：不耗点数，只占 1 个通用槽
+
+- 档位：{{f:plugin:sk_mult.tierLine}}
+
+- 打法：通用输出；两件叠 {{f:plugin:sk_mult.affixes.0.onePlusText}}² = {{f:plugin:sk_mult.affixes.0.twoStacksText}}
+
+===== sk_crit | 暴击率 | len=178
+效果：{{f:plugin:sk_crit.affixes.0.label}}。
+
+- 点数：不耗点数，只占 1 个通用槽
+
+- 档位：{{f:plugin:sk_crit.tierLine}}
+
+- 打法：配暴击流；和角色面板暴击率相加
+
+===== sk_critdmg | 暴击伤害 | len=239
+效果：{{f:plugin:sk_critdmg.affixes.0.label}}。
+
+- 点数：不耗点数，只占 1 个通用槽
+
+- 档位：{{f:plugin:sk_critdmg.tierLine}}
+
+- 打法：必须配暴击率；按 50% 暴击率折算 ≈ {{f:plugin:sk_critdmg.affixes.0.at50CritText}} 伤害
+
+===== sk_cd_down | 冷却缩减 | len=5070
+冷却 {{f:plugin:sk_cd_down.affixes.0.signedValue}}，但装配期还要 +2 并硬夹 ≥4，所以只有高冷却技能吃得到。
+
+## 四个模板的实际效果
+
+[TABLE]
+模板 | 基础冷却 | −25% 后 | 装配期(+2, ≥4) | 不装时 | 结论
+近战 | {{f:skill:skill_melee.cd.base}} | {{f:skill:skill_melee.cd.afterReduction}} | {{f:skill:skill_melee.cd.assembly}} | {{f:skill:skill_melee.cd.without}} | 有用：{{f:skill:skill_melee.cd.without}} → {{f:skill:skill_melee.cd.assembly}}
+平射 | {{f:skill:skill_straight.cd.base}} | {{f:skill:skill_straight.cd.afterReduction}} | {{f:skill:skill_straight.cd.assembly}} | {{f:skill:skill_straight.cd.without}} | 无效
+定点 | {{f:skill:skill_vertical.cd.base}} | {{f:skill:skill_vertical.cd.afterReduction}} | {{f:skill:skill_vertical.cd.assembly}} | {{f:skill:skill_vertical.cd.without}} | 无效
+位移 | {{f:skill:skill_displace.cd.base}} | {{f:skill:skill_displace.cd.afterReduction}} | {{f:skill:skill_displace.cd.assembly}} | {{f:skill:skill_displace.cd.without}} | 有用：{{f:skill:skill_displace.cd.without}} → {{f:skill:skill_displace.cd.assembly}}
+[/TABLE]
+
+- 技能实例化时冷却只按品质系数取整，减冷却词条在其后：冷却 × 0.75 向下取整、最低 1 帧。
+
+- 装配期顺序固定：消耗 ×1.5 → 冷却 +2 → 三者约束 → 冷却不低于 4 帧。
+
+- 对专属插件同样有效：重锤冷却 5 → 3 → 装配期 5。
+
+- 件数叠加按连乘：两件 → ×0.75² = ×0.5625，仍要过下限 1 与装配期 ≥4。
+
+：「减 {{f:plugin:sk_cd_down.affixes.0.value}} 冷却 = 出手快 {{f:plugin:sk_cd_down.affixes.0.value}}」——平射与定点一点都没快，因为 2 → 1 → 3 被硬下限抬回 4。
+
+===== sk_sp_down | 体力消耗 | len=339
+效果：{{f:plugin:sk_sp_down.affixes.0.label}}。
+
+- 点数：不耗点数，只占 1 个通用槽
+
+- 档位：{{f:plugin:sk_sp_down.tierLine}}
+
+- 打法：近战 / 位移：体力 {{f:skill:skill_melee.cost.sp}} → {{f:skill:skill_melee.spMinus}}，装配期 ×1.5 后 {{f:skill:skill_melee.assembly.cost.sp}} → {{f:skill:skill_melee.spAssemblyMinus}}
+
+===== sk_mp_down | 法力消耗 | len=351
+效果：{{f:plugin:sk_mp_down.affixes.0.label}}。
+
+- 点数：不耗点数，只占 1 个通用槽
+
+- 档位：{{f:plugin:sk_mp_down.tierLine}}
+
+- 打法：平射 / 定点：法力 {{f:skill:skill_straight.cost.mp}} → {{f:skill:skill_straight.mpMinus}}，装配期 ×1.5 后 {{f:skill:skill_straight.assembly.cost.mp}} → {{f:skill:skill_straight.mpAssemblyMinus}}
+
+===== sk_true | 真实伤害 | len=188
+效果：{{f:plugin:sk_true.affixes.0.label}}。
+
+- 点数：不耗点数，只占 1 个通用槽
+
+- 档位：{{f:plugin:sk_true.tierLine}}
+
+- 打法：破高防 / 破基地级防御；对防御 0 目标反而更弱
+
+===== ex_longsword | 双刀 | len=17909
+## 本组总表 · 专属插件
+
+[TABLE]
+名称 | 绑定 | 覆盖要点 | 实战冷却 | 实战消耗 | 适合什么打法
+双刀 | 近战 | 范围 {{f:plugin:ex_longsword.merged.rangeText}}、冷却 {{f:plugin:ex_longsword.merged.cooldown}}、消耗法力 {{f:plugin:ex_longsword.merged.cost.mp}} / 体力 {{f:plugin:ex_longsword.merged.cost.sp}} | 冷却 {{f:plugin:ex_longsword.assembly.cooldown}} | {{f:plugin:ex_longsword.assembly.costText}} | 更大覆盖：省一次走位
+匕首 | 近战 | 倍率 {{f:plugin:ex_dagger.merged.multiplier}}、范围 {{f:plugin:ex_dagger.merged.rangeText}}、冷却 {{f:plugin:ex_dagger.merged.cooldown}}、消耗法力 {{f:plugin:ex_dagger.merged.cost.mp}} / 体力 {{f:plugin:ex_dagger.merged.cost.sp}}、{{f:plugin:ex_dagger.specialsText}} | 冷却 {{f:plugin:ex_dagger.assembly.cooldown}} | {{f:plugin:ex_dagger.assembly.costText}} | 快速连打 / 暴击流
+旋风斩 | 近战 | 范围 {{f:plugin:ex_whirl.merged.rangeText}}、冷却 {{f:plugin:ex_whirl.merged.cooldown}}、消耗法力 {{f:plugin:ex_whirl.merged.cost.mp}} / 体力 {{f:plugin:ex_whirl.merged.cost.sp}} | 冷却 {{f:plugin:ex_whirl.assembly.cooldown}} | {{f:plugin:ex_whirl.assembly.costText}} | 被绕后也能还手
+重锤 | 近战 | 范围 {{f:plugin:ex_hammer.merged.rangeText}}、冷却 {{f:plugin:ex_hammer.merged.cooldown}}、消耗法力 {{f:plugin:ex_hammer.merged.cost.mp}} / 体力 {{f:plugin:ex_hammer.merged.cost.sp}}、{{f:plugin:ex_hammer.hitText}} | 冷却 {{f:plugin:ex_hammer.assembly.cooldown}} | {{f:plugin:ex_hammer.assembly.costText}} | 控场：白拿对方一帧
+穿甲 | 平射 | 弹幕等级 {{f:plugin:ex_pierce.merged.bulletLevel}}、倍率 {{f:plugin:ex_pierce.merged.multiplier}}、冷却 {{f:plugin:ex_pierce.merged.cooldown}}、消耗法力 {{f:plugin:ex_pierce.merged.cost.mp}} / 体力 {{f:plugin:ex_pierce.merged.cost.sp}} | 冷却 {{f:plugin:ex_pierce.assembly.cooldown}} | {{f:plugin:ex_pierce.assembly.costText}} | 对拼必胜的直伤
+连射 | 平射 | 弹幕等级 {{f:plugin:ex_rapid.merged.bulletLevel}}、倍率 {{f:plugin:ex_rapid.merged.multiplier}}、弹幕数 {{f:plugin:ex_rapid.bulletCountByQualityText}}、冷却 {{f:plugin:ex_rapid.merged.cooldown}}、消耗法力 {{f:plugin:ex_rapid.merged.cost.mp}} / 体力 {{f:plugin:ex_rapid.merged.cost.sp}} | 冷却 {{f:plugin:ex_rapid.assembly.cooldown}} | {{f:plugin:ex_rapid.assembly.costText}} | 多段压制：吃闪避的克星
+霰弹 | 平射 | 弹幕等级 {{f:plugin:ex_scatter.merged.bulletLevel}}、倍率 {{f:plugin:ex_scatter.merged.multiplier}}、弹幕数 {{f:plugin:ex_scatter.merged.bulletCount}}、射程 {{f:plugin:ex_scatter.merged.rangeText}}、冷却 {{f:plugin:ex_scatter.merged.cooldown}}、消耗法力 {{f:plugin:ex_scatter.merged.cost.mp}} / 体力 {{f:plugin:ex_scatter.merged.cost.sp}}、{{f:plugin:ex_scatter.hitText}} | 冷却 {{f:plugin:ex_scatter.assembly.cooldown}} | {{f:plugin:ex_scatter.assembly.costText}} | 近距爆发 + 推人
+狙击 | 平射 | 弹幕等级 {{f:plugin:ex_snipe.merged.bulletLevel}}、倍率 {{f:plugin:ex_snipe.merged.multiplier}}、射程 {{f:plugin:ex_snipe.merged.rangeText}}、冷却 {{f:plugin:ex_snipe.merged.cooldown}}、消耗法力 {{f:plugin:ex_snipe.merged.cost.mp}} / 体力 {{f:plugin:ex_snipe.merged.cost.sp}}、{{f:plugin:ex_snipe.specialsText}} | 冷却 {{f:plugin:ex_snipe.assembly.cooldown}} | {{f:plugin:ex_snipe.assembly.costText}} | 远距点杀
+火球 | 定点 | 倍率 {{f:plugin:ex_fireball.merged.multiplier}}、射程 {{f:plugin:ex_fireball.merged.rangeText}}、范围 {{f:plugin:ex_fireball.merged.rangeText}}、距离衰减 {{f:plugin:ex_fireball.merged.falloff}}、冷却 {{f:plugin:ex_fireball.merged.cooldown}}、消耗法力 {{f:plugin:ex_fireball.merged.cost.mp}} / 体力 {{f:plugin:ex_fireball.merged.cost.sp}}、{{f:plugin:ex_fireball.hitText}} | 冷却 {{f:plugin:ex_fireball.assembly.cooldown}} | {{f:plugin:ex_fireball.assembly.costText}} | 持续输出：专治厚血
+箭雨 | 定点 | 倍率 {{f:plugin:ex_rain.merged.multiplier}}、射程 {{f:plugin:ex_rain.merged.rangeText}}、范围 {{f:plugin:ex_rain.merged.rangeText}}、距离衰减 {{f:plugin:ex_rain.merged.falloff}}、冷却 {{f:plugin:ex_rain.merged.cooldown}}、消耗法力 {{f:plugin:ex_rain.merged.cost.mp}} / 体力 {{f:plugin:ex_rain.merged.cost.sp}} | 冷却 {{f:plugin:ex_rain.assembly.cooldown}} | {{f:plugin:ex_rain.assembly.costText}} | 大范围清场
+藤蔓 | 定点 | 倍率 {{f:plugin:ex_vine.merged.multiplier}}、射程 {{f:plugin:ex_vine.merged.rangeText}}、范围 {{f:plugin:ex_vine.merged.rangeText}}、距离衰减 {{f:plugin:ex_vine.merged.falloff}}、冷却 {{f:plugin:ex_vine.merged.cooldown}}、消耗法力 {{f:plugin:ex_vine.merged.cost.mp}} / 体力 {{f:plugin:ex_vine.merged.cost.sp}}、{{f:plugin:ex_vine.hitText}} | 冷却 {{f:plugin:ex_vine.assembly.cooldown}} | {{f:plugin:ex_vine.assembly.costText}} | 强控：两帧白拿
+诅咒 | 定点 | 倍率 {{f:plugin:ex_curse.merged.multiplier}}、射程 {{f:plugin:ex_curse.merged.rangeText}}、范围 {{f:plugin:ex_curse.merged.rangeText}}、距离衰减 {{f:plugin:ex_curse.merged.falloff}}、冷却 {{f:plugin:ex_curse.merged.cooldown}}、消耗法力 {{f:plugin:ex_curse.merged.cost.mp}} / 体力 {{f:plugin:ex_curse.merged.cost.sp}}、{{f:plugin:ex_curse.hitText}} | 冷却 {{f:plugin:ex_curse.assembly.cooldown}} | {{f:plugin:ex_curse.assembly.costText}} | 破甲：给后续高伤开路
+盾突 | 位移 | 倍率 {{f:plugin:ex_bash.merged.multiplier}}、距离 {{f:plugin:ex_bash.merged.distance}}、造成伤害、冷却 {{f:plugin:ex_bash.merged.cooldown}}、消耗法力 {{f:plugin:ex_bash.merged.cost.mp}} / 体力 {{f:plugin:ex_bash.merged.cost.sp}}、{{f:plugin:ex_bash.hitText}}、{{f:plugin:ex_bash.castText}} | 冷却 {{f:plugin:ex_bash.assembly.cooldown}} | {{f:plugin:ex_bash.assembly.costText}} | 突进 + 坦：边冲边加防
+瞬移 | 位移 | 距离 {{f:plugin:ex_blink.merged.distance}}、可穿人、位移帧全程免疫、冷却 {{f:plugin:ex_blink.merged.cooldown}}、消耗法力 {{f:plugin:ex_blink.merged.cost.mp}} / 体力 {{f:plugin:ex_blink.merged.cost.sp}} | 冷却 {{f:plugin:ex_blink.assembly.cooldown}} | {{f:plugin:ex_blink.assembly.costText}} | 逃逸 / 绕后
+突刺 | 位移 | 倍率 {{f:plugin:ex_thrust.merged.multiplier}}、距离 {{f:plugin:ex_thrust.merged.distance}}、可穿人、造成伤害、冷却 {{f:plugin:ex_thrust.merged.cooldown}}、消耗法力 {{f:plugin:ex_thrust.merged.cost.mp}} / 体力 {{f:plugin:ex_thrust.merged.cost.sp}}、{{f:plugin:ex_thrust.specialsText}} | 冷却 {{f:plugin:ex_thrust.assembly.cooldown}} | {{f:plugin:ex_thrust.assembly.costText}} | 穿刺爆发
+后撤 | 位移 | 距离 {{f:plugin:ex_retreat.merged.distance}}、背向位移、冷却 {{f:plugin:ex_retreat.merged.cooldown}}、消耗法力 {{f:plugin:ex_retreat.merged.cost.mp}} / 体力 {{f:plugin:ex_retreat.merged.cost.sp}}、{{f:plugin:ex_retreat.castText}} | 冷却 {{f:plugin:ex_retreat.assembly.cooldown}} | {{f:plugin:ex_retreat.assembly.costText}} | 拉开距离反打
+[/TABLE]
+近战范围 {{f:plugin:ex_longsword.merged.rangeText}} → 0~3。绑定 近战，只吃 1 个专属槽。
+
+- 覆盖要点：范围 {{f:plugin:ex_longsword.merged.rangeText}}、冷却 {{f:plugin:ex_longsword.merged.cooldown}}、消耗法力 {{f:plugin:ex_longsword.merged.cost.mp}} / 体力 {{f:plugin:ex_longsword.merged.cost.sp}}
+
+- 装配期：冷却 {{f:plugin:ex_longsword.assembly.cooldown}}、消耗法力 {{f:plugin:ex_longsword.assembly.cost.mp}} / 体力 {{f:plugin:ex_longsword.assembly.cost.sp}}：基础近战是冷却 {{f:plugin:ex_longsword.baseAssembly.cooldown}}、法力 {{f:plugin:ex_longsword.baseAssembly.cost.mp}}/体力 {{f:plugin:ex_longsword.baseAssembly.cost.sp}}
+
+- 打法：更大覆盖：省一次走位
+
+===== ex_dagger | 匕首 | len=1170
+范围 {{f:plugin:ex_dagger.merged.rangeText}}、倍率 {{f:plugin:ex_dagger.merged.multiplier}}、冷却 {{f:plugin:ex_dagger.merged.cooldown}}；{{f:plugin:ex_dagger.specialsText}}。绑定 近战，只吃 1 个专属槽。
+这个倍率怎么读：本条走的是基础近战（{{f:skill:skill_melee.multiplier}}）那套伤害链，插件的倍率是 {{f:plugin:ex_dagger.merged.multiplier}}，约为基础近战的九成——单发伤害比基础近战低，换回来的是覆盖只到 {{f:plugin:ex_dagger.merged.rangeText}} 的两段快刺、冷却压到 {{f:plugin:ex_dagger.merged.cooldown}} 帧，外加 {{f:plugin:ex_dagger.specialsText}}。旧文案只写了一个孤立的小数，读起来像绝对倍率；绝对倍率一律看这里的 {{f:plugin:ex_dagger.merged.multiplier}}。
+
+- 覆盖要点：倍率 {{f:plugin:ex_dagger.merged.multiplier}}、范围 {{f:plugin:ex_dagger.merged.rangeText}}、冷却 {{f:plugin:ex_dagger.merged.cooldown}}、消耗法力 {{f:plugin:ex_dagger.merged.cost.mp}} / 体力 {{f:plugin:ex_dagger.merged.cost.sp}}、{{f:plugin:ex_dagger.specialsText}}
+
+- 装配期：冷却 {{f:plugin:ex_dagger.assembly.cooldown}}、消耗法力 {{f:plugin:ex_dagger.assembly.cost.mp}} / 体力 {{f:plugin:ex_dagger.assembly.cost.sp}}：基础近战是冷却 {{f:plugin:ex_dagger.baseAssembly.cooldown}}、法力 {{f:plugin:ex_dagger.baseAssembly.cost.mp}}/体力 {{f:plugin:ex_dagger.baseAssembly.cost.sp}}
+
+- 打法：快速连打 / 暴击流
+
+===== ex_whirl | 旋风斩 | len=588
+范围 {{f:plugin:ex_whirl.merged.rangeText}}。绑定 近战，只吃 1 个专属槽。
+
+- 覆盖要点：范围 {{f:plugin:ex_whirl.merged.rangeText}}、冷却 {{f:plugin:ex_whirl.merged.cooldown}}、消耗法力 {{f:plugin:ex_whirl.merged.cost.mp}} / 体力 {{f:plugin:ex_whirl.merged.cost.sp}}
+
+- 装配期：冷却 {{f:plugin:ex_whirl.assembly.cooldown}}、消耗法力 {{f:plugin:ex_whirl.assembly.cost.mp}} / 体力 {{f:plugin:ex_whirl.assembly.cost.sp}}：基础近战是冷却 {{f:plugin:ex_whirl.baseAssembly.cooldown}}、法力 {{f:plugin:ex_whirl.baseAssembly.cost.mp}}/体力 {{f:plugin:ex_whirl.baseAssembly.cost.sp}}
+
+- 打法：被绕后也能还手
+
+===== ex_hammer | 重锤 | len=683
+范围 {{f:plugin:ex_hammer.merged.rangeText}}、冷却 {{f:plugin:ex_hammer.merged.cooldown}}；命中 1 帧眩晕。绑定 近战，只吃 1 个专属槽。
+
+- 覆盖要点：范围 {{f:plugin:ex_hammer.merged.rangeText}}、冷却 {{f:plugin:ex_hammer.merged.cooldown}}、消耗法力 {{f:plugin:ex_hammer.merged.cost.mp}} / 体力 {{f:plugin:ex_hammer.merged.cost.sp}}、{{f:plugin:ex_hammer.hitText}}
+
+- 装配期：冷却 {{f:plugin:ex_hammer.assembly.cooldown}}、消耗法力 {{f:plugin:ex_hammer.assembly.cost.mp}} / 体力 {{f:plugin:ex_hammer.assembly.cost.sp}}：基础近战是冷却 {{f:plugin:ex_hammer.baseAssembly.cooldown}}、法力 {{f:plugin:ex_hammer.baseAssembly.cost.mp}}/体力 {{f:plugin:ex_hammer.baseAssembly.cost.sp}}
+
+- 打法：控场：白拿对方一帧
+
+===== ex_pierce | 穿甲 | len=4314
+平射的专属插件，把弹幕等级压到 1
+
+## 基础平射对穿甲
+
+[TABLE]
+项 | 基础平射 | 穿甲 | 说明
+倍率 | {{f:skill:skill_straight.multiplier}} |  | 覆盖后不吃品质浮动
+弹幕等级 | {{f:skill:skill_straight.bulletLevel}} | {{f:plugin:ex_pierce.merged.bulletLevel}} | 数字越小越强：对拼时穿甲吃掉对方弹幕
+射程 | {{f:skill:skill_straight.rangeText}} | {{f:plugin:ex_pierce.merged.rangeText}} | 不变
+弹幕数 | {{f:skill:skill_straight.bulletCount}} | {{f:plugin:ex_pierce.merged.bulletCount}} | 不变
+冷却 | {{f:skill:skill_straight.cooldown}} | {{f:plugin:ex_pierce.merged.cooldown}} | 装配期 {{f:skill:skill_straight.assembly.cooldown}} → {{f:plugin:ex_pierce.assembly.cooldown}}
+消耗 | {{f:skill:skill_straight.costText}} | {{f:plugin:ex_pierce.merged.costText}} | 装配期法力 11/体力 3 → 法力 21/体力 6
+[/TABLE]
+
+- 装着它的实际表现：对拼必胜 + 换弹慢 + 单发偏低。
+
+- 它不叠加：一个技能只有一个专属槽，穿上就覆盖掉基础形态。
+
+- 和通用插件的关系：先覆盖形态，再乘通用倍率（1.10 × 1.085 = 1.194）。
+
+===== ex_rapid | 连射 | len=827
+弹幕数 {{f:plugin:ex_rapid.bulletCountByQualityText}}、倍率 {{f:plugin:ex_rapid.merged.multiplier}}、等级 {{f:plugin:ex_rapid.merged.bulletLevel}}、冷却 {{f:plugin:ex_rapid.merged.cooldown}}。绑定 平射，只吃 1 个专属槽。
+
+- 覆盖要点：弹幕等级 {{f:plugin:ex_rapid.merged.bulletLevel}}、倍率 {{f:plugin:ex_rapid.merged.multiplier}}、弹幕数 {{f:plugin:ex_rapid.bulletCountByQualityText}}、冷却 {{f:plugin:ex_rapid.merged.cooldown}}、消耗法力 {{f:plugin:ex_rapid.merged.cost.mp}} / 体力 {{f:plugin:ex_rapid.merged.cost.sp}}
+
+- 装配期：冷却 {{f:plugin:ex_rapid.assembly.cooldown}}、消耗法力 {{f:plugin:ex_rapid.assembly.cost.mp}} / 体力 {{f:plugin:ex_rapid.assembly.cost.sp}}：基础平射是冷却 {{f:plugin:ex_rapid.baseAssembly.cooldown}}、法力 {{f:plugin:ex_rapid.baseAssembly.cost.mp}}/体力 {{f:plugin:ex_rapid.baseAssembly.cost.sp}}
+
+- 打法：多段压制：吃闪避的克星
+
+===== ex_scatter | 霰弹 | len=915
+射程 {{f:plugin:ex_scatter.merged.rangeText}}、弹幕数 → 5、等级 {{f:plugin:ex_scatter.merged.bulletLevel}}、倍率 {{f:plugin:ex_scatter.merged.multiplier}}、{{f:plugin:ex_scatter.hitText}}。绑定 平射，只吃 1 个专属槽。
+
+- 覆盖要点：弹幕等级 {{f:plugin:ex_scatter.merged.bulletLevel}}、倍率 {{f:plugin:ex_scatter.merged.multiplier}}、弹幕数 {{f:plugin:ex_scatter.merged.bulletCount}}、射程 {{f:plugin:ex_scatter.merged.rangeText}}、冷却 {{f:plugin:ex_scatter.merged.cooldown}}、消耗法力 {{f:plugin:ex_scatter.merged.cost.mp}} / 体力 {{f:plugin:ex_scatter.merged.cost.sp}}、{{f:plugin:ex_scatter.hitText}}
+
+- 装配期：冷却 {{f:plugin:ex_scatter.assembly.cooldown}}、消耗法力 {{f:plugin:ex_scatter.assembly.cost.mp}} / 体力 {{f:plugin:ex_scatter.assembly.cost.sp}}：基础平射是冷却 {{f:plugin:ex_scatter.baseAssembly.cooldown}}、法力 {{f:plugin:ex_scatter.baseAssembly.cost.mp}}/体力 {{f:plugin:ex_scatter.baseAssembly.cost.sp}}
+
+- 打法：近距爆发 + 推人
+
+===== ex_snipe | 狙击 | len=794
+等级 → 2、射程 {{f:plugin:ex_snipe.merged.rangeText}}、倍率 {{f:plugin:ex_snipe.merged.multiplier}}；{{f:plugin:ex_snipe.specialsText}}。绑定 平射，只吃 1 个专属槽。
+
+- 覆盖要点：弹幕等级 {{f:plugin:ex_snipe.merged.bulletLevel}}、倍率 {{f:plugin:ex_snipe.merged.multiplier}}、射程 {{f:plugin:ex_snipe.merged.rangeText}}、冷却 {{f:plugin:ex_snipe.merged.cooldown}}、消耗法力 {{f:plugin:ex_snipe.merged.cost.mp}} / 体力 {{f:plugin:ex_snipe.merged.cost.sp}}、{{f:plugin:ex_snipe.specialsText}}
+
+- 装配期：冷却 {{f:plugin:ex_snipe.assembly.cooldown}}、消耗法力 {{f:plugin:ex_snipe.assembly.cost.mp}} / 体力 {{f:plugin:ex_snipe.assembly.cost.sp}}：基础平射是冷却 {{f:plugin:ex_snipe.baseAssembly.cooldown}}、法力 {{f:plugin:ex_snipe.baseAssembly.cost.mp}}/体力 {{f:plugin:ex_snipe.baseAssembly.cost.sp}}
+
+- 打法：远距点杀
+
+===== ex_fireball | 火球 | len=872
+范围 {{f:plugin:ex_fireball.merged.rangeText}}；命中后{{f:plugin:ex_fireball.hitText}}、冷却 {{f:plugin:ex_fireball.merged.cooldown}}。绑定 定点，只吃 1 个专属槽。
+
+- 覆盖要点：倍率 {{f:plugin:ex_fireball.merged.multiplier}}、射程 {{f:plugin:ex_fireball.merged.rangeText}}、范围 {{f:plugin:ex_fireball.merged.rangeText}}、距离衰减 {{f:plugin:ex_fireball.merged.falloff}}、冷却 {{f:plugin:ex_fireball.merged.cooldown}}、消耗法力 {{f:plugin:ex_fireball.merged.cost.mp}} / 体力 {{f:plugin:ex_fireball.merged.cost.sp}}、{{f:plugin:ex_fireball.hitText}}
+
+- 装配期：冷却 {{f:plugin:ex_fireball.assembly.cooldown}}、消耗法力 {{f:plugin:ex_fireball.assembly.cost.mp}} / 体力 {{f:plugin:ex_fireball.assembly.cost.sp}}：基础定点是冷却 {{f:plugin:ex_fireball.baseAssembly.cooldown}}、法力 {{f:plugin:ex_fireball.baseAssembly.cost.mp}}/体力 {{f:plugin:ex_fireball.baseAssembly.cost.sp}}
+
+- 打法：持续输出：专治厚血
+
+===== ex_rain | 箭雨 | len=829
+射程 {{f:plugin:ex_rain.merged.rangeText}}、范围 {{f:plugin:ex_rain.merged.rangeText}}、倍率 {{f:plugin:ex_rain.merged.multiplier}}、衰减 → 0、冷却 {{f:plugin:ex_rain.merged.cooldown}}。绑定 定点，只吃 1 个专属槽。
+
+- 覆盖要点：倍率 {{f:plugin:ex_rain.merged.multiplier}}、射程 {{f:plugin:ex_rain.merged.rangeText}}、范围 {{f:plugin:ex_rain.merged.rangeText}}、距离衰减 {{f:plugin:ex_rain.merged.falloff}}、冷却 {{f:plugin:ex_rain.merged.cooldown}}、消耗法力 {{f:plugin:ex_rain.merged.cost.mp}} / 体力 {{f:plugin:ex_rain.merged.cost.sp}}
+
+- 装配期：冷却 {{f:plugin:ex_rain.assembly.cooldown}}、消耗法力 {{f:plugin:ex_rain.assembly.cost.mp}} / 体力 {{f:plugin:ex_rain.assembly.cost.sp}}：基础定点是冷却 {{f:plugin:ex_rain.baseAssembly.cooldown}}、法力 {{f:plugin:ex_rain.baseAssembly.cost.mp}}/体力 {{f:plugin:ex_rain.baseAssembly.cost.sp}}
+
+- 打法：大范围清场
+
+===== ex_vine | 藤蔓 | len=779
+射程 {{f:plugin:ex_vine.merged.rangeText}}、冷却 {{f:plugin:ex_vine.merged.cooldown}}；命中 2 帧眩晕。绑定 定点，只吃 1 个专属槽。
+
+- 覆盖要点：倍率 {{f:plugin:ex_vine.merged.multiplier}}、射程 {{f:plugin:ex_vine.merged.rangeText}}、范围 {{f:plugin:ex_vine.merged.rangeText}}、距离衰减 {{f:plugin:ex_vine.merged.falloff}}、冷却 {{f:plugin:ex_vine.merged.cooldown}}、消耗法力 {{f:plugin:ex_vine.merged.cost.mp}} / 体力 {{f:plugin:ex_vine.merged.cost.sp}}、{{f:plugin:ex_vine.hitText}}
+
+- 装配期：冷却 {{f:plugin:ex_vine.assembly.cooldown}}、消耗法力 {{f:plugin:ex_vine.assembly.cost.mp}} / 体力 {{f:plugin:ex_vine.assembly.cost.sp}}：基础定点是冷却 {{f:plugin:ex_vine.baseAssembly.cooldown}}、法力 {{f:plugin:ex_vine.baseAssembly.cost.mp}}/体力 {{f:plugin:ex_vine.baseAssembly.cost.sp}}
+
+- 打法：强控：两帧白拿
+
+===== ex_curse | 诅咒 | len=762
+范围 {{f:plugin:ex_curse.merged.rangeText}}；命中防御 −4 × 3 帧。绑定 定点，只吃 1 个专属槽。
+
+- 覆盖要点：倍率 {{f:plugin:ex_curse.merged.multiplier}}、射程 {{f:plugin:ex_curse.merged.rangeText}}、范围 {{f:plugin:ex_curse.merged.rangeText}}、距离衰减 {{f:plugin:ex_curse.merged.falloff}}、冷却 {{f:plugin:ex_curse.merged.cooldown}}、消耗法力 {{f:plugin:ex_curse.merged.cost.mp}} / 体力 {{f:plugin:ex_curse.merged.cost.sp}}、{{f:plugin:ex_curse.hitText}}
+
+- 装配期：冷却 {{f:plugin:ex_curse.assembly.cooldown}}、消耗法力 {{f:plugin:ex_curse.assembly.cost.mp}} / 体力 {{f:plugin:ex_curse.assembly.cost.sp}}：基础定点是冷却 {{f:plugin:ex_curse.baseAssembly.cooldown}}、法力 {{f:plugin:ex_curse.baseAssembly.cost.mp}}/体力 {{f:plugin:ex_curse.baseAssembly.cost.sp}}
+
+- 打法：破甲：给后续高伤开路
+
+===== ex_bash | 盾突 | len=750
+距离 {{f:plugin:ex_bash.merged.distance}}、造成伤害；{{f:plugin:ex_bash.castText}}、{{f:plugin:ex_bash.hitText}}。绑定 位移，只吃 1 个专属槽。
+
+- 覆盖要点：倍率 {{f:plugin:ex_bash.merged.multiplier}}、距离 {{f:plugin:ex_bash.merged.distance}}、造成伤害、冷却 {{f:plugin:ex_bash.merged.cooldown}}、消耗法力 {{f:plugin:ex_bash.merged.cost.mp}} / 体力 {{f:plugin:ex_bash.merged.cost.sp}}、{{f:plugin:ex_bash.hitText}}、{{f:plugin:ex_bash.castText}}
+
+- 装配期：冷却 {{f:plugin:ex_bash.assembly.cooldown}}、消耗法力 {{f:plugin:ex_bash.assembly.cost.mp}} / 体力 {{f:plugin:ex_bash.assembly.cost.sp}}：基础位移是冷却 {{f:plugin:ex_bash.baseAssembly.cooldown}}、法力 {{f:plugin:ex_bash.baseAssembly.cost.mp}}/体力 {{f:plugin:ex_bash.baseAssembly.cost.sp}}
+
+- 打法：突进 + 坦：边冲边加防
+
+===== ex_blink | 瞬移 | len=650
+距离 {{f:plugin:ex_blink.merged.distance}}、穿人、位移帧全程免疫、冷却 {{f:plugin:ex_blink.merged.cooldown}}。绑定 位移，只吃 1 个专属槽。
+
+- 覆盖要点：距离 {{f:plugin:ex_blink.merged.distance}}、可穿人、位移帧全程免疫、冷却 {{f:plugin:ex_blink.merged.cooldown}}、消耗法力 {{f:plugin:ex_blink.merged.cost.mp}} / 体力 {{f:plugin:ex_blink.merged.cost.sp}}
+
+- 装配期：冷却 {{f:plugin:ex_blink.assembly.cooldown}}、消耗法力 {{f:plugin:ex_blink.assembly.cost.mp}} / 体力 {{f:plugin:ex_blink.assembly.cost.sp}}：基础位移是冷却 {{f:plugin:ex_blink.baseAssembly.cooldown}}、法力 {{f:plugin:ex_blink.baseAssembly.cost.mp}}/体力 {{f:plugin:ex_blink.baseAssembly.cost.sp}}
+
+- 打法：逃逸 / 绕后
+
+===== ex_thrust | 突刺 | len=727
+距离 {{f:plugin:ex_thrust.merged.distance}}、造成伤害、穿人；{{f:plugin:ex_thrust.specialsText}}。绑定 位移，只吃 1 个专属槽。
+
+- 覆盖要点：倍率 {{f:plugin:ex_thrust.merged.multiplier}}、距离 {{f:plugin:ex_thrust.merged.distance}}、可穿人、造成伤害、冷却 {{f:plugin:ex_thrust.merged.cooldown}}、消耗法力 {{f:plugin:ex_thrust.merged.cost.mp}} / 体力 {{f:plugin:ex_thrust.merged.cost.sp}}、{{f:plugin:ex_thrust.specialsText}}
+
+- 装配期：冷却 {{f:plugin:ex_thrust.assembly.cooldown}}、消耗法力 {{f:plugin:ex_thrust.assembly.cost.mp}} / 体力 {{f:plugin:ex_thrust.assembly.cost.sp}}：基础位移是冷却 {{f:plugin:ex_thrust.baseAssembly.cooldown}}、法力 {{f:plugin:ex_thrust.baseAssembly.cost.mp}}/体力 {{f:plugin:ex_thrust.baseAssembly.cost.sp}}
+
+- 打法：穿刺爆发
+
+===== ex_retreat | 后撤 | len=682
+背向位移 {{f:plugin:ex_retreat.merged.distance}} 格；{{f:plugin:ex_retreat.castText}}。绑定 位移，只吃 1 个专属槽。
+
+- 覆盖要点：距离 {{f:plugin:ex_retreat.merged.distance}}、背向位移、冷却 {{f:plugin:ex_retreat.merged.cooldown}}、消耗法力 {{f:plugin:ex_retreat.merged.cost.mp}} / 体力 {{f:plugin:ex_retreat.merged.cost.sp}}、{{f:plugin:ex_retreat.castText}}
+
+- 装配期：冷却 {{f:plugin:ex_retreat.assembly.cooldown}}、消耗法力 {{f:plugin:ex_retreat.assembly.cost.mp}} / 体力 {{f:plugin:ex_retreat.assembly.cost.sp}}：基础位移是冷却 {{f:plugin:ex_retreat.baseAssembly.cooldown}}、法力 {{f:plugin:ex_retreat.baseAssembly.cost.mp}}/体力 {{f:plugin:ex_retreat.baseAssembly.cost.sp}}
+
+- 打法：拉开距离反打

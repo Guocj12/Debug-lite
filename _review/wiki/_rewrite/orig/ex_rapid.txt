@@ -1,0 +1,10 @@
+
+弹幕数 {{f:plugin:ex_rapid.bulletCountByQualityText}}、倍率 {{f:plugin:ex_rapid.merged.multiplier}}、等级 {{f:plugin:ex_rapid.merged.bulletLevel}}、冷却 {{f:plugin:ex_rapid.merged.cooldown}}。绑定 
+平射
+，只吃 1 个专属槽。
+覆盖要点
+：弹幕等级 {{f:plugin:ex_rapid.merged.bulletLevel}}、倍率 {{f:plugin:ex_rapid.merged.multiplier}}、弹幕数 {{f:plugin:ex_rapid.bulletCountByQualityText}}、冷却 {{f:plugin:ex_rapid.merged.cooldown}}、消耗法力 {{f:plugin:ex_rapid.merged.cost.mp}} / 体力 {{f:plugin:ex_rapid.merged.cost.sp}}
+装配期
+：冷却 {{f:plugin:ex_rapid.assembly.cooldown}}、消耗法力 {{f:plugin:ex_rapid.assembly.cost.mp}} / 体力 {{f:plugin:ex_rapid.assembly.cost.sp}}：基础平射是冷却 {{f:plugin:ex_rapid.baseAssembly.cooldown}}、法力 {{f:plugin:ex_rapid.baseAssembly.cost.mp}}/体力 {{f:plugin:ex_rapid.baseAssembly.cost.sp}}
+打法
+：多段压制：吃闪避的克星

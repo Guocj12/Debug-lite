@@ -447,6 +447,12 @@
 .wcx-cell.on { background:rgba(62,242,255,.13); color:var(--cyanl); }
 .wcx-cell.on .wcx-cell-cv { box-shadow:0 0 0 1px var(--cyan) !important; }
 .wcx-cell:focus-visible { outline:1px solid var(--line2); outline-offset:-2px; }
+/* 家族格的「N 版」角标（同类型不同点数算同一件物品 → 格子上不写点数，只标版本数） */
+.wcx-cell-n {
+  margin-top:-3px; padding:0 4px; font-size:8px; letter-spacing:1px; line-height:12px;
+  color:var(--cyand); background:rgba(62,242,255,.07);
+  box-shadow:inset 0 0 0 1px rgba(62,242,255,.16);
+}
 
 .wcx-detail {
   flex:1 1 42%; min-width:0; min-height:0; overflow-y:auto;
@@ -468,6 +474,22 @@
   margin-top:10px; font-size:11px; line-height:1.9; color:#9fb4c6;
 }
 .wcx-lines div + div { margin-top:3px; }
+/* 家族版本表：一版一行「点数 N · 词条效果」，底下是「适合」一句话 */
+.wcx-vers { margin-top:12px; padding-top:10px; border-top:1px solid var(--line); }
+.wcx-vers-h { display:flex; align-items:baseline; gap:10px; margin-bottom:6px; }
+.wcx-vers-t { font-size:11px; letter-spacing:2px; color:var(--cyanl); }
+.wcx-vers-n { font-size:9px; letter-spacing:1px; color:var(--dim); }
+.wcx-vers-rows { display:flex; flex-direction:column; gap:3px; }
+.wcx-vers-row {
+  display:flex; align-items:baseline; gap:6px; padding:3px 7px;
+  font-size:11px; color:#9fb4c6;
+  background:rgba(62,242,255,.04); box-shadow:inset 0 0 0 1px rgba(62,242,255,.10);
+}
+.wcx-vers-p { flex:0 0 auto; font-weight:400; color:var(--cyanl); }
+.wcx-vers-s { flex:0 0 auto; color:var(--dim); }
+.wcx-vers-e { flex:1 1 auto; min-width:0; color:#cfe6f2; }
+.wcx-vers-q { flex:0 0 auto; font-size:9px; letter-spacing:1px; color:var(--dim); }
+.wcx-vers-f { margin-top:7px; font-size:10px; line-height:1.7; letter-spacing:.4px; color:var(--dim); }
 .wcx-demo { margin-top:12px; padding-top:10px; border-top:1px solid var(--line); }
 .wcx-demo-h { display:flex; align-items:baseline; gap:10px; margin-bottom:6px; }
 .wcx-demo-t { font-size:11px; letter-spacing:2px; color:var(--cyanl); }
@@ -499,3 +521,56 @@
 .wg-res-t { font-size: 13px; color: #d8eef8; }
 .wg-res-d { display: block; margin: 3px 0 0 74px; font-size: 11px; color: rgba(150,180,200,.62); line-height: 1.45; }
 .wg-res-e { padding: 12px 10px; font-size: 12px; color: rgba(150,180,200,.6); }
+/* ========================================================== 数值卡（wf）
+   2026-11-22：词条带 factsId 时，标题下自动插一块「数值」面板。
+   数值来源：window.WIKI_FACTS（public/wiki/facts.js，由 scripts/build-wiki-facts.cjs 从
+   server/data/*.json 生成）。样式沿用面板语言：切角、1px 内描边、青色小标签。 */
+
+.wf {
+  margin:0 0 14px; padding:9px 11px 10px;
+  background:rgba(7,12,20,.92);
+  box-shadow:inset 0 0 0 1px var(--line2);
+  position:relative;
+}
+.wf::before, .wf::after {
+  content:""; position:absolute; width:8px; height:8px;
+  border-style:solid; border-color:var(--cyand); pointer-events:none;
+}
+.wf::before { left:0; top:0; border-width:1px 0 0 1px; }
+.wf::after { right:0; bottom:0; border-width:0 1px 1px 0; }
+
+.wf-h { display:flex; align-items:center; gap:8px; margin:0 0 8px; flex-wrap:wrap; }
+.wf-tag {
+  flex:0 0 auto; padding:0 5px;
+  font-size:9px; line-height:14px; letter-spacing:2px;
+  color:var(--cyand); box-shadow:inset 0 0 0 1px rgba(62,242,255,.22);
+}
+.wf-t { font-size:12px; letter-spacing:1px; color:var(--cyanl); }
+.wf-m { margin-left:auto; font-size:9px; letter-spacing:1.5px; color:var(--dim); }
+
+.wf-kv { display:flex; flex-wrap:wrap; gap:6px 16px; margin:0 0 6px; }
+.wf-kv-i { display:inline-flex; align-items:baseline; gap:5px; }
+.wf-kv-ov { margin:4px 0 0; }
+.wf-k { font-size:10px; letter-spacing:1.5px; color:var(--dim); white-space:nowrap; }
+.wf-v { font-size:12px; color:#eafeff; font-weight:700; letter-spacing:.5px; }
+
+.wf-line {
+  display:flex; align-items:baseline; gap:6px; flex-wrap:wrap;
+  padding:2px 0 2px 8px; box-shadow:inset 2px 0 0 rgba(62,242,255,.22);
+  margin:4px 0;
+}
+.wf-r { font-size:10px; color:var(--lv3-text); letter-spacing:.5px; }
+
+.wf-ov {
+  margin:8px 0 0; padding:6px 8px;
+  background:rgba(62,242,255,.045);
+  box-shadow:inset 0 0 0 1px rgba(62,242,255,.14);
+}
+.wf-ovh { font-size:9px; letter-spacing:2px; color:var(--cyand); margin:0 0 4px; }
+.wf-ovf { font-size:10px; color:var(--lv3-text); margin:4px 0 0; letter-spacing:.5px; }
+
+.wf-f {
+  margin:8px 0 0; padding-top:6px; border-top:1px solid var(--line);
+  font-size:9px; letter-spacing:1px; color:var(--dim);
+}
+.wf-f b { color:var(--lv3-text); font-weight:400; }

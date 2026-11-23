@@ -1,0 +1,16 @@
+<p><b>冷却缩减</b>是技能通用插件。词条为{{f:plugin:sk_cd_down.affixes.0.signedValue}}，结算时冷却乘 {{f:plugin:sk_cd_down.affixes.0.value}} 并向下取整，下限 1 帧。</p>
+<table class="wg-tbl">
+<thead><tr><th>模板</th><th>基础冷却</th><th>减 25% 后</th><th>装配期</th><th>不装时</th></tr></thead>
+<tbody>
+<tr><td>近战</td><td>{{f:skill:skill_melee.cd.base}}</td><td>{{f:skill:skill_melee.cd.afterReduction}}</td><td>{{f:skill:skill_melee.cd.assembly}}</td><td>{{f:skill:skill_melee.cd.without}}</td></tr>
+<tr><td>平射</td><td>{{f:skill:skill_straight.cd.base}}</td><td>{{f:skill:skill_straight.cd.afterReduction}}</td><td>{{f:skill:skill_straight.cd.assembly}}</td><td>{{f:skill:skill_straight.cd.without}}</td></tr>
+<tr><td>定点</td><td>{{f:skill:skill_vertical.cd.base}}</td><td>{{f:skill:skill_vertical.cd.afterReduction}}</td><td>{{f:skill:skill_vertical.cd.assembly}}</td><td>{{f:skill:skill_vertical.cd.without}}</td></tr>
+<tr><td>位移</td><td>{{f:skill:skill_displace.cd.base}}</td><td>{{f:skill:skill_displace.cd.afterReduction}}</td><td>{{f:skill:skill_displace.cd.assembly}}</td><td>{{f:skill:skill_displace.cd.without}}</td></tr>
+</tbody></table>
+<ul>
+<li>装配期顺序：消耗乘 1.5，冷却加 2 帧，冷却不低于 4 帧。</li>
+<li>对专属插件同样生效：重锤冷却 5，减后 3，装配期 5 帧不低于 4 帧。</li>
+<li>多件连乘：两件 0.75 乘 0.75 等于 0.5625，仍受下限 1 与 4 帧约束。</li>
+</ul>
+<p>平射与定点基础冷却为 2，减后为 1，装配期加 2 帧后被 4 帧下限抬回；两件与 3 件的连乘结果同样受 2 帧最短间隔与 4 帧约束。</p>
+<div data-demo="item" data-id="sk_cd_down" data-title="物品图鉴 · 冷却缩减"></div>

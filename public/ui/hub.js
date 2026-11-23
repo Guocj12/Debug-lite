@@ -2052,6 +2052,34 @@ function applyConfigs(cfg) {
   }
   if (cfg && cfg.activeSlotId && !data.battle) data.battle = cfg.activeSlotId;
 }
+
+/* ---------------------------------------------- 新号首次进主界面：自动开一次百科
+   用户口径（2026-11-22）：新注册的用户第一次进游戏时自动打开百科一次。
+   判定：/me 的战绩 wins + losses + draws === 0（一场没打过）且 localStorage 没有 dl.wiki.seen。
+   补充（同一个"一场没打过"的判定）：排位批次只写段位与战绩明细，不改 rating.wins/losses 计数，
+   所以再叠一道 progress.batchesPlayed === 0 —— 刷过排位批次的号不算新号。
+   打开后立刻写 dl.wiki.seen = '1' —— 同一账号（同一浏览器）之后不再弹。
+   文案与弹窗都走正常百科，不加任何"请阅读 / 新手引导"式提示。 */
+var WIKI_SEEN_KEY = 'dl.wiki.seen';
+var wikiFirstDone = false;                     /* 本次页面生命周期只判定一次 */
+function maybeAutoWiki(me) {
+  if (wikiFirstDone) return;
+  var r = me && me.rating;
+  if (!r) return;
+  var played = (r.wins || 0) + (r.losses || 0) + (r.draws || 0);
+  var batches = (me.progress && me.progress.batchesPlayed) || 0;
+  if (played !== 0 || batches !== 0) { wikiFirstDone = true; return; }
+  var seen = '';
+  try { seen = localStorage.getItem(WIKI_SEEN_KEY) || ''; } catch (e) { seen = ''; }
+  if (seen === '1') { wikiFirstDone = true; return; }
+  wikiFirstDone = true;
+  /* 等主界面这一帧画完再开（否则弹窗会压在还没挂好的主页面上） */
+  setTimeout(function () {
+    if (!(window.Wiki && Wiki.open)) return;
+    try { Wiki.open(); } catch (e) { return; }
+    try { localStorage.setItem(WIKI_SEEN_KEY, '1'); } catch (e2) { /* 隐私模式：本次会话不再弹即可 */ }
+  }, 0);
+}
 function load(force) {
   data.err = '';
   return Promise.all([
@@ -2077,6 +2105,7 @@ function load(force) {
     if (whR && whR.ok) data.wh = whR.data;
     data.ready = true;
     DL.bus.emit('me', data.me);
+    maybeAutoWiki(data.me);              /* 新号（0 场）首次进主界面 → 自动开百科一次 */
   });
 }
 

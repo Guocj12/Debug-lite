@@ -1,0 +1,10 @@
+
+范围 {{f:plugin:ex_whirl.merged.rangeText}}。绑定 
+近战
+，只吃 1 个专属槽。
+覆盖要点
+：范围 {{f:plugin:ex_whirl.merged.rangeText}}、冷却 {{f:plugin:ex_whirl.merged.cooldown}}、消耗法力 {{f:plugin:ex_whirl.merged.cost.mp}} / 体力 {{f:plugin:ex_whirl.merged.cost.sp}}
+装配期
+：冷却 {{f:plugin:ex_whirl.assembly.cooldown}}、消耗法力 {{f:plugin:ex_whirl.assembly.cost.mp}} / 体力 {{f:plugin:ex_whirl.assembly.cost.sp}}：基础近战是冷却 {{f:plugin:ex_whirl.baseAssembly.cooldown}}、法力 {{f:plugin:ex_whirl.baseAssembly.cost.mp}}/体力 {{f:plugin:ex_whirl.baseAssembly.cost.sp}}
+打法
+：被绕后也能还手

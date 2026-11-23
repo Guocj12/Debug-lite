@@ -159,7 +159,8 @@ export async function deployProgram({ base, token, program, name, hash, slotSpec
     complete: put && put.complete !== undefined ? put.complete : null,
     readback: {
       slotId: after ? after.slotId : null,
-      aiId: after && after.loadout ? after.loadout.aiId : null,
+      aiId: after && after.loadout ? (after.loadout.aiId || (after.loadout.ai && after.loadout.ai.aiId) || null) : null,
+      aiIdMatches: !!((after && after.loadout && (after.loadout.aiId || (after.loadout.ai && after.loadout.ai.aiId))) === aiId),
       programHash: gotHash,
       expectedHash: wantedHash,
       hashMatches: gotHash === wantedHash,

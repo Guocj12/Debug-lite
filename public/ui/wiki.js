@@ -25,6 +25,7 @@ var MODAL_ID = 'modal_wiki';
 
 var S = {
   open: false,
+  opening: false,            /* 正在等段位查询返回（防连点开两个窗） */
   secId: '', entryId: '',
   navEl: null, scrollEl: null, loadEl: null,
   io: null,                 /* IntersectionObserver（懒加载） */
@@ -37,6 +38,125 @@ function data() {
   if (!DATA) DATA = window.WIKI || { sections: [] };
   return DATA;
 }
+
+/* --------------------------------------------------------- 段位门控（2026-11-22）
+   用户口径：百科也按段位门控 —— 当前段位未解锁的内容先隐藏，升段后自动出现。
+   数据：public/wiki/unlock-map.js（scripts/build-wiki-unlock.cjs 生成，勿手改）
+         { order, items, skills, nodes, sections }
+   口径：
+     · 大类段位 = UNLOCK.sections[大类 id]（缺省 common）
+     · 词条段位 = max(大类段位, items/skills/nodes 里同 id 的段位, factsId 指向的物品/技能段位)
+     · 词条段位 > 当前段位 → **不出现**（不是灰掉）；大类的词条全被过滤 → 整个大类从目录里消失
+   当前段位：GET /api/v1/me → data.me.progress.tier（缓存 60s；未登录/失败回落 common）。
+   升段后：下次打开百科（或 60s 缓存过期后再打开）自动出现新内容，不需要刷新页面。
+   验收：Wiki.debug() 里给 { tier, visible, hidden }。 */
+var UNLOCK = window.WIKI_UNLOCK || null;
+var TIER_ORDER = (UNLOCK && UNLOCK.order && UNLOCK.order.length)
+  ? UNLOCK.order : ['common', 'rare', 'epic', 'legendary', 'mythic'];
+var TIER_CN = { common: '普通', rare: '稀有', epic: '史诗', legendary: '传说', mythic: '神话' };
+var GATE_TTL = 60000;                    /* 段位查询缓存 60s（避免每次开窗都打 /me） */
+var gate = { tier: 'common', at: 0, pending: null };
+var VIEW = null;                         /* 当前段位的可见集（缓存，换段位即失效） */
+
+function tierIdx(t) { var i = TIER_ORDER.indexOf(t); return i < 0 ? 0 : i; }
+function tierHigher(a, b) { return tierIdx(b) > tierIdx(a) ? b : a; }
+function tierCn(t) { return TIER_CN[t] || TIER_CN.common; }
+
+/* 当前段位：只读 token，不弹 toast、不做 401 跳转（百科不该因为没登录把人踢走） */
+function fetchTier() {
+  var tok = '';
+  try { tok = localStorage.getItem('dl.ui.token') || ''; } catch (e) { tok = ''; }
+  if (!tok) return Promise.resolve(null);
+  var base = (window.DL && DL.API_BASE) || '';
+  return fetch(base + '/api/v1/me', {
+    headers: { authorization: 'Bearer ' + tok },
+    cache: 'no-store'
+  }).then(function (r) {
+    return r.json();
+  }).then(function (j) {
+    /* 信封：{ ok, data } —— data 本身就是 /me 的 me 对象（部分版本包了一层 data.me），两种都认 */
+    var d = (j && j.ok && j.data) ? j.data : null;
+    var me = d ? (d.me || d) : null;
+    return (me && me.progress) ? me.progress.tier : null;
+  }).catch(function () { return null; });
+}
+function setTier(t) {
+  var nx = (typeof t === 'string' && TIER_ORDER.indexOf(t) >= 0) ? t : 'common';
+  if (nx !== gate.tier) { VIEW = null; IDX = null; }   /* 段位变了 → 可见集/搜索索引重算 */
+  gate.tier = nx;
+  gate.at = Date.now();
+  return gate.tier;
+}
+function ensureTier(force) {
+  if (!force && gate.at && (Date.now() - gate.at) < GATE_TTL) return Promise.resolve(gate.tier);
+  if (gate.pending) return gate.pending;
+  gate.pending = fetchTier().then(function (t) {
+    gate.pending = null;
+    return setTier(t);                   /* null / 非法段位 → 回落 common */
+  });
+  return gate.pending;
+}
+
+function secTier(id) {
+  var v = UNLOCK && UNLOCK.sections ? UNLOCK.sections[id] : null;
+  return typeof v === 'string' ? v : 'common';
+}
+/* 物品 / 技能模板 / AI 积木：同一个 id 在表里的段位（三张表各管一类，取较高者） */
+function idTier(id) {
+  if (!UNLOCK || !id) return null;
+  var t = null;
+  [UNLOCK.items, UNLOCK.skills, UNLOCK.nodes].forEach(function (tbl) {
+    var v = tbl && tbl[id];
+    if (typeof v === 'string') t = (t === null) ? v : tierHigher(t, v);
+  });
+  return t;
+}
+function entryTier(sec, en) {
+  var t = secTier(sec && sec.id);
+  var own = idTier(en && en.id);
+  if (own) t = tierHigher(t, own);
+  var fid = en && en.factsId;              /* 'plugin:ex_pierce' / 'role:role_bal' / 'skill:skill_melee' */
+  if (fid) {
+    var m = /^(plugin|role|skill):(.+)$/.exec(String(fid));
+    if (m) { var ft = idTier(m[2]); if (ft) t = tierHigher(t, ft); }
+  }
+  if (en && typeof en.unlockTier === 'string') t = tierHigher(t, en.unlockTier);
+  return t;
+}
+function tierOk(t) { return tierIdx(t) <= tierIdx(gate.tier); }
+
+/* 图鉴一件物品（一个家族算一件）：任一版本能拿到就算可见 → 取成员里**最低**段位 */
+function codexEntryTier(e) {
+  if (!e || !UNLOCK || !UNLOCK.items) return 'common';
+  var ids = [e.id];
+  (e.versions || []).forEach(function (v) { if (v && v.id) ids.push(v.id); });
+  if (e.skillId) ids.push(e.skillId);
+  var best = null;
+  ids.forEach(function (id) {
+    var t = UNLOCK.items[id];
+    if (typeof t !== 'string') return;
+    if (best === null || tierIdx(t) < tierIdx(best)) best = t;
+  });
+  return best || 'common';
+}
+
+/* 当前段位下的可见集：大类过滤后为空 → 整类不出现在目录里 */
+function view() {
+  if (VIEW && VIEW.tier === gate.tier) return VIEW;
+  var sections = [], visible = 0, hidden = 0;
+  (data().sections || []).forEach(function (sec) {
+    var keep = [];
+    (sec.entries || []).forEach(function (en) {
+      if (tierOk(entryTier(sec, en))) keep.push(en);
+      else hidden += 1;
+    });
+    visible += keep.length;
+    if (!keep.length) return;              /* 整类隐藏（不是留一个空壳） */
+    sections.push({ sec: sec, entries: keep });
+  });
+  VIEW = { tier: gate.tier, sections: sections, visible: visible, hidden: hidden, total: visible + hidden };
+  return VIEW;
+}
 function el(tag, cls, html) {
   var e = document.createElement(tag);
   if (cls) e.className = cls;
@@ -48,24 +168,165 @@ function esc(s) {
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
+/* ------------------------------------------------------------- 数值中枢
+   2026-11-22（用户口径：物品数值会改、公式与机制不会改 → 只把数值自动化）
+     · 正文不再写死数字：写成 {{f:plugin:ex_pierce.pointCost}} 这类占位符，
+       渲染时从 window.WIKI_FACTS 现算（facts.js 由 scripts/build-wiki-facts.cjs 生成）
+     · 词条带 factsId（如 'plugin:ex_pierce' / 'role:role_bal' / 'skill:skill_melee'）时，
+       标题下自动插一块「数值卡」，**每次打开都重算** → 改表 + 刷新即更新
+     · 取不到就显示 — 并在 console 警告一次（不崩、不打断渲染） */
+var FACTS_WARNED = {};
+function factsRoot() {
+  return window.WIKI_FACTS || null;
+}
+function factsWarn(path, why) {
+  if (FACTS_WARNED[path]) return;
+  FACTS_WARNED[path] = 1;
+  if (window.console && console.warn) console.warn('[wiki] 数值取不到：' + path + '（' + why + '）');
+}
+function factsDig(cur, segs) {
+  for (var i = 0; i < segs.length; i++) {
+    if (cur === null || cur === undefined) return undefined;
+    cur = cur[segs[i]];
+  }
+  return cur;
+}
+/* 占位符 → 值。取值口径：
+     {{f:plugin:<id>.<字段路径>}} / role: / skill: 、以及 {{f:consts.<字段路径>}} */
+function factsValue(path) {
+  var F = factsRoot();
+  if (!F) { factsWarn(path, 'facts.js 未载入'); return undefined; }
+  var scope, id, rest;
+  if (path.indexOf('consts.') === 0) {
+    return factsDig(F.consts, path.slice(7).split('.'));
+  }
+  var m = /^(plugin|role|skill):([^.]+)\.(.+)$/.exec(path);
+  if (!m) { factsWarn(path, '语法应为 plugin:ID.字段'); return undefined; }
+  scope = m[1] + 's';
+  id = m[2];
+  rest = m[3].split('.');
+  var node = F[scope] && F[scope][id];
+  if (!node) { factsWarn(path, '没有这个 ' + m[1] + '：' + id); return undefined; }
+  return factsDig(node, rest);
+}
+/* 值 → 人话（数组 0~3、布尔 是/否、数字原样） */
+function factsText(v) {
+  if (v === null || v === undefined) return null;
+  if (Array.isArray(v)) return v.length === 2 ? (v[0] + '~' + v[1]) : v.join(' / ');
+  if (typeof v === 'boolean') return v ? '是' : '否';
+  if (typeof v === 'object') return JSON.stringify(v);
+  return String(v);
+}
+function factsResolve(html) {
+  if (typeof html !== 'string' || html.indexOf('{{f:') < 0) return html;
+  return html.replace(/\{\{f:([a-zA-Z0-9_:.\-]+)\}\}/g, function (all, path) {
+    var txt = factsText(factsValue(path));
+    if (txt === null) { factsWarn(path, '字段不存在'); return '—'; }
+    return esc(txt);
+  });
+}
+
+/* ------------------------------------------------------- 数值卡（factsId） */
+function cardKv(k, v) {
+  if (v === null || v === undefined || v === '') return '';
+  return '<span class="wf-kv-i"><span class="wf-k">' + esc(k) + '</span>' +
+    '<b class="wf-v">' + esc(String(v)) + '</b></span>';
+}
+function cardLine(k, v) {
+  if (!v) return '';
+  return '<div class="wf-line"><span class="wf-k">' + esc(k) + '</span><b class="wf-v">' + esc(String(v)) + '</b></div>';
+}
+function factCard(entry) {
+  var F = factsRoot();
+  if (!F || !entry || !entry.factsId) return null;
+  var m = /^(plugin|role|skill):(.+)$/.exec(String(entry.factsId));
+  if (!m) return null;
+  var scope = m[1], id = m[2];
+  var node = F[scope + 's'] && F[scope + 's'][id];
+  if (!node) return null;
+
+  var h = '';
+  var meta = [];
+  var kv = '';
+
+  if (scope === 'plugin') {
+    meta.push(node.kindCn, node.slotCn ? ('槽位 ' + node.slotCn) : '', node.unlockTierCn ? ('段位 ' + node.unlockTierCn) : '');
+    kv += cardKv('点数', node.pointCost === null ? '不耗点数' : (node.pointCost + ' 点'));
+    kv += cardKv('槽位', node.slotCn);
+    kv += cardKv('档位', node.tiersText);
+    (node.affixes || []).forEach(function (a) {
+      h += '<div class="wf-line"><span class="wf-k">词条</span><b class="wf-v">' + esc(a.label) + '</b>' +
+        (a.rangeText ? '<span class="wf-r">' + esc(a.rangeText) + '</span>' : '') + '</div>';
+    });
+    if (node.mergedText && node.mergedText.length) {
+      var rows = node.mergedText.map(function (r) {
+        return '<span class="wf-kv-i"><span class="wf-k">' + esc(r.label) + '</span><b class="wf-v">' + esc(r.value) + '</b></span>';
+      }).join('');
+      h += '<div class="wf-ov"><div class="wf-ovh">装上后技能变成</div><div class="wf-kv wf-kv-ov">' + rows + '</div>' +
+        '<div class="wf-ovf">装配期 ' + esc(String(node.assembly ? node.assembly.cooldown : '—')) + ' 帧 · ' +
+        esc(node.assembly ? node.assembly.costText : '—') + '</div></div>';
+    }
+    var fx = [];
+    if (node.hitText) fx.push(node.hitText);
+    if (node.castText) fx.push(node.castText);
+    if (node.specialsText) fx.push(node.specialsText);
+    if (fx.length) h += cardLine('特效', fx.join('、'));
+  } else if (scope === 'role') {
+    meta.push(node.typeCn, node.highStatCn ? ('高点 ' + node.highStatCn) : '', node.unlockTierCn ? ('段位 ' + node.unlockTierCn) : '');
+    kv += cardKv('生命', node.hp);
+    kv += cardKv('攻击', node.atk);
+    kv += cardKv('防御', node.def);
+    kv += cardKv('体力', node.sp);
+    kv += cardKv('法力', node.mp);
+    h += cardLine('每帧回复', node.regenLine ? node.regenLine.replace(/^每帧回复/, '') : (node.regenMp + ' / ' + node.regenSp));
+    h += cardLine('减伤', node.reduceText + (node.guardText ? '（防御态 ' + node.guardText + '）' : ''));
+    h += cardLine('插槽', node.slotCount === null ? (node.slotRangeText + '（按品质生成）') : node.slotCount);
+    h += cardLine('点数', node.pluginPoints === null ? (node.pointsRangeText + '（按品质生成）') : node.pluginPoints);
+  } else {
+    meta.push(node.typeCn, '技能模板');
+    kv += cardKv('倍率', node.multiplier);
+    kv += cardKv('弹级', node.bulletLevel === null ? '—' : node.bulletLevel);
+    kv += cardKv('射程', node.rangeText);
+    kv += cardKv('冷却', node.cooldown + ' 帧');
+    kv += cardKv('消耗', node.costText);
+    h += cardLine('装配期', node.assembly.cooldown + ' 帧 · ' + node.assembly.costText);
+  }
+
+  var title = node.name || entry.title;
+  return '<div class="wf" data-facts="' + esc(String(entry.factsId)) + '">' +
+    '<div class="wf-h">' +
+      '<span class="wf-tag">数值</span>' +
+      '<span class="wf-t">' + esc(title) + '</span>' +
+      '<span class="wf-m">' + esc(meta.filter(Boolean).join(' · ')) + '</span>' +
+    '</div>' +
+    (kv ? '<div class="wf-kv">' + kv + '</div>' : '') +
+    h +
+    '<div class="wf-f">数值取自 <b>server/data</b> 数据表 · 生成于 ' + esc(String(F.generatedAt || '—')) + '</div>' +
+    '</div>';
+}
+
+/* 大类 / 词条查找：只在**当前段位可见**的集合里找（隐藏词条连 select 都不认） */
 function sectionOf(id) {
-  var arr = data().sections || [];
-  for (var i = 0; i < arr.length; i++) if (arr[i].id === id) return arr[i];
+  var arr = view().sections;
+  for (var i = 0; i < arr.length; i++) if (arr[i].sec.id === id) return arr[i].sec;
   return null;
 }
+
 function entryOf(secId, entryId) {
-  var sec = sectionOf(secId);
-  if (!sec) return null;
-  for (var i = 0; i < (sec.entries || []).length; i++) {
-    if (sec.entries[i].id === entryId) return sec.entries[i];
+  var arr = view().sections;
+  for (var i = 0; i < arr.length; i++) {
+    if (arr[i].sec.id !== secId) continue;
+    for (var j = 0; j < arr[i].entries.length; j++) {
+      if (arr[i].entries[j].id === entryId) return arr[i].entries[j];
+    }
   }
   return null;
 }
-/* 扁平表（键盘上下移动 / 统计用） */
+/* 扁平表（键盘上下移动 / 统计用）—— 只含可见词条 */
 function flat() {
   var out = [];
-  (data().sections || []).forEach(function (sec) {
-    (sec.entries || []).forEach(function (en) { out.push({ sec: sec, entry: en }); });
+  view().sections.forEach(function (x) {
+    x.entries.forEach(function (en) { out.push({ sec: x.sec, entry: en }); });
   });
   return out;
 }
@@ -79,7 +340,8 @@ function flat() {
 function buildNav() {
   var nav = S.navEl;
   nav.innerHTML = '';
-  (data().sections || []).forEach(function (sec) {
+  view().sections.forEach(function (x) {
+    var sec = x.sec;
     var wrap = el('div', 'wg-sec closed');
     wrap.dataset.sec = sec.id;
 
@@ -101,7 +363,7 @@ function buildNav() {
     });
 
     var ul = el('ul', 'wg-list');
-    (sec.entries || []).forEach(function (en) {
+    x.entries.forEach(function (en) {
       var li = el('li');
       var b = el('button', 'wg-item' + (en.body ? '' : ' is-empty'));
       b.type = 'button';
@@ -232,13 +494,21 @@ function select(secId, entryId, opts) {
     '<div class="wg-rule"></div>';
   sc.appendChild(head);
 
+  /* 数值卡：带 factsId 的词条在标题下自动插一块（每次打开现算，改表刷新即更新） */
+  var card = factCard(entry);
+  if (card) {
+    var cardEl = el('div', '');
+    cardEl.innerHTML = card;
+    if (cardEl.firstChild) sc.appendChild(cardEl.firstChild);
+  }
+
   if (!entry.body) {
     S.demosTotal = 0;
     S.demosReady = 0;
     renderEmpty(sec, entry);
   } else {
     var body = el('div', 'wg-text');
-    body.innerHTML = entry.body;
+    body.innerHTML = factsResolve(entry.body);
     sc.appendChild(body);
     bindDemos(sc);
   }
@@ -296,36 +566,39 @@ function stripHtml(s) {
     .replace(/\s+/g, ' ')
     .trim();
 }
+/* 搜索索引：只索引**当前段位可见**的词条 → 段位不够的词条搜也搜不到
+   （IDX 带 tier，换段位时 setTier 会把它清空重建） */
 function buildIndex() {
-  if (IDX) return IDX;
-  IDX = [];
-  (data().sections || []).forEach(function (sec) {
-    (sec.entries || []).forEach(function (en) {
-      var text = stripHtml(en.body);
-      IDX.push({ sec: sec.id, entry: en.id, secTitle: sec.title, title: en.title, text: text });
+  if (IDX && IDX.tier === gate.tier) return IDX.rows;
+  var v = view();
+  var rows = [];
+  v.sections.forEach(function (x) {
+    x.entries.forEach(function (en) {
+      var text = stripHtml(factsResolve(en.body));   /* 占位符先算成真值，搜索才搜得到数字 */
+      rows.push({ sec: x.sec.id, entry: en.id, secTitle: x.sec.title, title: en.title, text: text });
     });
   });
-  /* 图鉴里的物品名也能搜到（跳到图鉴页） */
+  /* 图鉴里的物品名也能搜到（跳到图鉴页）—— 同样按段位过滤：锁住的物品不进索引。
+     数据源：codex.js 的 entries（一个家族一条，versions 是成员版本） */
   var cx = window.WIKI_CODEX;
-  if (cx && cx.items) {
-    var cxEntry = null;
-    (data().sections || []).forEach(function (sec) {
-      if (sec.id !== 'codex') return;
-      (sec.entries || []).forEach(function (en) { if (!cxEntry) cxEntry = en; });
-    });
-    if (cxEntry) {
-      Object.keys(cx.items).forEach(function (id) {
-        var it = cx.items[id] || {};
-        if (!it.name) return;
-        IDX.push({
-          sec: 'codex', entry: cxEntry.id, secTitle: '图鉴',
-          title: it.name + '（物品）', text: [it.kindCn, it.category, it.desc].filter(Boolean).join(' ') + ' ' + id,
-          weight: 3
-        });
+  var cxEntry = null;
+  v.sections.forEach(function (x) {
+    if (x.sec.id !== 'codex') return;
+    x.entries.forEach(function (en) { if (!cxEntry) cxEntry = en; });
+  });
+  if (cx && cx.entries && cxEntry) {
+    cx.entries.forEach(function (it) {
+      if (!it || !it.name) return;
+      if (!tierOk(codexEntryTier(it))) return;
+      rows.push({
+        sec: 'codex', entry: cxEntry.id, secTitle: '图鉴',
+        title: it.name + '（物品）', text: [it.sub, it.qualityCn, it.pointsText].filter(Boolean).join(' ') + ' ' + it.id,
+        weight: 3
       });
-    }
+    });
   }
-  return IDX;
+  IDX = { tier: gate.tier, rows: rows };
+  return rows;
 }
 function searchRun(q) {
   var key = String(q || '').trim().toLowerCase();
@@ -415,6 +688,7 @@ function bindSearch(root) {
 /* ------------------------------------------------------------ 打开/关闭 */
 function build(body) {
   body.innerHTML = '';
+  var v = view();
   var all = flat();
   var writing = 0;
   all.forEach(function (x) { if (x.entry.body) writing++; });
@@ -423,6 +697,7 @@ function build(body) {
     '<div class="wg-head">' +
       '<span class="wg-cap cy">CODEX</span>' +
       '<span class="wg-cap">词条 <b>' + writing + '</b></span>' +
+      '<span class="wg-cap">段位 <b>' + esc(tierCn(v.tier)) + '</b></span>' +
       '<span class="wg-q"><input type="text" placeholder="搜索词条 / 物品" aria-label="搜索百科" autocomplete="off" spellcheck="false"><span class="wg-q-k">Enter</span></span>' +
       '<div class="wg-res" role="listbox"></div>' +
       '<span class="wg-sp"></span>' +
@@ -447,31 +722,37 @@ function build(body) {
   if (first) select(first.sec.id, first.entry.id, { keepClosed: true });
 }
 
+/* 打开百科：**先**问一次当前段位（60s 缓存），拿到再建 DOM —— 免得先满格渲染再闪掉 */
 function open() {
-  if (S.open) return;
+  if (S.open || S.opening) return;
   if (!window.DL) return;
-  S.open = true;
-  S.lastFocus = document.activeElement;
-  DL.openModal({
-    id: MODAL_ID,
-    title: '百科 / CODEX',
-    sub: 'WIKI',
-    width: 1180,
-    height: 648,
-    onClose: function () {
-      S.open = false;
-      stopDemos();
-      S.navEl = S.scrollEl = S.loadEl = null;
-      if (S.lastFocus && S.lastFocus.focus) { try { S.lastFocus.focus(); } catch (e) {} }
-      S.lastFocus = null;
-    },
-    build: build
+  S.opening = true;
+  ensureTier(false).then(function () {
+    S.opening = false;
+    if (!window.DL || S.open) return;
+    S.open = true;
+    S.lastFocus = document.activeElement;
+    DL.openModal({
+      id: MODAL_ID,
+      title: '百科 / CODEX',
+      sub: 'WIKI',
+      width: 1180,
+      height: 648,
+      onClose: function () {
+        S.open = false;
+        stopDemos();
+        S.navEl = S.scrollEl = S.loadEl = null;
+        if (S.lastFocus && S.lastFocus.focus) { try { S.lastFocus.focus(); } catch (e) {} }
+        S.lastFocus = null;
+      },
+      build: build
+    });
+    /* 打开后把焦点放到"看得见的第一项"上 → 方向键立刻可用，ESC 也走本文件的处理。
+       目录默认全收起时词条是隐藏的，那就落到当前大类标题上 */
+    var btn = S.navEl && S.navEl.querySelector('.wg-item.on');
+    if (!btn || !btn.offsetParent) btn = S.navEl && S.navEl.querySelector('.wg-sec.has-on .wg-sec-h');
+    if (btn) { try { btn.focus({ preventScroll: true }); } catch (e) { btn.focus(); } }
   });
-  /* 打开后把焦点放到"看得见的第一项"上 → 方向键立刻可用，ESC 也走本文件的处理。
-     目录默认全收起时词条是隐藏的，那就落到当前大类标题上 */
-  var btn = S.navEl && S.navEl.querySelector('.wg-item.on');
-  if (!btn || !btn.offsetParent) btn = S.navEl && S.navEl.querySelector('.wg-sec.has-on .wg-sec-h');
-  if (btn) { try { btn.focus({ preventScroll: true }); } catch (e) { btn.focus(); } }
 }
 
 function close() {
@@ -483,10 +764,17 @@ function close() {
 
 /* 验收脚本读这一坨 */
 function debug() {
+  var v = view();
   return {
     open: S.open,
     sec: S.secId,
     entry: S.entryId,
+    /* 段位门控三件套：当前段位 / 可见词条数 / 被隐藏词条数 */
+    tier: v.tier,
+    visible: v.visible,
+    hidden: v.hidden,
+    total: v.total,
+    sections: v.sections.map(function (x) { return x.sec.id; }),
     demo: { total: S.demosTotal, ready: S.demosReady },
     hasIO: !!S.io,
     boot: window.__WIKI_BOOT__,
@@ -494,7 +782,22 @@ function debug() {
   };
 }
 
-return { open: open, close: close, debug: debug, select: select };
+/* 给 ui/wiki-demos.js（图鉴页）用的门控接口：段位 + 判定原语，口径与本文件完全一致 */
+window.WikiGate = {
+  tier: function () { return gate.tier; },
+  tierCn: tierCn,
+  order: TIER_ORDER,
+  idx: tierIdx,
+  atLeast: function (t) { return tierIdx(t) <= tierIdx(gate.tier); },
+  itemTier: function (id) { return idTier(id) || 'common'; },
+  codexEntryTier: codexEntryTier,
+  codexEntryVisible: function (e) { return tierIdx(codexEntryTier(e)) <= tierIdx(gate.tier); },
+  entryTier: entryTier,
+  secTier: secTier,
+  refresh: function (force) { return ensureTier(force); }
+};
+
+return { open: open, close: close, debug: debug, select: select, tier: function () { return gate.tier; } };
 })();
 
 if (typeof window !== 'undefined') window.Wiki = Wiki;

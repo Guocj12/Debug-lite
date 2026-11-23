@@ -141,7 +141,7 @@ function isAllowedSnapshotPath(p) {
 }
 
 // 表达式位允许的节点类型（值语义）：语句节点出现在表达式位 → not_expression（运行层会把它们静默当 0 求值）
-const EXPR_TYPES = new Set(['literal', 'get', 'getVar', 'arith', 'cmp', 'logic', 'random']);
+const EXPR_TYPES = new Set(['literal', 'get', 'getVar', 'arith', 'cmp', 'logic', 'random', 'hp_self', 'hp_foe']);
 
 // 全局上限（systems §4.2①/§4.3；程序上限常量与战斗数值无关，撞值豁免见 cl:）
 // 2026-09-28（D-178）：积木节点层（blueprint）编译后 AST 会膨胀 3~10 倍，
@@ -218,6 +218,65 @@ function makeAst(logger, unlockApi) {
 
   // 结构校验（B12）：白名单/字段类型/深度/节点数/字节/危险键/root 契约 → {ok, errors:[{path,code,message}]}
   // 接口名按 interfaces §1 冻结：validateProgram（B13 checkLegality 分离）
+  // 语句位禁 seq（2026-11-22）：runtime 的语句分派没有 seq 分支 → 嵌套 seq 会被静默跳过，
+  //   该分支整 tick 不产出动作、落到步数兜底。与 not_expression 同类：校验期拒绝，不留运行期静默失效。
+  function findNestedSeq(program) {
+    const out = [];
+    const seen = new Set();
+    (function walk(n, path) {
+      if (!n || typeof n !== 'object' || seen.has(n)) return;
+      seen.add(n);
+      if (Array.isArray(n)) { n.forEach((x, i) => walk(x, path + '.s[' + i + ']')); return; }
+      if (n.type === 'seq' && Array.isArray(n.statements)) {
+        n.statements.forEach((st, i) => {
+          if (st && st.type === 'seq') {
+            out.push({ path: path + '.s[' + i + ']', code: 'seq_in_statement', message: '语句位不能再嵌 seq（运行期会跳过该分支）' });
+          }
+          walk(st, path + '.s[' + i + ']');
+        });
+        return;
+      }
+      if (Array.isArray(n.statements)) n.statements.forEach((x, i) => walk(x, path + '.s[' + i + ']'));
+      for (const k of ['then', 'else', 'body', 'cond', 'left', 'right', 'value', 'prob', 'times']) {
+        if (n[k] && typeof n[k] === 'object') walk(n[k], path + '.' + k);
+      }
+    })(program && program.body, 'body');
+    return out;
+  }
+
+  // 裸读血量（get self.hp / enemy.hp / *.maxHp）在蓝段以下拒绝；技能消耗守卫（含 .costHp）豁免。
+  function findHpReads(program) {
+    const out = [];
+    const seen = new Set();
+    const HP_PATHS = new Set(['self.hp', 'enemy.hp', 'self.maxHp', 'enemy.maxHp']);
+    const hasCostHp = (n, depth) => {
+      if (!n || typeof n !== 'object' || depth > 8) return false;
+      if (n.type === 'get' && typeof n.path === 'string' && n.path.indexOf('.costHp') >= 0) return true;
+      for (const k of ['left', 'right', 'value', 'cond', 'prob', 'times']) {
+        if (n[k] && typeof n[k] === 'object' && hasCostHp(n[k], depth + 1)) return true;
+      }
+      return false;
+    };
+    (function walk(n, path) {
+      if (!n || typeof n !== 'object' || seen.has(n)) return;
+      seen.add(n);
+      if (Array.isArray(n)) { n.forEach((x, i) => walk(x, path + '.s[' + i + ']')); return; }
+      if (n.type === 'cmp') {
+        const sides = [n.left, n.right].filter((x) => x && typeof x === 'object');
+        const hpSide = sides.find((x) => x.type === 'get' && HP_PATHS.has(x.path));
+        const costGuard = hasCostHp(n.left, 0) || hasCostHp(n.right, 0);
+        if (hpSide && !costGuard) {
+          out.push({ path, code: 'hp_read_locked', message: `读血量（${hpSide.path}）需 rare 段位` });
+        }
+      }
+      if (Array.isArray(n.statements)) n.statements.forEach((x, i) => walk(x, path + '.s[' + i + ']'));
+      for (const k of ['then', 'else', 'body', 'cond', 'left', 'right', 'value', 'prob', 'times']) {
+        if (n[k] && typeof n[k] === 'object') walk(n[k], path + '.' + k);
+      }
+    })(program && program.body, 'body');
+    return out;
+  }
+
   function validateProgram(program) {
     const errors = [];
     const state = { nodes: 0, maxDepthSeen: 0, visited: new Set() };
@@ -608,6 +667,11 @@ function makeAst(logger, unlockApi) {
   // 全量校验（B13）：结构 + 合法性 + 段位门控 → {ok, errors, warnings}；拒绝记 ai.validate.reject(warn)
   //   warnings（B26，D-80）：非阻断提示通道（如动作名不在引擎词汇表）；调用方只读 ok/errors 仍向后兼容。
   function validate(program, tier) {
+    /* 2026-11-22：未给段位时按最低段位（common）校验。
+       之前 undefined → tierIndex=null → availableNodes 返回空数组 → 门控一开，
+       所有离线工具（ai-check 等）都被判 node_locked。缺省取最低段位既不提权，
+       也让工具与"新号"口径一致。 */
+    if (tier === undefined || tier === null) tier = 'common';
     const errors = [];
     // 版本迁移先行：后续结构/合法性/门控全用迁移后程序（A-10d/e）
     const mig = migrateProgram(program);
@@ -617,6 +681,9 @@ function makeAst(logger, unlockApi) {
     if (mig.migrated) program = mig.program;
     const struct = validateProgram(program);
     errors.push(...struct.errors);
+    errors.push(...findNestedSeq(program));
+    // 裸读血量只在「该段位读不到血量」时才拒绝：蓝段起（或门控关闭时）放行
+    if (!U.isUnlocked(tier, 'hp_self')) errors.push(...findHpReads(program));
     let legality = { ok: true, errors: [] };
     if (struct.ok) {
       legality = checkLegality(program);

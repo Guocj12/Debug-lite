@@ -1,41 +1,177 @@
 {
-  "_sample": true,
-  "_comment": "段位解锁表（内容层，当前为示例数据，待用户手动完整设计）。aiNodes = 该段位新解锁的**权限名**（可为真实节点类型，也可为别名/预留权限）；别名到真实节点类型的映射见 nodePermissions（空缺 = 权限名本身就是节点类型）。",
-  "_contract": "docs/systems/09-unlock.md；server/data/ai-nodes.json（真实节点单一数据源）",
-  "version": 1,
-
+  "_comment": "段位解锁表（内容层，由各表 unlockTier 现算；权威来源是物品/积木自身的 unlockTier，本文件是可读快照）。",
+  "_contract": "server/core/unlock.js（门控原语）、server/core/items.js（dropPool / rollQuality / validateUnlock）、server/data/ai-nodes.json（运行时节点白名单）",
+  "version": 4,
   "gating": {
-    "enabled": false,
-    "note": "段位门控总开关（用户决策 2026-09-16：默认所有功能全部解锁，段位不参与判定）。enabled=false = 关闭门控：core/unlock.js 的 availableNodes/isUnlocked/filterByTier/validateLoadout 与 core/items.js 的 validateUnlock/rollQuality(品质池截断)/dropPool/assemble 一律不做段位判定；enabled=true = 恢复全部门控（旧行为不变）。段位树（unlocks/nodePermissions）与各表 unlockTier 字段**保留**为进度/评分元数据，排位晋升与段位奖励（server/ranked.js）不受本开关影响。两模式均有测试：tests/unit/unlock.test.js、items.test.js、wh.test.js、box.test.js 等的 withGating(true)/withGating(false) 用例；文档见 docs/systems/09-unlock.md §8。"
+    "enabled": true,
+    "note": "段位门控总开关。true = 按本表门控：AI 节点按段位给、装配校验按段位拒、掉落池按 unlockTier 过滤、品质池按段位截断。"
   },
-
   "unlocks": [
-    { "tier": "common", "aiNodes": ["if"],
-      "roleTemplates": ["role_bal"],
-      "skills": ["skill_melee", "skill_straight", "skill_vertical", "skill_displace"] },
-    { "tier": "rare", "aiNodes": ["loop", "while", "break"],
-      "roleTemplates": ["role_spc_hp", "role_spc_atk", "role_spc_def", "role_spc_sp", "role_spc_mp"],
-      "skills": [] },
-    { "tier": "epic", "aiNodes": ["random", "logic", "arith_ext"],
+    {
+      "tier": "common",
+      "aiNodes": [
+        "move",
+        "defend",
+        "wait",
+        "dodge",
+        "skill",
+        "facing",
+        "gap",
+        "if"
+      ],
+      "roleTemplates": [
+        "role_bal"
+      ],
+      "skills": [
+        "skill_melee",
+        "skill_straight",
+        "skill_vertical",
+        "skill_displace"
+      ],
+      "plugins": [
+        "rp_atk_flat_c1",
+        "rp_atk_flat",
+        "rp_atk_flat_c3",
+        "rp_hp_flat_c1",
+        "rp_hp_flat",
+        "rp_hp_flat_c3",
+        "rp_def_flat_c1",
+        "rp_def_flat",
+        "rp_def_flat_c3",
+        "rp_sp_flat_c1",
+        "rp_sp_flat",
+        "rp_sp_flat_c3",
+        "rp_mp_flat_c1",
+        "rp_mp_flat",
+        "rp_mp_flat_c3",
+        "rp_regen",
+        "sk_mult"
+      ]
+    },
+    {
+      "tier": "rare",
+      "aiNodes": [
+        "hp_self",
+        "hp_foe",
+        "loop"
+      ],
+      "roleTemplates": [
+        "role_spc_hp",
+        "role_spc_atk",
+        "role_spc_def",
+        "role_spc_sp",
+        "role_spc_mp"
+      ],
+      "skills": [],
+      "plugins": [
+        "rp_atk_pct_c1",
+        "rp_atk_pct",
+        "rp_atk_pct_c3",
+        "rp_hp_pct_c1",
+        "rp_hp_pct",
+        "rp_hp_pct_c3",
+        "rp_sp_opt_c1",
+        "rp_sp_opt",
+        "rp_sp_opt_c3",
+        "rp_mp_opt_c1",
+        "rp_mp_opt",
+        "rp_mp_opt_c3",
+        "rp_sp_regen",
+        "rp_mp_regen",
+        "sk_cd_down",
+        "sk_sp_down",
+        "sk_mp_down",
+        "ex_dagger",
+        "ex_whirl",
+        "ex_pierce",
+        "ex_rapid",
+        "ex_rain",
+        "ex_vine",
+        "ex_thrust",
+        "ex_retreat"
+      ]
+    },
+    {
+      "tier": "epic",
+      "aiNodes": [
+        "ifloop",
+        "brk",
+        "break"
+      ],
       "roleTemplates": [],
-      "skills": [] },
-    { "tier": "legendary", "aiNodes": [],
-      "roleTemplates": ["role_exp_hp", "role_exp_atk", "role_exp_def", "role_exp_sp", "role_exp_mp"],
-      "skills": [] },
-    { "tier": "mythic", "aiNodes": ["function", "call"],
+      "skills": [],
+      "plugins": [
+        "rp_crit",
+        "rp_crit_c3",
+        "rp_critdmg",
+        "sk_crit",
+        "sk_true",
+        "ex_longsword",
+        "ex_scatter",
+        "ex_fireball",
+        "ex_bash"
+      ]
+    },
+    {
+      "tier": "legendary",
+      "aiNodes": [
+        "random"
+      ],
+      "roleTemplates": [
+        "role_exp_hp",
+        "role_exp_atk",
+        "role_exp_def",
+        "role_exp_sp",
+        "role_exp_mp"
+      ],
+      "skills": [],
+      "plugins": [
+        "rp_lifesteal",
+        "rp_lifesteal_c3",
+        "rp_thorns",
+        "rp_thorns_c3",
+        "rp_lowhp",
+        "sk_critdmg",
+        "ex_hammer",
+        "ex_snipe",
+        "ex_curse",
+        "ex_blink"
+      ]
+    },
+    {
+      "tier": "mythic",
+      "aiNodes": [
+        "mark",
+        "jump"
+      ],
       "roleTemplates": [],
-      "skills": [] }
+      "skills": [],
+      "plugins": [
+        "rp_dodge",
+        "rp_dodge_c3"
+      ]
+    }
   ],
-
   "nodePermissions": {
     "if": {},
     "loop": {},
-    "while": { "grants": ["loop"], "note": "while 是 loop 的 kind 取值（loop.kind=while），不额外授予节点" },
+    "while": {
+      "grants": [
+        "loop"
+      ],
+      "note": "while 是 loop 的 kind 取值（loop.kind=while），不额外授予节点"
+    },
     "break": {},
     "random": {},
     "logic": {},
-    "arith_ext": { "implemented": false, "grants": [], "note": "扩展运算符（% 等）尚未实现，故不授予任何节点（见 systems/08-ai.md §3 与 security-backlog SEC-xx）" },
+    "arith_ext": {
+      "implemented": false,
+      "grants": [],
+      "note": "扩展运算符（% 等）尚未实现，故不授予任何节点（见 systems/08-ai.md §3 与 security-backlog SEC-xx）"
+    },
     "function": {},
     "call": {}
-  }
+  },
+  "_nodeGatingNote": "积木段位门控走 core/unlock.availableBlocks（数据源 ai-node-catalog 的 quality）；aiNodes 仅作记录。",
+  "_authority": "每类物品的 unlockTier 字段是权威；本表由 tools 脚本生成，勿手改。"
 }

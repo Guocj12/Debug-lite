@@ -27,6 +27,7 @@ const astMod = require('./ai/ast.js');   // D-172：AI 程序完整校验（结�
 const blueprintMod = require('./ai/blueprint.js'); // D-178：积木蓝图 → AST 编译 + 占用统计（服务端唯一编译点）
 const starterMod = require('./starter.js');
 const itemsMod = require('./core/items.js');
+const unlockMod = require('./core/unlock.js'); // 2026-11-22：积木段位门控（availableBlocks）
 // 2026-11-21：AI 玩家判定（`DL_AI_PLAYER=1` + 账号标记 `flags.aiPlayer`）——唯一入口，见该文件头注释
 const aiPlayerMod = require('./ai-player.js');
 
@@ -59,6 +60,10 @@ const EXTRA_STATUS = Object.freeze({
   // D-187：分解（删除语义）—— "物品不存在"用**专属码**，不复用 `item_missing`
   //   （后者在 docs/interfaces.md §2 固定为 409，属装配/拆卸路径的既有契约）。
   item_not_found: 404,
+  // 2026-11-22：积木数量配额（16 节点）—— 程序里某种积木的数量超过仓库拥有数
+  node_quota: 409,
+  // 2026-11-22：积木段位门控 —— 用了玩家段位还没解锁的积木
+  node_tier_locked: 409,
 });
 
 function statusOf(code) {
@@ -642,12 +647,17 @@ function createAccount(options) {
   /* ---------- D-159：服务端权威仓库（真源读取 + 装配/拆卸） ---------- */
 
   // GET /me/warehouse：**真源**（四桶 + usage「装配于配置几」+ caps + counts）
+  //   2026-11-22：插件桶在出口补 `family` + `familyVersions`（同类型不同点数 = 同一件物品，
+  //   名字里不再带点数 → 点数与各版数值差异只在详情面板里读；旧存档不需要回写）。
   async function getWarehouse(playerId) {
     try {
       const view = await store.getWarehouse(playerId);
       log.trace('store', 'store.read', 'account.getWarehouse', { playerId });
+      const buckets = view.warehouse.buckets || {};
+      itemsMod.decoratePluginBucket(buckets.rolePlugin);
+      itemsMod.decoratePluginBucket(buckets.skillPlugin);
       return ok({
-        buckets: view.warehouse.buckets,
+        buckets,
         usage: view.usage,
         caps: view.caps,
         counts: view.counts,
@@ -957,6 +967,176 @@ function createAccount(options) {
     return out;
   }
 
+  /* ---------- 2026-11-22：16 积木的**数量配额**（node_quota） ----------
+     口径（用户拍板）：AI 节点只限制玩家能写出什么样的 AI，所以**统计玩家实际使用的积木数量**，
+     不统计后端编译产物的节点数。权威计数在编辑器（积木实例数），随 AI 一起提交 `nodeCounts`；
+     `program.ui.nodeCounts` 是同一份数的持久化副本（编辑器每次保存都会写）。
+     服务端做两件事：① 声明数 ≤ 仓库拥有数（主判定）；② 廉价健全性检查（防明显少报，见 astStructuralCounts）。 */
+  const NODE_META = Object.create(null);
+  for (const n of blueprintMod.catalog()) NODE_META[n.id] = n;   // 16 个节点（含 unlimited 标记）
+  const NODE_COUNT_MAX = 128;                                    // 单类型计数上限（与积木总数上限同量级）
+  // 健全性检查覆盖的类型：AST 里认得出、且"编译产物只会更多不会更少"的结构
+  //   （mark/jump 编译期被重写成 PC 状态机 → AST 里认不出，故不在此列，见报告"局限"）
+  const NODE_SANITY_KEYS = Object.freeze(['if', 'loop', 'ifloop', 'brk', 'random', 'facing', 'gap', 'hp_self', 'hp_foe']);
+
+  // 请求/存档里的 nodeCounts 清洗：只收目录里"有数量"的类型，夹到上限，丢非法值
+  function sanitizeNodeCounts(raw) {
+    const out = {};
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+    for (const [k, v] of Object.entries(raw)) {
+      const meta = NODE_META[k];
+      if (!meta || meta.unlimited === true) continue;
+      const n = Number(v);
+      if (!Number.isFinite(n) || n <= 0) continue;
+      out[k] = Math.min(NODE_COUNT_MAX, Math.floor(n));
+    }
+    return out;
+  }
+
+  // 声明数：请求体 nodeCounts ∪ 程序里持久化的 program.ui.nodeCounts（逐类型取大 → 挡"换一边少报"）
+  function declaredNodeCounts(bodyCounts, program) {
+    const out = sanitizeNodeCounts(program && program.ui ? program.ui.nodeCounts : null);
+    const fromBody = sanitizeNodeCounts(bodyCounts);
+    for (const [k, v] of Object.entries(fromBody)) out[k] = Math.max(out[k] || 0, v);
+    return out;
+  }
+
+  /* 从**编辑器积木树**（program.ui.root）复算每种积木的实际个数 —— 服务端能拿到的最接近"玩家放了几个"的口径。
+     规则与 public/ui/ai-model.js 的 countBlocks 一致：
+       · hp 积木按 who 参数分 hp_self / hp_foe；
+       · 根上一层的「无限循环」（mode=forever）是程序入口的固定外壳，不是玩家放的积木 → 不计；
+       · 只认 16 个节点 id（原始语句/原始条件等只读节点没有配额）。 */
+  function blocksFromUiTree(program) {
+    const root = program && program.ui && Array.isArray(program.ui.root) ? program.ui.root : null;
+    if (!root) return null;                       // 没有 UI 树（旧程序/机器人注入）→ 无法复算
+    const out = {};
+    const add = (id) => { if (id) out[id] = (out[id] || 0) + 1; };
+    const idOf = (n) => {
+      if (!n || typeof n.t !== 'string') return null;
+      if (n.t === 'hp') return n.p && n.p.who === 'foe' ? 'hp_foe' : 'hp_self';
+      return Object.prototype.hasOwnProperty.call(NODE_META, n.t) ? n.t : null;
+    };
+    const visit = (n, isRootChild) => {
+      if (!n || typeof n !== 'object') return;
+      // 根上一层的「无限循环」= 程序入口的固定外壳：**不计数，但里面的积木照常往下数**
+      const shell = !!(isRootChild && n.t === 'loop' && n.p && n.p.mode === 'forever');
+      if (!shell) add(idOf(n));
+      if (n.cond && Array.isArray(n.cond.items)) for (const it of n.cond.items) visit(it && it.node, false);
+      if (n.slots && typeof n.slots === 'object') {
+        for (const k of Object.keys(n.slots)) for (const c of (n.slots[k] || [])) visit(c, false);
+      }
+    };
+    for (const n of root) visit(n, true);
+    return out;
+  }
+
+  // 表达式里出现过的快照路径（健全性检查用；只看 get 节点）
+  function pathsOfExpr(e, out) {
+    const acc = out || [];
+    if (!e || typeof e !== 'object') return acc;
+    if (Array.isArray(e)) { for (const x of e) pathsOfExpr(x, acc); return acc; }
+    if (e.type === 'get' && typeof e.path === 'string') acc.push(e.path);
+    for (const k of Object.keys(e)) {
+      if (k === 'type' || k === 'path') continue;
+      const v = e[k];
+      if (v && typeof v === 'object') pathsOfExpr(v, acc);
+    }
+    return acc;
+  }
+  function isGapExpr(e) {
+    return !!e && e.type === 'arith' && e.op === '-' && e.left && e.left.type === 'get' && e.left.path === 'enemy.x'
+      && e.right && e.right.type === 'get' && e.right.path === 'self.x';
+  }
+
+  /* 编译产物里的结构节点计数（**廉价健全性检查**用，不是主判定）：
+     · if / loop / brk / random 是结构语句，1 个积木至少产出 1 个（编辑器的 if 还可能被「释放技能」
+       与标记状态机额外展开 → AST 只会更多）；
+     · facing / gap / hp_self / hp_foe 按条件里出现的快照路径认（`self.hp` 也会出现在「技能可用」里 →
+       同样只会更多）。
+     因此判据只能是 `声明数 > AST 数` = 明显少报；反过来永远不误杀合法程序。 */
+  function astStructuralCounts(program) {
+    const c = { if: 0, loop: 0, ifloop: 0, brk: 0, random: 0, facing: 0, gap: 0, hp_self: 0, hp_foe: 0 };
+    const visit = (n) => {
+      if (!n || typeof n !== 'object') return;
+      if (Array.isArray(n)) { n.forEach(visit); return; }
+      if (n.type === 'if') { c.if += 1; visit(n.cond); visit(n.then); visit(n.else); return; }
+      if (n.type === 'loop') {
+        c.loop += 1;
+        if (!(n.cond && n.cond.type === 'literal' && n.cond.value === true)) c.ifloop += 1;
+        visit(n.cond); visit(n.body); return;
+      }
+      if (n.type === 'random') { c.random += 1; visit(n.prob); visit(n.then); visit(n.else); return; }
+      if (n.type === 'break') { c.brk += 1; return; }
+      if (n.type === 'cmp') {
+        const paths = pathsOfExpr(n);
+        if (paths.includes('self.facing')) c.facing += 1;
+        if (isGapExpr(n.left) || isGapExpr(n.right)) c.gap += 1;
+        if (paths.includes('self.hp')) c.hp_self += 1;
+        if (paths.includes('enemy.hp')) c.hp_foe += 1;
+        return;
+      }
+      for (const k of Object.keys(n)) {
+        if (k === 'type') continue;
+        const v = n[k];
+        if (v && typeof v === 'object') visit(v);
+      }
+    };
+    visit(program && program.body);
+    return c;
+  }
+
+  /* 配额判定：返回 { details, reasons }（reasons 只进服务端日志，玩家只看到「节点不足」）。
+     判定链（主 → 辅）：
+       ① 需要的数量 need = max(声明 nodeCounts, program.ui 树复算) —— 树复算挡住"只改计数不改树"；
+       ② need ≤ 仓库拥有数（主判定，超了就是 node_quota）；
+       ③ 廉价健全性检查：编译产物里的结构节点数**不应少于** need（声称 3 个 if，AST 里至少要有 3 个
+          if 结构）。AST 侧只会比积木侧多（「释放技能」展开、标记状态机重写、根上主循环），
+          所以这条只用来挡"明显多报/结构对不上"，不会误杀合法程序。 */
+  function nodeQuotaOf(archive, program, bodyCounts) {
+    const declared = declaredNodeCounts(bodyCounts, program);
+    const tree = blocksFromUiTree(program) || {};
+    const owned = ownedNodesOf(archive);
+    const ast = astStructuralCounts(program);
+    const need = { ...declared };
+    for (const [k, v] of Object.entries(sanitizeNodeCounts(tree))) need[k] = Math.max(need[k] || 0, v);
+    const details = [];
+    const reasons = [];
+    // 段位门控（2026-11-22）：积木有段位，玩家只能用自己段位及以下的积木。
+    // 段位缺失（老档案/开发号）按最低段位算，不因缺字段而提权。
+    const tier = (archive && archive.progress && archive.progress.tier) || 'common';
+    const unlockedBlocks = new Set(unlockMod.availableBlocks(tier));
+    for (const [nodeId, n] of Object.entries(need)) {
+      if (!unlockedBlocks.has(nodeId)) {
+        reasons.push(`${nodeId}: 段位 ${tier} 未解锁`);
+        details.push(detailOf('node_tier_locked', '该节点未解锁', `node:${nodeId}`));
+        continue;
+      }
+      const own = owned[nodeId] || 0;
+      if (n > own) {
+        reasons.push(`${nodeId}: 需要 ${n}（声明 ${declared[nodeId] || 0} / 树 ${tree[nodeId] || 0}） > 拥有 ${own}`);
+        details.push(detailOf('node_quota', '节点不足', `node:${nodeId}`));
+        continue;
+      }
+      if (NODE_SANITY_KEYS.includes(nodeId) && n > (ast[nodeId] || 0)) {
+        reasons.push(`${nodeId}: 需要 ${n} > 编译产物里的结构数 ${ast[nodeId] || 0}（对不上）`);
+        details.push(detailOf('node_quota', '节点不足', `node:${nodeId}`));
+      }
+    }
+    return { details, reasons, declared, tree, need, owned, ast };
+  }
+
+  // 配额不通过 → 统一信封（错误码 node_quota，提示只有一句「节点不足」）
+  function nodeQuotaFailure(quota, op, playerId) {
+    log.warn('store', 'store.write', `account.${op} 积木数量不足：${quota.reasons.join('；')}`, {
+      op, playerId, declared: quota.declared,
+    });
+    // 段位未解锁优先报它（否则玩家看到「节点不足」会以为是数量问题）
+    const tierLocked = (quota.details || []).some((d) => d && d.code === 'node_tier_locked');
+    const quotaShort = (quota.details || []).some((d) => d && d.code === 'node_quota');
+    if (tierLocked && !quotaShort) return fail('node_tier_locked', '该节点未解锁', quota.details);
+    return fail('node_quota', '节点不足', quota.details);
+  }
+
   // 跨 AI 独占校验：给定"结果态蓝图用量"不得超仓库拥有量。`excludeAiId` 用于编辑场景（先扣掉自身旧占用）
   function occupancyDetails(archive, ais, excludeAiId) {
     const owned = ownedNodesOf(archive);
@@ -977,17 +1157,25 @@ function createAccount(options) {
   // GET /me/ai/nodes：节点目录（静态）+ 我的拥有/占用/空闲（空闲 = 拥有 − 占用；派生量，不落库）
   async function aiNodes(playerId) {
     try {
-      const archive = await requireArchive(playerId);
+      const arc = await requireArchive(playerId);
+      const archive = arc;
       const view = await store.listAi(playerId);
       const owned = ownedNodesOf(archive);
       const used = usedNodesOf(view.items || []);
-      const inventory = blueprintMod.catalog().map((n) => {
+      // 段位门控（2026-11-22）：只把玩家段位及以下的积木给编辑器——高段位积木整项不下发，
+      //   编辑器据此隐藏；服务端在保存/校验时再拦一次（node_tier_locked）。
+      // 段位缺失按最低段位算。
+      const tier = (archive && archive.progress && archive.progress.tier) || 'common';
+      const allowed = new Set(unlockMod.availableBlocks(tier));
+      const catalog = blueprintMod.catalog().filter((n) => allowed.has(n.id));
+      const inventory = catalog.map((n) => {
         const own = owned[n.id] || 0;
         const use = used[n.id] || 0;
         return { nodeId: n.id, quality: n.quality, category: n.category, owned: own, used: use, free: own - use };
       });
       return ok({
-        catalog: blueprintMod.catalog(),
+        tier,
+        catalog,
         presets: blueprintMod.presets(), // D-178：一键套用的示例蓝图（只用绿档节点）
         limits: blueprintMod.limits,
         inventory,
@@ -1069,6 +1257,9 @@ function createAccount(options) {
       if (status === 'ready') {
         check = validateProgramOf(program, archive.progress.tier);
         if (!check.ok) return fail('ai_invalid', 'AI 程序不合法，无法保存为正式条目（可先「存为草稿」）', check.details);
+        // 2026-11-22：积木数量配额（16 节点）—— 主判定 = 编辑器提交的 nodeCounts vs 仓库拥有数
+        const quota = nodeQuotaOf(archive, program, o.nodeCounts);
+        if (quota.details.length > 0) return nodeQuotaFailure(quota, 'createAi', o.playerId);
         if (hasBp) {
           // D-178⑨：跨 AI 独占 —— 结果态（既有 ready 条目 + 本条目）不得超出仓库拥有量
           const ais = (await store.listAi(o.playerId)).items || [];
@@ -1136,6 +1327,9 @@ function createAccount(options) {
       if (nextStatus === 'ready') {
         check = validateProgramOf(nextProgram, archive.progress.tier);
         if (!check.ok) return fail('ai_invalid', 'AI 程序不合法，无法保存为正式条目（可先「存为草稿」）', check.details);
+        // 2026-11-22：积木数量配额（16 节点）—— 编辑保存同样按 nodeCounts 校验
+        const quota = nodeQuotaOf(archive, nextProgram, o.nodeCounts);
+        if (quota.details.length > 0) return nodeQuotaFailure(quota, 'updateAi', o.playerId);
         if (nextBlueprint) {
           const ais = (await store.listAi(o.playerId)).items || [];
           const details = occupancyDetails(archive, ais.concat([{ aiId: o.aiId, status: 'ready', blueprint: nextBlueprint }]), o.aiId);
@@ -1187,6 +1381,9 @@ function createAccount(options) {
       const archive = await requireArchive(o.playerId);
       const check = validateProgramOf(o.program, archive.progress.tier);
       if (!check.ok) return fail('ai_invalid', 'AI 程序不合法', check.details);
+      // 2026-11-22：实时校验也带配额判定（编辑器"改一下就校验一次"→ 超了就立刻显示「节点不足」）
+      const quota = nodeQuotaOf(archive, o.program, o.nodeCounts);
+      if (quota.details.length > 0) return nodeQuotaFailure(quota, 'validateAi', o.playerId);
       return ok({ ok: true, warnings: check.warnings, stats: check.stats, programHash: check.programHash });
     } catch (err) {
       return toFailure(err, log, 'validateAi');

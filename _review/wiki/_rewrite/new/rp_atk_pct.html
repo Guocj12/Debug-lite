@@ -1,0 +1,12 @@
+<p><b>攻击提升·百分比</b>是角色插件，占用攻击插槽，消耗 {{f:plugin:rp_atk_pct.pointCost}} 点。词条为攻击力乘算，最终攻击等于基础攻击乘 1 与百分比之和。</p>
+<p>家族共 3 个版本，机制一致，按点数与数值分 3 档，最低档为 1 点。</p>
+<h3>版本</h3>
+<table class="wg-tbl">
+<thead><tr><th>点数</th><th>词条</th><th>档位</th></tr></thead>
+<tbody>
+<tr><td>{{f:plugin:rp_atk_pct_c1.pointCost}} 点</td><td>{{f:plugin:rp_atk_pct_c1.affixes.0.label}}</td><td>{{f:plugin:rp_atk_pct_c1.tierShort}}</td></tr>
+<tr><td>{{f:plugin:rp_atk_pct.pointCost}} 点</td><td>{{f:plugin:rp_atk_pct.affixes.0.label}}</td><td>{{f:plugin:rp_atk_pct.tierShort}}</td></tr>
+<tr><td>{{f:plugin:rp_atk_pct_c3.pointCost}} 点</td><td>{{f:plugin:rp_atk_pct_c3.affixes.0.label}}</td><td>{{f:plugin:rp_atk_pct_c3.tierShort}}</td></tr>
+</tbody></table>
+<p>攻击 19 的角色，二档为 22，三档为 24；攻击 19 时三档增量为 +3。</p>
+<p>同一家族的两个版本不能叠加，一件插件只占一个槽。百分比与数值两类词条共用一条聚合链：先求百分比之和，再求数值之和，最后取整一次。</p>

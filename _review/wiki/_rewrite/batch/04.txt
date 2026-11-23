@@ -1,0 +1,59 @@
+===ID sk_mult
+<p><b>增伤</b>是技能通用插件，占用 1 个通用槽，不耗点数。词条为本技能倍率乘算，作用于该技能的全部伤害段。</p>
+<p>技能通用插件共 7 条，均不耗点数，每条占用 1 个通用槽。技能通用槽数量按品质为 0 至 4 个，装不满时空槽保持空闲。</p>
+<h3>通用插件</h3>
+<table class="wg-tbl">
+<thead><tr><th>名称</th><th>词条</th><th>点数</th><th>档位</th></tr></thead>
+<tbody>
+<tr><td>增伤</td><td>本技能倍率 {{f:plugin:sk_mult.affixes.0.signedValue}}</td><td>{{f:plugin:sk_mult.costText}}</td><td>{{f:plugin:sk_mult.tierShort}}</td></tr>
+<tr><td>暴击率</td><td>本技能命中暴击率 {{f:plugin:sk_crit.affixes.0.signedValue}}</td><td>{{f:plugin:sk_crit.costText}}</td><td>{{f:plugin:sk_crit.tierShort}}</td></tr>
+<tr><td>暴击伤害</td><td>暴击倍率 {{f:plugin:sk_critdmg.affixes.0.signedValue}}</td><td>{{f:plugin:sk_critdmg.costText}}</td><td>{{f:plugin:sk_critdmg.tierShort}}</td></tr>
+<tr><td>冷却缩减</td><td>冷却 {{f:plugin:sk_cd_down.affixes.0.signedValue}}，向下取整，下限 1 帧</td><td>{{f:plugin:sk_cd_down.costText}}</td><td>{{f:plugin:sk_cd_down.tierShort}}</td></tr>
+<tr><td>体力消耗</td><td>SP 消耗 {{f:plugin:sk_sp_down.affixes.0.signedValue}}</td><td>{{f:plugin:sk_sp_down.costText}}</td><td>{{f:plugin:sk_sp_down.tierShort}}</td></tr>
+<tr><td>法力消耗</td><td>MP 消耗 {{f:plugin:sk_mp_down.affixes.0.signedValue}}</td><td>{{f:plugin:sk_mp_down.costText}}</td><td>{{f:plugin:sk_mp_down.tierShort}}</td></tr>
+<tr><td>真实伤害</td><td>倍率 {{f:plugin:sk_true.affixes.0.signedValue}} 与 {{f:plugin:sk_true.affixes.1.label}}</td><td>{{f:plugin:sk_true.costText}}</td><td>{{f:plugin:sk_true.tierShort}}</td></tr>
+</tbody></table>
+<h3>叠加</h3>
+<p>倍率按乘算叠加：两条增伤各为 {{f:plugin:sk_mult.affixes.0.onePlusText}}，合计 {{f:plugin:sk_mult.affixes.0.twoStacksText}}。暴击率与角色面板的暴击率加算。暴击伤害按 50% 暴击率折算，期望提升约为 {{f:plugin:sk_critdmg.affixes.0.at50CritText}}。</p>
+<p>冷却与消耗类词条在装配期结算，消耗乘 1.5 并向上取整，冷却加 2 且不低于 4 帧。真实伤害为开关型词条，不与同类叠加。</p>
+
+===ID sk_crit
+<p><b>暴击率</b>是技能通用插件，占用 1 个通用槽，不耗点数。词条为 {{f:plugin:sk_crit.affixes.0.label}}。</p>
+<p>词条只作用于该技能，与角色面板的暴击率加算，合计封顶 100%。档位：{{f:plugin:sk_crit.tierLine}}。</p>
+
+===ID sk_critdmg
+<p><b>暴击伤害</b>是技能通用插件，占用 1 个通用槽，不耗点数。词条为 {{f:plugin:sk_critdmg.affixes.0.label}}。</p>
+<p>词条提高暴击倍率，按 50% 暴击率折算的期望提升约为 {{f:plugin:sk_critdmg.affixes.0.at50CritText}}。档位：{{f:plugin:sk_critdmg.tierLine}}。</p>
+
+===ID sk_sp_down
+<p><b>体力消耗</b>是技能通用插件，占用 1 个通用槽，不耗点数。词条为 {{f:plugin:sk_sp_down.affixes.0.label}}。</p>
+<p>词条作用于近战与位移类技能：体力由 {{f:skill:skill_melee.cost.sp}} 降到 {{f:skill:skill_melee.spMinus}}，装配期乘 1.5 后由 {{f:skill:skill_melee.assembly.cost.sp}} 降到 {{f:skill:skill_melee.spAssemblyMinus}}。档位：{{f:plugin:sk_sp_down.tierLine}}。</p>
+
+===ID sk_mp_down
+<p><b>法力消耗</b>是技能通用插件，占用 1 个通用槽，不耗点数。词条为 {{f:plugin:sk_mp_down.affixes.0.label}}。</p>
+<p>词条作用于平射与定点类技能：法力由 {{f:skill:skill_straight.cost.mp}} 降到 {{f:skill:skill_straight.mpMinus}}，装配期乘 1.5 后由 {{f:skill:skill_straight.assembly.cost.mp}} 降到 {{f:skill:skill_straight.mpAssemblyMinus}}。档位：{{f:plugin:sk_mp_down.tierLine}}。</p>
+
+===ID sk_true
+<p><b>真实伤害</b>是技能通用插件，占用 1 个通用槽，不耗点数。词条为 {{f:plugin:sk_true.affixes.0.label}}，并为技能开启真实伤害。</p>
+<p>真实伤害跳过防御减伤，对高防御目标收益高于普通倍率，对防御为 0 的目标收益低于普通倍率。技能通用槽为 0 至 4 个，该词条与其他通用词条共用槽位。档位：{{f:plugin:sk_true.tierLine}}。</p>
+
+===ID sk_cd_down
+<p><b>冷却缩减</b>是技能通用插件，占用 1 个通用槽，不耗点数。词条为{{f:plugin:sk_cd_down.affixes.0.signedValue}}，结算后向下取整，下限 1 帧。</p>
+<h3>四个模板</h3>
+<table class="wg-tbl">
+<thead><tr><th>模板</th><th>基础冷却</th><th>减 25% 后</th><th>装配期</th><th>不装时</th></tr></thead>
+<tbody>
+<tr><td>近战</td><td>{{f:skill:skill_melee.cd.base}}</td><td>{{f:skill:skill_melee.cd.afterReduction}}</td><td>{{f:skill:skill_melee.cd.assembly}}</td><td>{{f:skill:skill_melee.cd.without}}</td></tr>
+<tr><td>平射</td><td>{{f:skill:skill_straight.cd.base}}</td><td>{{f:skill:skill_straight.cd.afterReduction}}</td><td>{{f:skill:skill_straight.cd.assembly}}</td><td>{{f:skill:skill_straight.cd.without}}</td></tr>
+<tr><td>定点</td><td>{{f:skill:skill_vertical.cd.base}}</td><td>{{f:skill:skill_vertical.cd.afterReduction}}</td><td>{{f:skill:skill_vertical.cd.assembly}}</td><td>{{f:skill:skill_vertical.cd.without}}</td></tr>
+<tr><td>位移</td><td>{{f:skill:skill_displace.cd.base}}</td><td>{{f:skill:skill_displace.cd.afterReduction}}</td><td>{{f:skill:skill_displace.cd.assembly}}</td><td>{{f:skill:skill_displace.cd.without}}</td></tr>
+</tbody></table>
+<h3>结算顺序</h3>
+<ul>
+<li>技能实例化时冷却按品质系数取整，减冷却词条在其后结算：冷却乘 0.75 后向下取整，最低 1 帧。</li>
+<li>装配期顺序固定：消耗乘 1.5，冷却加 2，冷却不低于 4 帧。</li>
+<li>对专属插件同样生效：重锤的冷却为 5，减后为 3，装配期为 5。</li>
+<li>多件按连乘叠加：两件为 0.75 乘 0.75 等于 0.5625，仍需通过下限 1 与装配期的 4 帧约束。</li>
+</ul>
+<p>平射与定点的基础冷却为 2，减后为 1，装配期加 2 后被下限抬回 4，实际出手间隔没有变化。近战与位移的冷却由 {{f:skill:skill_melee.cd.without}} 与 {{f:skill:skill_displace.cd.without}} 降到装配期值。</p>
+<div data-demo="item" data-id="sk_cd_down" data-title="物品图鉴 · 冷却缩减"></div>

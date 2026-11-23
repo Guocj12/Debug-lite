@@ -1,0 +1,96 @@
+
+叠法分两条链：
+角色面板
+走「加算后一次取整」，
+技能链
+走「专属覆盖 + 通用逐个应用」。两条链的上限规则也不一样。
+① 角色面板：先 Σ百分比、再 Σ数值、只取整一次
+最终值 = 基础值 ×（1 + 百分比之和）+ 数值之和，最后四舍五入一次。
+均衡 192 血 + 生命强化·百分比 + 攻击提升·百分比换成血（17%）+ 生命强化·数值（16.15） → 四舍五入(192 × 1.255 + 16.15) = 257。
+百分比加算
+：两件 +8.5% ≠ ×1.085×1.085，而是 ×1.17。
+数值加算
+：两件 +2.55 就是 +5.1。
+五维聚合结果有下限 1。
+② 概率类：加算 + 封顶 100%
+词条
+谁在用
+叠法
+上限
+闪避率
+闪避 / 闪避
+加算；闪避动作再 +0.2
+封顶 1（100%）
+暴击率
+暴击 / 暴击率 / 专属
+面板值 + 技能值加算
+封顶 1（100%）
+吸血
+吸血
+加算
+封顶 1（100%）
+荆棘
+荆棘
+加算
+不封顶
+暴击倍率加成
+致命 / 暴击伤害
+加算（倍率 = 1 + 1.0 + Σ加成）
+不封顶
+低血加攻
+背水
+加算（攻击 ×(1+Σ)）
+不封顶
+③ 技能链：倍率乘算、概率加算
+倍率：
+乘算
+——两件增伤 → 1.085 × 1.085 = 1.177（+17.7%）。
+暴击率 / 暴击倍率：暴击率 / 暴击伤害：
+加算
+，暴击率封顶 1。
+冷却：
+逐件连乘 + 向下取整、下限 1
+，之后还有装配期的 +2 与 ≥4。
+消耗：体力消耗 / 法力消耗：
+按维度乘
+ + 向上取整，之后装配期再 ×1.5 上取整。
+真伤：直接给技能打上真实伤害开关，
+不可叠加
+。
+④ 装配期
+模板
+基础倍率
+基础冷却
+装配期冷却
+装配期消耗
+弹幕等级
+射程/范围
+近战
+1
+{{f:skill:skill_melee.cd.base}}
+{{f:skill:skill_melee.assembly.cooldown}}
+{{f:skill:skill_melee.assembly.costText}}
+{{f:skill:skill_melee.bulletLevel}}
+{{f:skill:skill_melee.rangeText}}
+平射
+1.2
+{{f:skill:skill_straight.cd.base}}
+{{f:skill:skill_straight.assembly.cooldown}}
+{{f:skill:skill_straight.assembly.costText}}
+{{f:skill:skill_straight.bulletLevel}}
+{{f:skill:skill_straight.rangeText}}
+定点
+1
+{{f:skill:skill_vertical.cd.base}}
+{{f:skill:skill_vertical.assembly.cooldown}}
+{{f:skill:skill_vertical.assembly.costText}}
+{{f:skill:skill_vertical.bulletLevel}}
+{{f:skill:skill_vertical.rangeText}}
+位移
+0
+{{f:skill:skill_displace.cd.base}}
+{{f:skill:skill_displace.assembly.cooldown}}
+{{f:skill:skill_displace.assembly.costText}}
+{{f:skill:skill_displace.bulletLevel}}
+{{f:skill:skill_displace.rangeText}}
+装配期固定做三件事：消耗 ×1.5 后向上取整、冷却 +2、冷却硬夹 ≥4。所以「减冷却」和「减耗」的最终效果，永远要看这一列，而不是数据里的原始值。

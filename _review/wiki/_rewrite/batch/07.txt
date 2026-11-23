@@ -1,0 +1,152 @@
+===ID rp_hp_flat
+<p><b>生命强化·数值</b>是角色插件，占用生命插槽，消耗 {{f:plugin:rp_hp_flat.pointCost}} 点。词条为固定生命数值，不乘基础生命。</p>
+<p>家族共 3 个版本，机制一致，按点数与数值分 3 档。2 点档有两个版本，同为 2 点则按数值取高，另一个 2 点版本的数值较低。</p>
+<h3>版本</h3>
+<table class="wg-tbl">
+<thead><tr><th>点数</th><th>词条</th><th>档位</th></tr></thead>
+<tbody>
+<tr><td>{{f:plugin:rp_hp_flat_c1.pointCost}} 点</td><td>{{f:plugin:rp_hp_flat_c1.affixes.0.label}}</td><td>{{f:plugin:rp_hp_flat_c1.tierShort}}</td></tr>
+<tr><td>{{f:plugin:rp_hp_flat_c3.pointCost}} 点</td><td>{{f:plugin:rp_hp_flat_c3.affixes.0.label}}</td><td>{{f:plugin:rp_hp_flat_c3.tierShort}}</td></tr>
+<tr><td>{{f:plugin:rp_hp_flat.pointCost}} 点</td><td>{{f:plugin:rp_hp_flat.affixes.0.label}}</td><td>{{f:plugin:rp_hp_flat.tierShort}}</td></tr>
+</tbody></table>
+<p>基础生命越低，同一份固定数值的相对占比越高。固定数值与百分比共用一条聚合链，最后取整一次。</p>
+<div data-demo="item" data-id="rp_hp_flat" data-title="物品图鉴 · 生命强化"></div>
+
+===ID rp_sp_opt
+<p><b>SP 优化·上限</b>是角色插件，占用体力插槽，消耗 {{f:plugin:rp_sp_opt.pointCost}} 点。词条为体力上限乘算，不改变每帧回复速度。</p>
+<p>家族共 3 个版本，机制一致，按点数与数值分 3 档；3 个版本的点数相同，按数值取最高的版本。</p>
+<h3>版本</h3>
+<table class="wg-tbl">
+<thead><tr><th>点数</th><th>词条</th><th>档位</th></tr></thead>
+<tbody>
+<tr><td>{{f:plugin:rp_sp_opt_c3.pointCost}} 点</td><td>{{f:plugin:rp_sp_opt_c3.affixes.0.label}}</td><td>{{f:plugin:rp_sp_opt_c3.tierShort}}</td></tr>
+<tr><td>{{f:plugin:rp_sp_opt.pointCost}} 点</td><td>{{f:plugin:rp_sp_opt.affixes.0.label}}</td><td>{{f:plugin:rp_sp_opt.tierShort}}</td></tr>
+<tr><td>{{f:plugin:rp_sp_opt_c1.pointCost}} 点</td><td>{{f:plugin:rp_sp_opt_c1.affixes.0.label}}</td><td>{{f:plugin:rp_sp_opt_c1.tierShort}}</td></tr>
+</tbody></table>
+<p>体力上限决定近战与位移类技能的连续释放次数。同一家族的两个版本不能叠加，一件插件只占一个槽。</p>
+
+===ID rp_mp_opt
+<p><b>MP 优化·上限</b>是角色插件，占用法力插槽，消耗 {{f:plugin:rp_mp_opt.pointCost}} 点。词条为法力上限乘算，不改变每帧回复速度。</p>
+<p>家族共 3 个版本，机制一致，按点数与数值分 3 档；3 个版本的点数相同，按数值取最高的版本。</p>
+<h3>版本</h3>
+<table class="wg-tbl">
+<thead><tr><th>点数</th><th>词条</th><th>档位</th></tr></thead>
+<tbody>
+<tr><td>{{f:plugin:rp_mp_opt_c3.pointCost}} 点</td><td>{{f:plugin:rp_mp_opt_c3.affixes.0.label}}</td><td>{{f:plugin:rp_mp_opt_c3.tierShort}}</td></tr>
+<tr><td>{{f:plugin:rp_mp_opt.pointCost}} 点</td><td>{{f:plugin:rp_mp_opt.affixes.0.label}}</td><td>{{f:plugin:rp_mp_opt.tierShort}}</td></tr>
+<tr><td>{{f:plugin:rp_mp_opt_c1.pointCost}} 点</td><td>{{f:plugin:rp_mp_opt_c1.affixes.0.label}}</td><td>{{f:plugin:rp_mp_opt_c1.tierShort}}</td></tr>
+</tbody></table>
+<p>法力上限决定平射与定点类技能的连续释放次数。同一家族的两个版本不能叠加，一件插件只占一个槽。</p>
+
+===ID rp_regen
+<p><b>再生</b>是特殊槽插件，消耗 {{f:plugin:rp_regen.pointCost}} 点，词条为 {{f:plugin:rp_regen.affixes.0.label}}，档位 {{f:plugin:rp_regen.tierLine}}。回复在每帧结算，与吸血的比例回血相互独立。</p>
+<h3>特殊槽插件</h3>
+<table class="wg-tbl">
+<thead><tr><th>名称</th><th>词条</th><th>点数</th><th>档位</th><th>数值</th></tr></thead>
+<tbody>
+<tr><td>再生</td><td>每帧回 {{f:plugin:rp_regen.affixes.0.value}} 点生命</td><td>{{f:plugin:rp_regen.pointCost}}</td><td>{{f:plugin:rp_regen.tierShort}}</td><td>54 帧回 54 点，等于均衡 192 点的 28%</td></tr>
+<tr><td>闪避</td><td>闪避率 {{f:plugin:rp_dodge.affixes.0.signedValue}}</td><td>{{f:plugin:rp_dodge.pointCost}}</td><td>{{f:plugin:rp_dodge.tierShort}}</td><td>与闪避动作的 20% 相加后为 {{f:plugin:rp_dodge.withDodgeActionText}}</td></tr>
+<tr><td>闪避 · 3 点</td><td>闪避率 {{f:plugin:rp_dodge_c3.affixes.0.signedValue}}</td><td>{{f:plugin:rp_dodge_c3.pointCost}}</td><td>{{f:plugin:rp_dodge_c3.tierShort}}</td><td>叠加后为 40.32%</td></tr>
+<tr><td>暴击</td><td>暴击率 {{f:plugin:rp_crit.affixes.0.signedValue}}</td><td>{{f:plugin:rp_crit.pointCost}}</td><td>{{f:plugin:rp_crit.tierShort}}</td><td>基础倍率 2 倍</td></tr>
+<tr><td>暴击 · 3 点</td><td>暴击率 {{f:plugin:rp_crit_c3.affixes.0.signedValue}}</td><td>{{f:plugin:rp_crit_c3.pointCost}}</td><td>{{f:plugin:rp_crit_c3.tierShort}}</td><td>只提高暴击率</td></tr>
+<tr><td>吸血</td><td>吸血 {{f:plugin:rp_lifesteal.affixes.0.signedValue}}</td><td>{{f:plugin:rp_lifesteal.pointCost}}</td><td>{{f:plugin:rp_lifesteal.tierShort}}</td><td>单发 11 点回 1 点</td></tr>
+<tr><td>吸血 · 3 点</td><td>吸血 {{f:plugin:rp_lifesteal_c3.affixes.0.signedValue}}</td><td>{{f:plugin:rp_lifesteal_c3.pointCost}}</td><td>{{f:plugin:rp_lifesteal_c3.tierShort}}</td><td>单发 11 点回 2 点</td></tr>
+<tr><td>荆棘</td><td>受击反弹，攻击者攻击力乘 {{f:plugin:rp_thorns.affixes.0.value}}</td><td>{{f:plugin:rp_thorns.pointCost}}</td><td>{{f:plugin:rp_thorns.tierShort}}</td><td>攻击 36 时反弹 4 点</td></tr>
+<tr><td>荆棘 · 3 点</td><td>受击反弹，攻击者攻击力乘 {{f:plugin:rp_thorns_c3.affixes.0.value}}</td><td>{{f:plugin:rp_thorns_c3.pointCost}}</td><td>{{f:plugin:rp_thorns_c3.tierShort}}</td><td>攻击 36 时反弹 6 点</td></tr>
+<tr><td>致命</td><td>暴击倍率 {{f:plugin:rp_critdmg.affixes.0.signedValue}}</td><td>{{f:plugin:rp_critdmg.pointCost}}</td><td>{{f:plugin:rp_critdmg.tierShort}}</td><td>倍率变为 2.34</td></tr>
+<tr><td>背水</td><td>生命低于 50% 时攻击 {{f:plugin:rp_lowhp.affixes.0.signedValue}}</td><td>{{f:plugin:rp_lowhp.pointCost}}</td><td>{{f:plugin:rp_lowhp.tierShort}}</td><td>攻击 19 时有效攻击 28.69，平砍 11 至 17</td></tr>
+</tbody></table>
+<p>再生在 54 帧的对局中累计回复 54 点生命，占 28% 的满额比例；均衡生命为 {{f:plugin:rp_regen.affixes.0.value}}92 点时，暴击按 2 倍基础倍率结算，吸血在单发 11 点伤害上按比例取整。</p>
+
+===ID rp_sp_regen
+<p><b>体力循环</b>是角色插件，词条 {{f:plugin:rp_sp_regen.affixes.0.label}} 与档位 {{f:plugin:rp_sp_regen.tierLine}}，点数 {{f:plugin:rp_sp_regen.pointCost}} 点。</p>
+<p>模板 2，装入 3，装配期 {{f:plugin:rp_sp_regen.affixes.0.value}}。</p>
+
+===ID rp_mp_regen
+<p><b>法力循环</b>是角色插件，词条 {{f:plugin:rp_mp_regen.affixes.0.label}} 与档位 {{f:plugin:rp_mp_regen.tierLine}}，点数 {{f:plugin:rp_mp_regen.pointCost}} 点。</p>
+<p>模板 2，装入 3，装配期 {{f:plugin:rp_mp_regen.affixes.0.value}}。</p>
+
+===ID rp_critdmg
+<p><b>致命</b>是特殊槽插件，词条为 {{f:plugin:rp_critdmg.affixes.0.label}}，点数 {{f:plugin:rp_critdmg.pointCost}} 点，档位 {{f:plugin:rp_critdmg.tierLine}}。词条提高暴击倍率。</p>
+
+===ID rp_crit
+<p><b>暴击</b>是特殊槽插件，消耗 {{f:plugin:rp_crit.pointCost}} 点。词条为暴击率加成，加算并封顶 100%。</p>
+<p>家族共 2 个版本，机制一致，两版对应 2 档暴击率。</p>
+<h3>版本</h3>
+<table class="wg-tbl">
+<thead><tr><th>点数</th><th>词条</th><th>档位</th></tr></thead>
+<tbody>
+<tr><td>{{f:plugin:rp_crit.pointCost}} 点</td><td>{{f:plugin:rp_crit.affixes.0.label}}</td><td>{{f:plugin:rp_crit.tierShort}}</td></tr>
+<tr><td>{{f:plugin:rp_crit_c3.pointCost}} 点</td><td>{{f:plugin:rp_crit_c3.affixes.0.label}}</td><td>{{f:plugin:rp_crit_c3.tierShort}}</td></tr>
+</tbody></table>
+<p>暴击的基础倍率为 2，命中时伤害乘 2。暴击倍率类词条的价值随暴击率上升，未暴击时倍率加成不生效。</p>
+
+===ID rp_lowhp
+<p><b>背水</b>是特殊槽插件。当前生命低于上限的一半时，攻击力乘 {{f:plugin:rp_lowhp.lowHpMulText}}。</p>
+<h3>触发条件</h3>
+<ul>
+<li>触发判定为当前生命除以上限小于 0.5，取严格小于：96/192 不触发，95/192 触发。</li>
+<li>乘算结果作用在面板攻击上，弹幕、碰撞与撞基地三条路径一并放大。</li>
+<li>词条非概率型，不封顶，多件加算；两件各自给出的倍率相乘后为 {{f:plugin:rp_lowhp.twoStacksMulText}}。</li>
+<li>档位只改数值：绿一档为 40.8% 至 44.9%，青三档为 95.2% 至 102%，标准值为 {{f:plugin:rp_lowhp.affixes.0.v}}。</li>
+</ul>
+<h3>数值</h3>
+<p>攻击 19、生命 49/100 时，倍率 1 与 {{f:plugin:rp_lowhp.lowHpMulText}} 相乘，有效攻击为 28.69。同一刀在对方防御 8、减伤 16.7% 时，原始伤害为 28.69 乘 0.8333 等于 23.9，压缩系数 0.75 后为 17 点；未触发时为 11 点。撞基地为 28.69 乘 0.8 乘 0.3846 等于 8.83，取整后为 8 点。</p>
+<h3>阶跃特性</h3>
+<p>加攻为阶跃而非连续：跨过 50% 那一刻取满额 {{f:plugin:rp_lowhp.affixes.0.value}}，生命继续下降不再提高。</p>
+<div data-demo="item" data-id="rp_lowhp" data-title="物品图鉴 · 背水"></div>
+
+===ID sk_mult
+<p><b>增伤</b>是技能通用插件，占用 1 个通用槽，不耗点数。词条为 {{f:plugin:sk_mult.affixes.0.label}}，档位 {{f:plugin:sk_mult.tierLine}}。</p>
+<h3>通用插件</h3>
+<table class="wg-tbl">
+<thead><tr><th>名称</th><th>词条</th><th>点数</th><th>档位</th></tr></thead>
+<tbody>
+<tr><td>增伤</td><td>本技能倍率 {{f:plugin:sk_mult.affixes.0.signedValue}}</td><td>{{f:plugin:sk_mult.costText}}</td><td>{{f:plugin:sk_mult.tierShort}}</td></tr>
+<tr><td>暴击率</td><td>本技能命中暴击率 {{f:plugin:sk_crit.affixes.0.signedValue}}</td><td>{{f:plugin:sk_crit.costText}}</td><td>{{f:plugin:sk_crit.tierShort}}</td></tr>
+<tr><td>暴击伤害</td><td>暴击倍率 {{f:plugin:sk_critdmg.affixes.0.signedValue}}</td><td>{{f:plugin:sk_critdmg.costText}}</td><td>{{f:plugin:sk_critdmg.tierShort}}</td></tr>
+<tr><td>冷却缩减</td><td>冷却 {{f:plugin:sk_cd_down.affixes.0.signedValue}}</td><td>{{f:plugin:sk_cd_down.costText}}</td><td>{{f:plugin:sk_cd_down.tierShort}}</td></tr>
+<tr><td>体力消耗</td><td>SP 消耗 {{f:plugin:sk_sp_down.affixes.0.signedValue}}</td><td>{{f:plugin:sk_sp_down.costText}}</td><td>{{f:plugin:sk_sp_down.tierShort}}</td></tr>
+<tr><td>法力消耗</td><td>MP 消耗 {{f:plugin:sk_mp_down.affixes.0.signedValue}}</td><td>{{f:plugin:sk_mp_down.costText}}</td><td>{{f:plugin:sk_mp_down.tierShort}}</td></tr>
+<tr><td>真实伤害</td><td>倍率 {{f:plugin:sk_true.affixes.0.signedValue}} 与 {{f:plugin:sk_true.affixes.1.label}}</td><td>{{f:plugin:sk_true.costText}}</td><td>{{f:plugin:sk_true.tierShort}}</td></tr>
+</tbody></table>
+<h3>结算</h3>
+<p>倍率按乘算叠加：两条增伤各为 {{f:plugin:sk_mult.affixes.0.onePlusText}}，合计 {{f:plugin:sk_mult.affixes.0.twoStacksText}}。暴击伤害按 50% 暴击率折算为 {{f:plugin:sk_critdmg.affixes.0.at50CritText}}。冷却缩减只作用于高冷却技能：近战由 {{f:skill:skill_melee.cd.without}} 降到 {{f:skill:skill_melee.cd.assembly}}，位移由 {{f:skill:skill_displace.cd.without}} 降到 {{f:skill:skill_displace.cd.assembly}}，平射与定点受 {{f:consts.assembly.cooldownMin}} 帧下限约束。</p>
+<p>体力消耗把近战与位移的体力由 {{f:skill:skill_melee.cost.sp}} 降到 {{f:skill:skill_melee.spMinus}}，装配期乘 1.5 后由 {{f:skill:skill_melee.assembly.cost.sp}} 降到 {{f:skill:skill_melee.spAssemblyMinus}}；法力消耗把平射与定点的法力由 {{f:skill:skill_straight.cost.mp}} 降到 {{f:skill:skill_straight.mpMinus}}，装配期乘 1.5 后由 {{f:skill:skill_straight.assembly.cost.mp}} 降到 {{f:skill:skill_straight.mpAssemblyMinus}}。</p>
+<p>通用插件共 7 条，各占 1 个通用槽，技能通用槽数量为 0 至 4 个。</p>
+
+===ID sk_crit
+<p><b>暴击率</b>是技能通用插件，占用 1 个通用槽。词条 {{f:plugin:sk_crit.affixes.0.label}}，档位 {{f:plugin:sk_crit.tierLine}}，与面板暴击率加算。</p>
+
+===ID sk_critdmg
+<p><b>暴击伤害</b>是技能通用插件，占用 1 个通用槽。词条 {{f:plugin:sk_critdmg.affixes.0.label}} 与档位 {{f:plugin:sk_critdmg.tierLine}}，按 50% 暴击率折算为 {{f:plugin:sk_critdmg.affixes.0.at50CritText}}。</p>
+
+===ID sk_sp_down
+<p><b>体力消耗</b>是技能通用插件，占用 1 个通用槽。词条 {{f:plugin:sk_sp_down.affixes.0.label}}，档位 {{f:plugin:sk_sp_down.tierLine}}。近战体力由 {{f:skill:skill_melee.cost.sp}} 降到 {{f:skill:skill_melee.spMinus}}，装配期由 {{f:skill:skill_melee.assembly.cost.sp}} 降到 {{f:skill:skill_melee.spAssemblyMinus}}。</p>
+
+===ID sk_mp_down
+<p><b>法力消耗</b>是技能通用插件，占用 1 个通用槽。词条 {{f:plugin:sk_mp_down.affixes.0.label}}，档位 {{f:plugin:sk_mp_down.tierLine}}。平射法力由 {{f:skill:skill_straight.cost.mp}} 降到 {{f:skill:skill_straight.mpMinus}}，装配期由 {{f:skill:skill_straight.assembly.cost.mp}} 降到 {{f:skill:skill_straight.mpAssemblyMinus}}。</p>
+
+===ID sk_true
+<p><b>真实伤害</b>是技能通用插件，占用 1 个通用槽。词条 {{f:plugin:sk_true.affixes.0.label}}，档位 {{f:plugin:sk_true.tierLine}}，并为技能开启真实伤害。真实伤害跳过防御减伤，对高防御目标高于普通倍率，对防御为 0 的目标低于普通倍率。通用槽为 0 至 4 个，该词条与其他通用词条共用槽位。</p>
+
+===ID sk_cd_down
+<p><b>冷却缩减</b>是技能通用插件，占用 1 个通用槽。词条为{{f:plugin:sk_cd_down.affixes.0.signedValue}}，结算时冷却乘 {{f:plugin:sk_cd_down.affixes.0.value}} 并向下取整，下限 1 帧。</p>
+<h3>四个模板</h3>
+<table class="wg-tbl">
+<thead><tr><th>模板</th><th>基础冷却</th><th>减 25% 后</th><th>装配期</th><th>不装时</th></tr></thead>
+<tbody>
+<tr><td>近战</td><td>{{f:skill:skill_melee.cd.base}}</td><td>{{f:skill:skill_melee.cd.afterReduction}}</td><td>{{f:skill:skill_melee.cd.assembly}}</td><td>{{f:skill:skill_melee.cd.without}}</td></tr>
+<tr><td>平射</td><td>{{f:skill:skill_straight.cd.base}}</td><td>{{f:skill:skill_straight.cd.afterReduction}}</td><td>{{f:skill:skill_straight.cd.assembly}}</td><td>{{f:skill:skill_straight.cd.without}}</td></tr>
+<tr><td>定点</td><td>{{f:skill:skill_vertical.cd.base}}</td><td>{{f:skill:skill_vertical.cd.afterReduction}}</td><td>{{f:skill:skill_vertical.cd.assembly}}</td><td>{{f:skill:skill_vertical.cd.without}}</td></tr>
+<tr><td>位移</td><td>{{f:skill:skill_displace.cd.base}}</td><td>{{f:skill:skill_displace.cd.afterReduction}}</td><td>{{f:skill:skill_displace.cd.assembly}}</td><td>{{f:skill:skill_displace.cd.without}}</td></tr>
+</tbody></table>
+<h3>结算顺序</h3>
+<ul>
+<li>技能实例化时冷却按品质系数取整，减冷却词条在其后结算。</li>
+<li>装配期顺序固定：消耗乘 1.5，冷却加 2，冷却不低于 4 帧。</li>
+<li>对专属插件同样生效：重锤的冷却为 5，减后为 3，装配期为 5。</li>
+<li>多件按连乘叠加：两件为 0.75 乘 0.75 等于 0.5625，仍需通过下限 1 与装配期的 4 帧约束。</li>
+</ul>
+<p>平射与定点的基础冷却为 2，减后为 1，装配期加 2 后被下限抬回 4，实际出手间隔没有变化。近战与位移的冷却由 {{f:skill:skill_melee.cd.without}} 与 {{f:skill:skill_displace.cd.without}} 降到装配期值。</p>
+<div data-demo="item" data-id="sk_cd_down" data-title="物品图鉴 · 冷却缩减"></div>
