@@ -35,8 +35,15 @@ const EXTRAS = [
     note: '永远等待、血量极高（8 倍）',
     program: programOf([act('wait')]),
     tune: (entry) => {
+      // 2026-11-23 派生改造：角色五维读取时由 rolls 现算，直接改 stats 不再生效 → 改 rolls.hp。
       const boost = (item) => {
-        if (!item || !item.stats) return;
+        if (!item) return;
+        if (item.rolls && Number.isFinite(item.rolls.hp)) {
+          item.rolls.hp *= 8;
+          if (item.stats) item.stats.hp = Math.round((item.stats.hp || 100) * 8); // 旧快照同步（展示用）
+          return;
+        }
+        if (!item.stats) return;
         item.stats.hp = Math.round((item.stats.hp || 100) * 8);
       };
       (entry.warehouse.buckets.role || []).forEach(boost);

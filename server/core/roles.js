@@ -32,10 +32,15 @@ function makeRoles(logger, itemsApi) {
   function instantiateRole(template, qualityId, rng) {
     const q = qMap[qualityId];
     if (!q) throw new RangeError(`未知品质 ${qualityId}`);
-    const modified = applyTypeModifier(template, rng);
+    // 2026-11-23：与 generateRoleItem 同口径 —— 修饰分配存 rollMod，五维存 rolls（读取时按当前表重算）。
+    const plan = I.rollRoleModifier(template, rng);
+    const modified = I.roleModifiedBase(template, plan);
     const stats = {};
+    const rolls = {};
     for (const k of FLAT_STATS) {
-      const v = Math.round(modified[k] * rng.float(q.statRange[0], q.statRange[1]));
+      const roll = rng.float(q.statRange[0], q.statRange[1]);
+      rolls[k] = roll;
+      const v = Math.round(modified[k] * roll);
       stats[k] = v < 1 ? 1 : v;
     }
     const slotCount = I.rollSlotCount('role', qualityId, rng);
@@ -45,7 +50,7 @@ function makeRoles(logger, itemsApi) {
     const role = {
       charId: `char_${template.id}_${qualityId}`,
       templateId: template.id, name: template.name, type: template.type, quality: qualityId,
-      stats, regen: { mp: template.regen.mp, sp: template.regen.sp },
+      stats, rolls, rollMod: plan, regen: { mp: template.regen.mp, sp: template.regen.sp },
       special: {}, slots, pluginPoints, equipped: [],
     };
     L.debug('roles', 'role.instantiate', `role ${template.id} ${qualityId}`, { templateId: template.id, quality: qualityId });

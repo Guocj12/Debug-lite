@@ -139,13 +139,15 @@ function assemblyOf(loadout, warehouse) {
       if (!p) return;
       // 2026-11-15：补 `points`（点数消耗）与词条数值，前端画强度分档要用，
       //   此前只能靠 id 的 `_c1/_c2/_c3` 后缀猜。
+      // 2026-11-23：词条数值走读取时派生（当前 plugins.json × roll），与面板/仓库同源。
+      const resolved = itemsMod.resolvePlugin(p);
       out.push({
         id: p.id || null,
         name: p.name || null,
         quality: p.quality || null,
         slot: p.slot || s.type || null,
-        points: typeof p.pointCost === 'number' ? p.pointCost : (Array.isArray(p.affixes) ? p.affixes.length : null),
-        affixes: Array.isArray(p.affixes) ? p.affixes : [],
+        points: typeof p.pointCost === 'number' ? p.pointCost : (Array.isArray(resolved.affixes) ? resolved.affixes.length : null),
+        affixes: Array.isArray(resolved.affixes) ? resolved.affixes : [],
       });
     });
     return out;

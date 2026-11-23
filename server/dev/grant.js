@@ -347,9 +347,14 @@ function standardSkillParams(t) {
 }
 
 function standardizeItem(item, plan, quality) {
+  // 2026-11-23 派生改造：标准件 = 系数 1 / 不套类型修饰。写入 stats/params/affixes 快照供旧读兼容，
+  //   同时写 rolls/rollMod/roll，保证读取时按当前表派生出的值与这份标准值一致。
   if (plan.kind === 'role') {
     const base = plan.def.baseStats || {};
     for (const k of FLAT_STATS) item.stats[k] = Math.max(1, Math.round(Number(base[k]) || 0));
+    item.rollMod = { type: 'standard' }; // 标准件不套类型修饰：modifiedBase = baseStats
+    item.rolls = {};
+    for (const k of FLAT_STATS) item.rolls[k] = 1;
     item.regen = {
       mp: plan.def.regen ? plan.def.regen.mp : 0,
       sp: plan.def.regen ? plan.def.regen.sp : 0,
@@ -358,6 +363,8 @@ function standardizeItem(item, plan, quality) {
   }
   if (plan.kind === 'skill') {
     item.params = standardSkillParams(plan.def);
+    item.roll = 1; // k=1：multiplier=round3(base)、cooldown=base
+    delete item.cooldownOverride;
     return item;
   }
   // 插件（rolePlugin / skillPlugin）：词条取注册表标准值（generatePlugin 里是 × 品质系数）
@@ -367,6 +374,7 @@ function standardizeItem(item, plan, quality) {
     params: Object.assign({}, a.params),
   }));
   item.tier = tierAtUnitCoeff(quality);
+  item.roll = 1; // stat 类词条 = round3(base × 1)；int 类读取时保留快照值
   return item;
 }
 
@@ -419,6 +427,7 @@ function applyVariant(item, plan, quality, standard, rng) {
   const coeff = standard ? step.lo : step.lo + (step.hi - step.lo) * rng.float(0, 1);
   item.tier = plan.tier;
   item.affixes = pluginAffixesAt(plan.def, plan.kind, coeff);
+  item.roll = coeff; // 结构变体钉 coeff 后，读取派生必须用同一个 coeff（否则会回到生成时的随机值）
   return item;
 }
 

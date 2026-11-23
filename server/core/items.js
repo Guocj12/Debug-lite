@@ -115,6 +115,178 @@ function affixDef(id) {
   return Object.prototype.hasOwnProperty.call(AFFIXES, id) ? AFFIXES[id] : null;
 }
 
+// ===== 2026-11-23：数值「读取时派生」 =====
+// 旧口径：发放时把最终数（角色五维 / 技能 params / 插件 affixes[].v）冻结进物品，改表不追溯。
+// 新口径：物品只存**浮动系数**（角色每维一个 rolls[k]；技能一个 roll=k；插件一个 roll=coeff），
+//   读取时用**当前数据表**重算：改 server/data/*.json 即可让所有仓库物品一起变，不需要重发。
+// 保留的口径：
+//   · 角色五维是 5 个互相独立的系数（生成时 rand() 在每维循环体内，见 generateRoleItem）；
+//   · 类型修饰的**分配**（特化选了哪个低属性 / 专家 spread 的洗牌顺序）是物品自身属性，
+//     记录在 `rollMod`，读取时用当前 typeModifiers 系数套同一分配 → 改系数会追溯、改分配不会漂移；
+//   · 技能 multiplier 与 cooldown 同源（同一个 k），cooldown 上限/取整与 generateSkillItem 一致；
+//   · 插件整数型词条（roll:"int"）**不参与派生**（取整抹掉了系数信息，见 derivePluginAffixes 显式分支）。
+const FIVE_STATS = FLAT_STATS;
+
+function roundStat(x) {
+  const scale = Math.pow(10, STAT_PRECISION);
+  return Math.round(x * scale) / scale;
+}
+
+// 类型修饰「分配」：与旧 applyTypeModifier 消耗完全相同的随机数，但只记录选择、不乘系数。
+//   balanced → {type:'balanced'}；specialized → {type, high, low}；expert → {type, high, spreadOrder}
+//   spreadOrder[i] = others[i] 使用当前表 spread 的哪一档（存序号而非数值 → 改 spread 系数也会追溯）。
+function rollRoleModifier(template, rng) {
+  if (template.type === 'specialized') {
+    const others = FIVE_STATS.filter((k) => k !== template.highStat);
+    const lowIdx = rng.int(0, others.length - 1);
+    return { type: 'specialized', high: template.highStat, low: others[lowIdx] };
+  }
+  if (template.type === 'expert') {
+    const order = [0, 1, 2, 3];
+    for (let i = order.length - 1; i > 0; i--) {
+      const j = rng.int(0, i);
+      const tmp = order[i];
+      order[i] = order[j];
+      order[j] = tmp;
+    }
+    return { type: 'expert', high: template.highStat, spreadOrder: order };
+  }
+  return { type: 'balanced' };
+}
+
+// 分配 → 每维乘性修饰（系数取自**当前** role-templates.typeModifiers）
+function roleModifierMultipliers(plan) {
+  const mult = {};
+  for (const k of FIVE_STATS) mult[k] = 1;
+  if (!plan) return mult;
+  if (plan.type === 'specialized' && plan.high && plan.low) {
+    mult[plan.high] = TYPE_MODIFIERS.specialized.high;
+    mult[plan.low] = TYPE_MODIFIERS.specialized.low;
+  } else if (plan.type === 'expert' && plan.high && Array.isArray(plan.spreadOrder)) {
+    mult[plan.high] = TYPE_MODIFIERS.expert.high;
+    const others = FIVE_STATS.filter((k) => k !== plan.high);
+    others.forEach((k, idx) => {
+      const si = plan.spreadOrder[idx];
+      mult[k] = TYPE_MODIFIERS.expert.spread[si] === undefined ? 1 : TYPE_MODIFIERS.expert.spread[si];
+    });
+  }
+  return mult;
+}
+
+// modifiedBase = baseStats × 当前类型修饰（`plan` = 物品自身分配；缺省 = 不套修饰）
+function roleModifiedBase(template, plan) {
+  const base = template.baseStats;
+  const mult = roleModifierMultipliers(plan);
+  const out = {};
+  for (const k of FIVE_STATS) out[k] = base[k] * mult[k];
+  return out;
+}
+
+// 角色物品：stats = round(modifiedBase(当前表) × rolls[k])，下限 1（与生成口径一致）
+//   无 rolls / 未知模板 → 原样返回（兼容未迁移物品与裸五维对象）。
+function deriveRoleStats(item) {
+  if (!item || typeof item !== 'object') return item;
+  if (!item.rolls || !item.rollMod) return item;
+  const t = roleMap[item.templateId];
+  if (!t || !t.baseStats) return item;
+  const modified = roleModifiedBase(t, item.rollMod);
+  const stats = {};
+  for (const k of FIVE_STATS) {
+    const roll = item.rolls[k];
+    if (Number.isFinite(roll)) {
+      const v = Math.round(modified[k] * roll);
+      stats[k] = v < 1 ? 1 : v;
+    } else if (item.stats && Number.isFinite(item.stats[k])) {
+      stats[k] = item.stats[k];
+    } else {
+      stats[k] = 1;
+    }
+  }
+  return Object.assign({}, item, { stats });
+}
+
+// 技能物品：params 由当前模板 + roll 现算；cost/range/area/... 一律取模板（不再用物品旧拷贝）。
+//   cooldownOverride：迁移时「倍率与冷却无法由同一个 k 同时满足」的个别件保留原冷却（显式分支）。
+function deriveSkillParams(item) {
+  if (!item || typeof item !== 'object' || !Number.isFinite(item.roll)) return item;
+  const t = skillMap[item.templateId];
+  if (!t) return item;
+  const mech = MECHANICS.types[t.type];
+  if (!mech) return item;
+  const k = item.roll;
+  const out = Object.assign({}, item.params || {});
+  out.multiplier = roundStat(t.baseMultiplier * k);
+  const cost = {};
+  for (const dim of MECHANICS.costDims) cost[dim] = t.baseCost[dim];
+  out.cost = cost;
+  out.cooldown = Number.isFinite(item.cooldownOverride)
+    ? item.cooldownOverride
+    : Math.max(MECHANICS.bounds.minCooldown, Math.round(t.cooldown * k));
+  out.bulletLevel = t.bulletLevel;
+  for (const [field, mode] of Object.entries(mech.params)) {
+    if (mode === 'pair') {
+      out[field] = [t[field][0], t[field][1]];
+    } else if (mode === 'intMin') {
+      const boundKey = `min${field.charAt(0).toUpperCase()}${field.slice(1)}`;
+      const min = MECHANICS.bounds[boundKey] === undefined ? 1 : MECHANICS.bounds[boundKey];
+      out[field] = Math.max(min, Math.round(t[field] * k));
+    } else {
+      out[field] = t[field];
+    }
+  }
+  out.falloff = t.falloff;
+  return Object.assign({}, item, { params: out });
+}
+
+// 插件物品：stat 类词条 v = round3(当前定义 base_v × roll)；整数型词条**保留物品原值**。
+//   ⚠️ 为什么整数型不派生：`roll:"int"` 在生成时 Math.round(base×coeff)，[0.5,1.5) 全部塌成 1，
+//      系数信息不可反推（实测 v 只会是 1 或 2）；再乘一次只会把已有值改错 → 显式保留快照值。
+function derivePluginAffixes(plugin) {
+  if (!plugin || typeof plugin !== 'object') return plugin && plugin.affixes;
+  const affixes = plugin.affixes;
+  if (!Number.isFinite(plugin.roll)) return affixes; // 未迁移物品：回退到快照词条
+  const def = PLUGIN_BY_ID.get(plugin.id);
+  if (!def || !Array.isArray(affixes)) return affixes;
+  const defAffixes = Array.isArray(def.affixes) ? def.affixes : [];
+  let changed = false;
+  const out = affixes.map((a) => {
+    const reg = a && affixDef(a.id);
+    if (!reg) return a;
+    if (reg.roll === 'int') return a; // 显式分支：整数型词条不参与派生（反推不可靠）
+    const base = defAffixes.find((x) => x && x.id === a.id);
+    if (!base || !base.params || !Number.isFinite(base.params.v)) return a;
+    changed = true;
+    return Object.assign({}, a, { params: Object.assign({}, a.params || {}, { v: roundStat(base.params.v * plugin.roll) }) });
+  });
+  return changed ? out : affixes;
+}
+
+// 读取入口：把插件实例解析成「当前表派生后的词条」（buildRolePanel / loadout 共用）
+function resolvePlugin(plugin) {
+  if (!plugin || typeof plugin !== 'object') return plugin;
+  const affixes = derivePluginAffixes(plugin);
+  return affixes === plugin.affixes ? plugin : Object.assign({}, plugin, { affixes });
+}
+
+// 仓库出口装饰：面板/战斗读派生值之外，仓库详情也读同一份派生值（改表后 UI 一起变）。
+//   返回新对象/新数组，不修改存储层返回的原对象（避免内存缓存被就地改写）。
+function decorateWarehouseBuckets(buckets) {
+  if (!buckets || typeof buckets !== 'object') return buckets;
+  const out = Object.assign({}, buckets);
+  if (Array.isArray(buckets.role)) out.role = buckets.role.map((it) => deriveRoleStats(it));
+  if (Array.isArray(buckets.skill)) out.skill = buckets.skill.map((it) => deriveSkillParams(it));
+  for (const kind of ['rolePlugin', 'skillPlugin']) {
+    if (!Array.isArray(buckets[kind])) continue;
+    out[kind] = buckets[kind].map((it) => {
+      if (!it || typeof it !== 'object') return it;
+      const c = Object.assign({}, it);
+      decoratePluginItem(c);
+      return resolvePlugin(c);
+    });
+  }
+  return out;
+}
+
 // 类型修饰（2026-09-28 内容设计 §3.2；**乘性守恒** Π 因子 = 1，schema 强制校验）：
 //   特化 specialized：高属性 ×high（略高），**一个随机低属性** ×low（略低），high×low=1；
 //   专家 expert（README 五档，2026-09-28 用户裁定）：高属性 ×high（极高），其余四维按 spread 洗牌，
@@ -122,29 +294,9 @@ function affixDef(id) {
 //   **无 def 特判**：五维等权，任何维度都可作高/低属性（旧 `excludeLow` 已退役）。
 // 随机消耗顺序冻结：修饰随机（特化 1 int / 专家 3 int）→ 5 次品质系数 float → 插槽数 → 槽类型 → 点数。
 function applyTypeModifier(template, rng) {
-  const base = template.baseStats;
-  const stats = { hp: base.hp, atk: base.atk, def: base.def, sp: base.sp, mp: base.mp };
-  if (template.type === 'specialized') {
-    stats[template.highStat] = base[template.highStat] * TYPE_MODIFIERS.specialized.high;
-    const others = FLAT_STATS.filter((k) => k !== template.highStat);
-    const lowIdx = rng.int(0, others.length - 1);
-    stats[others[lowIdx]] = base[others[lowIdx]] * TYPE_MODIFIERS.specialized.low;
-  } else if (template.type === 'expert') {
-    stats[template.highStat] = base[template.highStat] * TYPE_MODIFIERS.expert.high;
-    const others = FLAT_STATS.filter((k) => k !== template.highStat);
-    const spread = [...TYPE_MODIFIERS.expert.spread];
-    // Fisher–Yates（消耗 3 个 int：i=3→int(0,3)、i=2→int(0,2)、i=1→int(0,1)）
-    for (let i = spread.length - 1; i > 0; i--) {
-      const j = rng.int(0, i);
-      const tmp = spread[i];
-      spread[i] = spread[j];
-      spread[j] = tmp;
-    }
-    others.forEach((k, idx) => {
-      stats[k] = base[k] * spread[idx];
-    });
-  }
-  return stats;
+  // 唯一实现：先掷「分配」（与旧实现消耗同一串随机数），再按当前表系数展开。
+  //   2026-11-23 派生改造后，generateRoleItem 会把分配另存为 rollMod，读取时用同一函数展开。
+  return roleModifiedBase(template, rollRoleModifier(template, rng));
 }
 
 let uidSeq = 0;
@@ -301,11 +453,8 @@ function makeItems(logger, gating) {
     return tierOfValue(rand(rng, q.statRange[0], q.statRange[1]), q);
   }
 
-  // 保留 precision.stat 位小数（精度来自 skill-mechanics.json；非战斗数值）
-  function round2(x) {
-    const scale = Math.pow(10, STAT_PRECISION);
-    return Math.round(x * scale) / scale;
-  }
+  // 保留 precision.stat 位小数（精度来自 skill-mechanics.json；非战斗数值）——与模块级 roundStat 同源
+  const round2 = roundStat;
 
   // 生成角色物品（I-2/I-4；T-RO-7：物品携带模板 regen）
   // 2026-09-16 修正（用户拍板 A）：开箱物品**真正套用类型修饰**——此前只在 roles.instantiateRole 生效，
@@ -313,11 +462,16 @@ function makeItems(logger, gating) {
   function generateRoleItem(template, qualityId, rng) {
     const q = getQuality(qualityId);
     const t = typeof template === 'string' ? roleMap[template] : template;
-    const modified = applyTypeModifier(t, rng); // R-2/R-3 顺序：修饰随机 → 品质系数 → 取整
+    // R-2/R-3 顺序冻结：修饰分配随机 → 5 次品质系数 float → 插槽 → 点数
+    const plan = rollRoleModifier(t, rng);
+    const modified = roleModifiedBase(t, plan);
     const stats = {};
+    const rolls = {};
     for (const k of FLAT_STATS) {
-      const v = Math.round(modified[k] * rand(rng, q.statRange[0], q.statRange[1]));
-      stats[k] = v < 1 ? 1 : v;
+      const roll = rand(rng, q.statRange[0], q.statRange[1]);
+      rolls[k] = roll; // 只存浮动系数；最终值由 deriveRoleStats 读取时用当前表重算
+      const v = Math.round(modified[k] * roll);
+      stats[k] = v < 1 ? 1 : v; // stats 仅作旧存档兼容快照，读取路径不再依赖它
     }
     const slotCount = rollSlotCount('role', qualityId, rng);
     const slots = rollSlots('role', qualityId, t, rng, slotCount);
@@ -325,7 +479,7 @@ function makeItems(logger, gating) {
     const pluginPoints = rollPluginPoints(qualityId, rng);
     const item = {
       uid: `item_${uidSeq++}`, kind: 'role', templateId: t.id, name: t.name, quality: qualityId,
-      slotCount, slots, stats, regen: { mp: t.regen.mp, sp: t.regen.sp },
+      slotCount, slots, stats, rolls, rollMod: plan, regen: { mp: t.regen.mp, sp: t.regen.sp },
       unlockTier: t.unlockTier, pluginPoints,
     };
     L.debug('items', 'items.generate', `role ${t.id} ${qualityId}`, { kind: 'role', templateId: t.id, quality: qualityId });
@@ -366,7 +520,9 @@ function makeItems(logger, gating) {
     const slots = rollSlots('skill', qualityId, t, rng, slotCount);
     const item = {
       uid: `item_${uidSeq++}`, kind: 'skill', templateId: t.id, name: t.name, quality: qualityId,
-      slotCount, slots, params, unlockTier: t.unlockTier,
+      // roll = 唯一品质系数 k；multiplier/cooldown 同源（与旧生成口径一致）。
+      // params 仅作旧存档兼容快照；读取时由 deriveSkillParams 用当前模板 + roll 重算。
+      slotCount, slots, params, roll: k, unlockTier: t.unlockTier,
       // 展示字段（2026-09-28 §6.2）：基础模板的动画/音效键；装上专属插件后由插件覆盖（帧 action 暴露）
       animKey: t.animKey === undefined ? null : t.animKey,
       sfxKey: t.sfxKey === undefined ? null : t.sfxKey,
@@ -412,7 +568,8 @@ function makeItems(logger, gating) {
     const plugin = {
       uid: `item_${uidSeq++}`, kind, id: def.id, name: def.name, desc: def.desc,
       slot: def.slot, category: def.category, quality: qualityId,
-      tier, affixes, unlockTier: def.unlockTier,
+      // roll = 唯一品质系数 coeff；stat 类词条读取时由 derivePluginAffixes 重算（int 类保留快照）。
+      tier, affixes, roll: coeff, unlockTier: def.unlockTier,
     };
     if (kind === 'rolePlugin') {
       // 点数消耗 = **插件定义里的固定 pointCost**（2026-09-28 内容设计 §5.1：与品质/档位解耦，
@@ -744,10 +901,13 @@ function makeItems(logger, gating) {
   //   随机浮动/类型修饰的旧物品数值不等于旧基准 → 不迁移；新物品本来就等于新模板 → 幂等。
   //   只动 hp/def 两维（本轮只调这两维），atk/sp/mp 与词条顺序不变。
   function buildRolePanel(role, plugins) {
-    const r = role || {};
+    // 2026-11-23：有 rolls/rollMod 的角色物品 → 五维按**当前** role-templates 现算（见 deriveRoleStats）；
+    //   裸五维对象 / 未迁移物品原样回退到 r.stats（roles.instantiateRole 等历史调用形状不变）。
+    const r = deriveRoleStats(role || {});
     const list = (plugins || []).filter(Boolean);
     const affixes = [];
-    for (const p of list) for (const a of p.affixes || []) affixes.push(a);
+    // 插件词条同样在读取时派生（stat 类 × roll；int 类保留物品原值）。
+    for (const p of list) for (const a of (resolvePlugin(p).affixes || [])) affixes.push(a);
     // 入参既可以是角色**物品**（五维在 r.stats），也可以是裸五维对象（roles.js 的历史调用）。
     const aggr = applyAffixes(r.stats || r, affixes);
     // regen 目标维度由注册表 def.regen 声明（sp_regen→sp / mp_regen→mp / hp_regen→hp），代码不按 id 分支
@@ -900,6 +1060,9 @@ function makeItems(logger, gating) {
     emptyWarehouse, assemble, disassemble,
     // 家族（2026-11-22）：定义层版本表 + 实例出口装饰（详情面板用）
     pluginFamilyVersionsOf, decoratePluginItem, decoratePluginBucket,
+    // 2026-11-23 派生：物品只存系数，数值在读取时由当前数据表现算
+    rollRoleModifier, roleModifiedBase, deriveRoleStats, deriveSkillParams,
+    derivePluginAffixes, resolvePlugin, decorateWarehouseBuckets, roundStat,
     // 实例自省：当前门控是否参与判定（测试/文档断言用；属性非函数）
     gatingEnabled: gatingOn,
     // 实例级工厂（保证链式调用 withGating(true).withLogger(log) 不丢设置）

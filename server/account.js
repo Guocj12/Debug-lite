@@ -653,9 +653,10 @@ function createAccount(options) {
     try {
       const view = await store.getWarehouse(playerId);
       log.trace('store', 'store.read', 'account.getWarehouse', { playerId });
-      const buckets = view.warehouse.buckets || {};
-      itemsMod.decoratePluginBucket(buckets.rolePlugin);
-      itemsMod.decoratePluginBucket(buckets.skillPlugin);
+      // 2026-11-23：仓库出口也走读取时派生（角色五维 / 技能 params / 插件词条），
+      //   使改 server/data/*.json 后仓库详情与面板/战斗同步变化；返回新对象，不回写存储层。
+      //   插件桶同时补 family/familyVersions（decorateWarehouseBuckets 内调用 decoratePluginItem）。
+      const buckets = itemsMod.decorateWarehouseBuckets(view.warehouse.buckets || {});
       return ok({
         buckets,
         usage: view.usage,

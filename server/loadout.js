@@ -276,13 +276,15 @@ function buildPanel(loadout, opts) {
           const p = findItem(wh, s.pluginUid);
           if (p) plugins.push(p);
         }
-        // 2026-11-22（用户裁定）：数值修正全部写在 server/data 的基础值里 ——
-        //   这里不做任何"内容迁移 / 额外乘区"，物品 params 就是最终值。
-        const stParams = Object.assign({}, sk.params || {});
+        // 2026-11-23（派生改造）：物品只存 roll（k），params 由**当前** skill-templates 现算
+        //   （multiplier/cooldown 同源；cost/range/area/... 取模板）。旧 params 仅作未迁移物品兼容回退。
+        const stParams = Object.assign({}, items.deriveSkillParams(sk).params || {});
         let params = Object.assign({}, stParams);
         if (plugins.length > 0) {
           const base = skills.instantiateSkill(sk.templateId, sk.quality || 'common', STUB_RNG);
-          const applied = skills.applySkillPlugins(Object.assign({}, base, stParams), plugins);
+          // 插件词条读取时按当前 plugins.json 派生（stat 类 × roll；int 类保留原值）
+          const resolved = plugins.map((p) => items.resolvePlugin(p));
+          const applied = skills.applySkillPlugins(Object.assign({}, base, stParams), resolved);
           params = {};
           // 投影白名单：含 specials/castEffects/affixes——否则技能插件的
           //   crit_chance/lifesteal（概率类）、cast_buff（释放类）、stun/knockback/pull/dot/true_dmg（命中类）
@@ -293,8 +295,8 @@ function buildPanel(loadout, opts) {
             if (applied[k] !== undefined) params[k] = applied[k];
           }
           // P2-②：未列入白名单的自定义字段保留透传（聚合投影不丢非标准字段）
-          for (const k of Object.keys(sk.params || {})) {
-            if (params[k] === undefined) params[k] = sk.params[k];
+          for (const k of Object.keys(stParams)) {
+            if (params[k] === undefined) params[k] = stParams[k];
           }
         }
         return { templateId: sk.templateId, uid: sk.uid, params };
