@@ -413,8 +413,97 @@ function uiScale() {
   return stageScale * Math.min(3, window.devicePixelRatio || 1);
 }
 
+/* ----------------------------------------------------------- 全局错误兜底 */
+/* 为什么要有（2026-11-23：「点快速对战卡死」这一轮的教训）：
+   排查这一类"界面还在、但再也不会动"的问题，最贵的是**没有现场**——
+   只要有一处异常从事件回调 / promise 回调里漏出去没被接住，页面就停在最后一帧，
+   用户看到的就是"卡死"，而我们连一句错误文案都拿不到。
+   这里把 window 的 error / unhandledrejection 统一接住：
+     · 一律 console.error（保留原始栈，方便以后再抓）
+     · 同时在界面上留一张可关掉的错误条（同样的消息 5s 内不重复、最多同时 3 条）
+   只做"显示"，不改任何业务流程，也不调用 preventDefault（异常照旧冒到控制台）。 */
+var ERR_LIMIT = 3, ERR_DEDUP_MS = 5000, errShown = 0, errLast = {};
+/* 多条错误叠在同一个竖排容器里（否则后一条正好压在前一条上，只看得到最后一条） */
+function errorStack() {
+  var box = document.getElementById('dl-error-stack');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'dl-error-stack';
+    box.style.cssText = [
+      'position:fixed', 'left:16px', 'right:16px', 'bottom:16px', 'z-index:2147483000',
+      'display:flex', 'flex-direction:column', 'gap:8px', 'align-items:stretch',
+      'max-width:960px', 'margin:0 auto', 'pointer-events:none',
+    ].join(';');
+    (document.body || document.documentElement).appendChild(box);
+  }
+  return box;
+}
+function errorBar(msg, stack) {
+  var bar = document.createElement('div');
+  bar.className = 'dl-error-bar';
+  bar.style.cssText = [
+    'padding:10px 12px 8px',
+    'background:rgba(24,4,10,.96)', 'border:1px solid #ff5c7a', 'border-radius:4px',
+    'box-shadow:0 6px 24px rgba(0,0,0,.55)', 'color:#ffd8e0',
+    'font:12px/1.55 ui-monospace,Consolas,monospace', 'pointer-events:auto',
+  ].join(';');
+  var head = document.createElement('div');
+  head.style.cssText = 'display:flex;gap:10px;align-items:flex-start;';
+  var txt = document.createElement('div');
+  txt.style.cssText = 'flex:1 1 auto;word-break:break-word;color:#ff9db1;font-weight:600;';
+  txt.textContent = '界面出错：' + msg;
+  var x = document.createElement('button');
+  x.textContent = '✕';
+  x.title = '关闭';
+  x.style.cssText = 'flex:0 0 auto;background:transparent;border:0;color:#ff9db1;cursor:pointer;font:14px/1 ui-monospace,monospace;padding:0 2px;';
+  x.addEventListener('click', function () { if (bar.parentNode) bar.parentNode.removeChild(bar); errShown = Math.max(0, errShown - 1); });
+  head.appendChild(txt); head.appendChild(x);
+  bar.appendChild(head);
+  if (stack) {
+    var pre = document.createElement('pre');
+    pre.style.cssText = 'margin:6px 0 0;max-height:132px;overflow:auto;white-space:pre-wrap;word-break:break-word;color:#c9a3ad;font:11px/1.45 ui-monospace,Consolas,monospace;';
+    pre.textContent = String(stack).slice(0, 2000);
+    bar.appendChild(pre);
+  }
+  errorStack().appendChild(bar);
+  return bar;
+}
+/* 对外也可主动上报（页面自己 catch 到但没法恢复时用） */
+function reportError(err, where) {
+  var msg = err && err.message ? String(err.message) : String(err === undefined ? '未知错误' : err);
+  try { console.error('[DL:' + (where || 'error') + ']', err); } catch (e) { }
+  var now = Date.now();
+  if (errLast[msg] && now - errLast[msg] < ERR_DEDUP_MS) return null;
+  errLast[msg] = now;
+  if (errShown >= ERR_LIMIT) return null;
+  errShown += 1;
+  var stack = err && err.stack ? String(err.stack) : '';
+  return errorBar(msg, stack);
+}
+var errorTrapOn = false;
+function installErrorTrap() {
+  if (errorTrapOn) return;
+  errorTrapOn = true;
+  /* 资源加载失败（<img>/<script>/<link>）也会走到 window 的 error 事件，
+     但它 target 不是 window：只记控制台，不弹错误条（否则一张 404 图就盖住界面）。 */
+  window.addEventListener('error', function (ev) {
+    if (ev && ev.target && ev.target !== window && ev.target.tagName) {
+      try { console.warn('[DL:resource] 资源加载失败', ev.target.tagName, ev.target.src || ev.target.href || ''); } catch (e) { }
+      return;
+    }
+    var err = (ev && ev.error) || null;
+    if (!err && ev && ev.message) err = { message: ev.message, stack: (ev.filename || '') + ':' + ev.lineno + ':' + ev.colno };
+    reportError(err || { message: '未知脚本错误' }, 'window.onerror');
+  }, false);
+  window.addEventListener('unhandledrejection', function (ev) {
+    var r = ev && ev.reason;
+    reportError(r || { message: '未处理的 Promise 拒绝' }, 'unhandledrejection');
+  }, false);
+}
+
 /* --------------------------------------------------------------- boot */
 function boot() {
+  installErrorTrap();          /* 先装兜底：boot 里任何异常也要看得见 */
   DL.fitStage();
   window.addEventListener('resize', fitStage);
   startRouter();
@@ -429,7 +518,11 @@ window.DL = {
   Router: { add: addRoute, go: go, render: render, start: startRouter, current: function () { return current; } },
   fetchMe: fetchMe, fetchConfigs: fetchConfigs, fetchWarehouse: fetchWarehouse, invalidate: invalidate,
   esc: esc, clamp: clamp, num: num, pct: pct, h: h,
-  fitStage: fitStage, boot: boot, uiScale: uiScale, stage: function () { return stageScale; }
+  fitStage: fitStage, boot: boot, uiScale: uiScale, stage: function () { return stageScale; },
+  /* 全局错误兜底：core.js 里已自动装到 window 上；页面也可以主动上报 */
+  reportError: reportError, installErrorTrap: installErrorTrap
 };
+/* 尽早就装（不等 boot）：脚本一加载完就生效，DOMContentLoaded 之前抛的错也能显示 */
+try { installErrorTrap(); } catch (e) { }
 return window.DL;
 })();

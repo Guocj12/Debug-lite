@@ -2275,6 +2275,20 @@ async function start(options) {
     server.listen(opts.port || 0, opts.host || DEFAULT_HOST, resolve);
   });
   const port = server.address().port;
+  /* 2026-11-23：对手池判定缓存**后台预热**（性能，纯读）。
+     冷池全量判定实测 10.9~14.6s（server/quickmatch.js candidatePool 上方注释；服务端日志里
+     poolCache:{hits:0,misses:399} 的那几笔就是它）。进程刚起时第一个点「快速对战」的玩家要吃这 10 秒，
+     前端看起来就是"卡在匹配对手页面"。所以服务开始监听之后异步预热一次：
+       · 只填判定缓存：不匹配、不结算、不写盘、不产生任何业务记录；
+       · 延迟默认 2s（先让服务能正常应答），失败只记 warn；
+       · 定时器 unref()：单测/CLI 这类短命进程不会被它拖住。
+     opts.noWarmPool / opts.warmPoolDelayMs 可关闭或调整（测试用）。 */
+  if (runtime.quick && typeof runtime.quick.warmPoolCache === 'function' && opts.noWarmPool !== true) {
+    const warmTimer = setTimeout(() => {
+      Promise.resolve(runtime.quick.warmPoolCache()).catch(() => { });
+    }, Number.isInteger(opts.warmPoolDelayMs) ? opts.warmPoolDelayMs : 2000);
+    if (warmTimer.unref) warmTimer.unref();
+  }
   return {
     server,
     port,

@@ -676,12 +676,42 @@ function createQuickMatch(options) {
     }
   }
 
+  /* ---------- 对手池判定缓存的后台预热（2026-11-23） ----------
+   * 为什么：冷池全量判定实测 10.9~14.6s（见 candidatePool 上方注释），而**进程刚起**和
+   *   **缓存整体过期**之后的第一场，都要现算这一遍 —— 谁先点「快速对战」谁吃这 10 秒，
+   *   前端表现就是"卡在匹配对手页面"（headless Edge + CDP 实测：热池 46~170ms，
+   *   冷池 2985ms / 10563ms，日志 poolCache:{hits:0,misses:399}）。
+   * 这里提供一个**纯预热**入口：只填判定缓存，不匹配、不结算、不写盘、不产生任何业务记录。
+   * selfId = null → 不排除任何玩家，与真实请求共享同一份 per-player 判定结果。
+   * 失败只记 warn（预热不该影响正常匹配：失败时首场仍按原路径现算）。 */
+  let warmPoolRunning = false;
+  async function warmPoolCache() {
+    if (warmPoolRunning) return { skipped: 'running' };
+    warmPoolRunning = true;
+    const t0 = nowFn();
+    try {
+      const r = await candidatePool(null);
+      const elapsedMs = nowFn() - t0;
+      log.info('ranked', 'quick.pool.warm',
+        `对手池判定缓存预热完成（${elapsedMs}ms，候选 ${r.poolSize}，命中 ${r.cache.hits} / 未命中 ${r.cache.misses}）`,
+        { poolSize: r.poolSize, cache: r.cache, elapsedMs });
+      return { poolSize: r.poolSize, cache: r.cache, elapsedMs };
+    } catch (err) {
+      log.warn('store', 'store.error',
+        `对手池预热失败（不影响正常匹配，首场仍会现算全量判定）：${err && err.message ? err.message : err}`, {});
+      return { error: err && err.message ? err.message : String(err) };
+    } finally {
+      warmPoolRunning = false;
+    }
+  }
+
   return {
     store, config, run, findOpponent, loadLeaderboard, candidatePool,
     /* 2026-11-23 性能：抽池判定缓存（见 candidatePool 上方注释）。
-       clear = 显式失效（测试/运维）；stats = 命中计数观测。 */
+       clear = 显式失效（测试/运维）；stats = 命中计数观测；warm = 起服后后台预热。 */
     clearPoolCache,
     poolCacheStats: () => ({ size: poolCache.size, hits: poolCacheHits, misses: poolCacheMisses, ttlMs: POOL_CACHE_TTL_MS }),
+    warmPoolCache,
   };
 }
 

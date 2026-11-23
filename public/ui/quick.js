@@ -25,13 +25,34 @@
 
 var Quick = (function () {
 
-/* SLOW_HINT_MS：匹配超过这个时长就露出「仍在匹配…（已 Xs）」+「重试」。
-   为什么需要（2026-11-23）：服务端 quick/run 在并发时会线性变慢（实测 4 场并发 → 单场 11.6s），
-   此前这里只有一行计时，用户无法区分"还在跑"和"已经卡死"，也没有任何可操作的重试入口。
-   超时上限在 core.js 的 api() 里（30s，error.code='timeout'）。 */
-var SLOW_HINT_MS = 8000;
+/* SLOW_HINT_MS：匹配超过这个时长就露出「仍在匹配…（已 Xs）」。
+   NOTE_MS：2.5s 就补一句"服务端正在跑这一场"——用户最先炸的是"点了没反应"，
+   2.5 秒内必须有"确实在干活"的解释（2026-11-23 真实浏览器复现结论，见下）。
+   LATE_MS：15s 之后文案再升一档（这一档才是"真的偏慢"）。
 
-var S = { host: null, slot: null, busy: false, started: false, err: null, attempt: 0, t0: 0 };
+   为什么（2026-11-23 复现结论，headless Edge + CDP 真实点击实测）：
+     前端这条链路本身**不卡**（点击 → 进战斗 100~300ms，全程无异常、无长任务、
+     Runtime.evaluate 从不超时、DOM 一直可读）。真正让用户"卡在匹配对手页面"的只有一种情况：
+     **服务端 quick/run 很慢**。服务端日志实测两种耗时：
+       · 热池（对手池判定缓存命中）：46~170ms（日志 poolCache:{hits:400,misses:1}）
+       · 冷池（进程刚起 / 缓存 30 分钟过期 / 并发排队）：2985ms、10563ms
+         （日志 poolCache:{hits:0,misses:399}，代码注释实测 10.9~14.6s）
+     也就是说：**空闲一段时间后点第一场，就是 10 秒上下的纯等待**。
+     而这 10 秒里，旧界面只有一行从 0.0s 开始跳的计时——没有任何解释，用户读到的就是"卡死"。
+     更糟的是 8 秒时露出的「重试」会**放弃这一笔**再发一笔：服务端对同一 seed 并不幂等
+     （实测同 seed 连发两次 → 两个不同 battleId、两次都结算、积分各变一次），
+     于是"重试"既救不回等待，又白打一场（积分/掉落已经落账，用户没看见）。
+   所以这一版的三件事：
+     ① 立刻解释（2.5s / 8s / 15s 三级文案），让等待可读；
+     ② 在飞的「重试」只**排队**，绝不放弃当前这一笔（当前这笔成功就直接进战斗）；
+     ③ 30s 超时不再直接判失败：先去 /me/records 找回**已经结算完的这一场**并进它的回放
+        （超时 ≠ 没开成；这样既不丢积分也不重复打）。 */
+var NOTE_MS = 2500;
+var SLOW_HINT_MS = 8000;
+var LATE_MS = 15000;
+
+var S = { host: null, slot: null, busy: false, started: false, err: null, attempt: 0, t0: 0,
+  retryQueued: false, recovering: false };
 
 function el(tag, cls, html) { return DL.h(tag, cls, html); }
 
@@ -116,10 +137,30 @@ function mount(host, query) {
 
 function unmount() {
   S.host = null; S.slot = null; S.started = false; S.busy = false;
+  S.retryQueued = false; S.recovering = false;
+}
+
+/* 在飞的「重试」只排队，不另发一笔：当前这笔成功就直接进战斗，
+   失败（含超时）时由 finishFail() 自动再发。这样"重试"不会把一场已经结算的对局丢掉。 */
+function queueRetry() {
+  if (S.recovering) return;                 /* 正在核对超时的那一场：这时再发一笔就是重复对局 */
+  if (!S.busy) { start(null, true); return; }
+  S.retryQueued = true;
+  paint();
 }
 
 function paint() {
   if (!S.slot) return;
+  if (S.recovering && !S.err) {
+    /* 30s 超时后的"核对"态：这一笔可能已经结算完了，先去战绩里找，绝不提示重试 */
+    S.slot.innerHTML =
+      '<div class="quick-state">' +
+        '<div class="qs-title">正在确认结果</div>' +
+        '<div class="qs-bar"><i></i></div>' +
+        '<div class="qs-sub">30 秒没有收到回包，正在核对这一场是否已经开成…</div>' +
+      '</div>';
+    return;
+  }
   if (S.err) {
     S.slot.innerHTML =
       '<div class="quick-state">' +
@@ -130,7 +171,7 @@ function paint() {
           '<button class="btn ghost" data-hub>回主界面</button>' +
         '</div>' +
       '</div>';
-    S.slot.querySelector('[data-retry]').addEventListener('click', function () { S.err = null; start(null, true); });
+    S.slot.querySelector('[data-retry]').addEventListener('click', function () { S.err = null; S.retryQueued = false; start(null, true); });
     S.slot.querySelector('[data-hub]').addEventListener('click', function () { DL.Router.go('hub'); });
     return;
   }
@@ -139,29 +180,121 @@ function paint() {
       '<div class="qs-title">正在匹配对手</div>' +
       '<div class="qs-bar"><i></i></div>' +
       '<div class="qs-sub" data-ms></div>' +
-      /* 8 秒后才露出来的「仍在匹配 + 重试」：默认 hidden，由 start() 的计时器在 SLOW_HINT_MS 时摘掉 */
+      /* 2.5s：先给"确实在干活"的解释（服务端一次 quick/run 要跑完一整场并结算） */
+      '<div class="qs-sub" data-note hidden>服务端正在结算这一场，结果出来会直接进战斗</div>' +
+      /* 8s：仍未回 → 说明偏慢，并明确"重试不会多发一场" */
       '<div class="qs-slow" data-slow hidden>' +
-        '<div class="qs-sub">仍在匹配…（已 <b data-slow-ms>8.0</b>s）</div>' +
-        '<div class="qs-acts"><button class="btn ghost sm" data-retry>重试</button></div>' +
+        '<div class="qs-sub">仍在匹配…（已 <b data-slow-ms>8.0</b>s）· 首次匹配 / 服务端刚空闲过会更慢（约 10 秒）</div>' +
+        '<div class="qs-acts">' +
+          '<button class="btn ghost sm" data-retry' + (S.retryQueued ? ' disabled' : '') + '>' +
+            (S.retryQueued ? '已排队重试…' : '还没好就重试') +
+          '</button>' +
+          '<button class="btn ghost sm" data-hub2>回主界面</button>' +
+        '</div>' +
+        (S.retryQueued
+          ? '<div class="qs-sub" data-queued>已排队：这一笔返回后若失败会自动重试（不会重复打一场）</div>'
+          : '') +
       '</div>' +
+      /* 15s：再升一档，避免"到底有没有在跑"的怀疑 */
+      '<div class="qs-sub" data-late hidden style="color:#ffcf8e">等待偏慢（已 <b data-late-ms>15.0</b>s）：这一笔仍在进行，最长 30 秒会给明确结果</div>' +
     '</div>';
   var retry = S.slot.querySelector('[data-retry]');
-  if (retry) {
-    retry.addEventListener('click', function () {
-      /* force：上一笔请求可能还挂着（S.busy 仍为 true），重试必须能重新发起 */
-      start(null, true);
-    });
+  if (retry) retry.addEventListener('click', queueRetry);
+  var hub2 = S.slot.querySelector('[data-hub2]');
+  if (hub2) hub2.addEventListener('click', function () { DL.Router.go('hub'); });
+}
+
+/* 失败收口：排队过重试就自动再来一笔（只在**这一笔真的结束**之后才发） */
+function finishFail(msg) {
+  S.err = msg;
+  S.recovering = false;
+  if (S.retryQueued) {
+    S.retryQueued = false;
+    try { console.warn('[quick] 上一笔失败 → 按排队重试再来一笔：' + msg); } catch (e) { }
+    start(null, true);
+    return;
   }
+  paint();
+}
+
+/* 超时找回（2026-11-23）：quick/run 超时 **不等于** 这一场没开成——
+   服务端可能已经把对局跑完并结算了，只是响应没赶上客户端的 30s。
+   这时如果直接给"失败 + 重试"，用户会丢一场（积分/掉落已落账、战斗没看到），
+   点重试还会再打一场（服务端对同 seed 不幂等）。所以先按 /me/records 把这一场找回来：
+   最近一条 quick 记录、且落账时间不早于本次请求开始（-3s 容差）→ 直接进它的回放。 */
+function pickSettledRecord(recR, t0) {
+  if (!recR || !recR.ok) return null;
+  var list = (recR.data && recR.data.records) || [];
+  for (var i = 0; i < list.length; i++) {
+    var it = list[i];
+    if (!it || !it.battleId) continue;
+    if (it.mode !== 'quick') continue;
+    if (it.mySide && it.mySide !== 'p1') continue;         /* 快速对战里请求者恒为 p1 */
+    if (typeof it.at === 'number' && it.at < t0 - 3000) continue;  /* 这一笔之前的老局不算 */
+    return it;
+  }
+  return null;
+}
+function summaryOfRecovered(rec) {
+  var result = rec.result === 'win' || rec.result === 'loss' || rec.result === 'draw' ? rec.result : null;
+  return {
+    source: 'quick',
+    replayId: rec.battleId, battleId: rec.battleId,
+    result: result || undefined,
+    winner: rec.result === 'win' ? 'p1' : (rec.result === 'loss' ? 'p2' : 'draw'),
+    mySide: 'p1',
+    ticks: rec.ticks, frames: rec.ticks,
+    /* 积分：只剩战绩里的 delta（before/after 让结算屏用战绩补，界面显示 — 而不是假数字） */
+    self: { nickname: '', publicId: '', tier: '', pointsBefore: null, pointsAfter: null,
+            delta: typeof rec.pointsDelta === 'number' ? rec.pointsDelta : null },
+    opponent: { nickname: rec.opponentNickname || rec.opponentPublicId || '',
+                publicId: rec.opponentPublicId || '', tier: rec.tierAfter || '' },
+    drops: [],                       /* 已发放的掉落拿不回来，宁可空着也不编 */
+    recovered: true, recoveredAt: Date.now()
+  };
+}
+function recoverSettled(attempt, t0) {
+  S.recovering = true;                 /* 核对期间保持 busy + 专门的界面：不允许再发一笔 */
+  S.busy = true;
+  paint();
+  DL.get('/api/v1/me/records?limit=5&since=0', { silent: true, timeoutMs: 8000 }).then(function (recR) {
+    if (attempt !== S.attempt) return;
+    var rec = pickSettledRecord(recR, t0);
+    if (!rec) {
+      /* 没找到 → 这一场确实没开成：给明确的失败 + 重试 */
+      S.busy = false;
+      finishFail('匹配超时（30 秒没有回应），本场未开成，请重试');
+      return;
+    }
+    try {
+      S.busy = false;
+      S.recovering = false;
+      BattleEmbed.store.save(summaryOfRecovered(rec));
+      DL.invalidate(['me', 'configs']);
+      DL.toast('这一场其实已经开成，正在进入战斗', 'ok');
+      DL.Router.go('battle?replay=' + encodeURIComponent(rec.battleId) + '&mode=quick', true);
+    } catch (e) {
+      try { console.error('[quick] 找回对局后进入战斗失败:', e); } catch (e2) { }
+      S.busy = false;
+      finishFail('这一场已经开成，但进入战斗失败（' + rec.battleId + '）');
+    }
+  }).catch(function (e) {
+    if (attempt !== S.attempt) return;
+    try { console.warn('[quick] 超时找回失败:', e); } catch (e2) { }
+    S.busy = false;
+    finishFail('匹配超时（30 秒没有回应），本场未开成，请重试');
+  });
 }
 
 /* 发真请求。成功 → 落摘要 → 进战斗承载（#/battle?replay=ID），历史用 replace 覆盖 #/quick，
    这样在战斗屏按后退不会又触发一场匹配。
 
-   2026-11-23（匹配页卡死修复）——三条兜底，缺一条就可能永久停在「正在匹配对手」：
+   2026-11-23（匹配页卡死修复，第二轮）——这几条兜底缺一条就可能停在「正在匹配对手」：
      ① S.attempt 代次：重试/重新发起后，旧请求的迟到响应一律作废（不再跳转、不再覆盖界面）；
      ② .then 里 try/catch：摘要/落摘要/路由任一步抛错 → 落「匹配成功但进入战斗失败」+ 重试按钮；
-        此前 S.busy 已置 false 却既不 paint 也不跳转，界面就永远停在匹配中；
-     ③ api() 的 30s 超时（core.js）→ r.error.code='timeout' → 明确的失败文案。 */
+     ③ api() 的 30s 超时（core.js）→ error.code='timeout' → 先**找回**已结算的这一场，再决定是否失败；
+     ④ 发请求本身同步抛错（fetch/localStorage/JSON 之类的极端情况）也要落错误态：
+        否则 S.busy 永远为 true、界面停在匹配中且**没有任何请求在飞**——那才是真"卡死"。 */
 function start(seed, force) {
   if (S.busy && !force) {
     /* 已经有一笔在飞：不要再发一笔，但也不能留白屏 —— 重画匹配态即可
@@ -171,6 +304,8 @@ function start(seed, force) {
   }
   S.busy = true;
   S.err = null;
+  S.retryQueued = false;
+  S.recovering = false;
   S.t0 = Date.now();
   var attempt = ++S.attempt;
   paint();
@@ -180,11 +315,21 @@ function start(seed, force) {
     var sec = (Date.now() - S.t0) / 1000;
     var msEl = S.slot.querySelector('[data-ms]');
     if (msEl) msEl.textContent = sec.toFixed(1) + 's';
+    if (sec * 1000 >= NOTE_MS) {
+      var noteEl = S.slot.querySelector('[data-note]');
+      if (noteEl && noteEl.hasAttribute('hidden')) noteEl.removeAttribute('hidden');
+    }
     if (sec * 1000 >= SLOW_HINT_MS) {
       var slowEl = S.slot.querySelector('[data-slow]');
       if (slowEl && slowEl.hasAttribute('hidden')) slowEl.removeAttribute('hidden');
       var slowMsEl = S.slot.querySelector('[data-slow-ms]');
       if (slowMsEl) slowMsEl.textContent = sec.toFixed(1);
+    }
+    if (sec * 1000 >= LATE_MS) {
+      var lateEl = S.slot.querySelector('[data-late]');
+      if (lateEl && lateEl.hasAttribute('hidden')) lateEl.removeAttribute('hidden');
+      var lateMsEl = S.slot.querySelector('[data-late-ms]');
+      if (lateMsEl) lateMsEl.textContent = sec.toFixed(1);
     }
   }, 120);
   var stopTick = function () { clearInterval(tick); };
@@ -192,7 +337,19 @@ function start(seed, force) {
   var body = {};
   if (seed) body.seed = seed;                  /* seed 只用于复现同一场（截图/复盘），不影响随机性 */
 
-  DL.post('/api/v1/quick/run', body, { silent: true }).then(function (r) {
+  var req;
+  try {
+    req = DL.post('/api/v1/quick/run', body, { silent: true });
+  } catch (e) {
+    /* 同步抛错：请求根本没发出去。绝不能让界面停在"匹配中"（此前 S.busy 会永远为 true） */
+    stopTick();
+    S.busy = false;
+    try { console.error('[quick] 请求发不出去:', e); } catch (e2) { }
+    finishFail('匹配请求没能发出（客户端异常），请重试');
+    return;
+  }
+
+  req.then(function (r) {
     stopTick();
     /* 迟到响应：已经被"重试"取代的那一代，直接丢弃（对局已在服务端结算，界面不再跟着它跳） */
     if (attempt !== S.attempt) {
@@ -203,16 +360,17 @@ function start(seed, force) {
     try {
       if (!r.ok) {
         var code = r.error && r.error.code;
-        S.err = code === 'timeout'
-          ? '匹配超时（30 秒没有回应），请重试'
-          : (code === 'network' ? '连不上服务器，请重试' : '没有匹配到对手');
-        paint();
+        if (code === 'timeout') {
+          /* 超时 ≠ 没开成：先找回已结算的这一场（找回失败才落失败态） */
+          recoverSettled(attempt, S.t0);
+          return;
+        }
+        finishFail(code === 'network' ? '连不上服务器，请重试' : '没有匹配到对手');
         return;
       }
       var d = r.data || {};
       if (!d.replayId && !d.battleId) {
-        S.err = '这一场没有开成';
-        paint();
+        finishFail('这一场没有开成');
         return;
       }
       BattleEmbed.store.save(summaryOf(d));
@@ -220,20 +378,18 @@ function start(seed, force) {
       DL.invalidate(['me', 'configs']);
       DL.Router.go('battle?replay=' + encodeURIComponent(d.replayId || d.battleId) + '&mode=quick', true);
     } catch (e) {
-      /* 兜底：任何一步抛错都不允许把页面留在匹配中（这就是本 bug 的现场） */
+      /* 兜底：任何一步抛错都不允许把页面留在匹配中 */
       S.busy = false;
-      S.err = '匹配成功但进入战斗失败';
       try { console.error('[quick] 进入战斗失败:', e); } catch (e2) { }
-      paint();
+      finishFail('匹配成功但进入战斗失败');
     }
   }).catch(function (e) {
     /* 理论上 api() 永不 reject（网络/超时都折成 {ok:false}）；这里只兜"promise 本身炸了"的极端情况 */
     stopTick();
     if (attempt !== S.attempt) return;
     S.busy = false;
-    S.err = '匹配失败（客户端异常），请重试';
     try { console.error('[quick] 匹配请求异常:', e); } catch (e2) { }
-    paint();
+    finishFail('匹配失败（客户端异常），请重试');
   });
 }
 
@@ -242,6 +398,7 @@ function start(seed, force) {
 function rerun() {
   S.started = false;
   S.err = null;
+  S.recovering = false;
   var cur = (location.hash || '').replace(/^#\/?/, '').split('?')[0];
   if (cur === 'quick') { start(); return; }
   DL.Router.go('quick', true);
