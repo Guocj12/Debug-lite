@@ -5783,9 +5783,18 @@ function rosterSig(item) {
   }
   return ex || skn || '—';
 }
+/* 2026-11-23：演练名单标签 = 昵称 · 段位 · 积分（option value 仍是 nickname，dev/match 靠它找人） */
+const ROSTER_TIER_CN = { common: '绿', rare: '蓝', epic: '紫', legendary: '橙', mythic: '青' };
 function rosterLabel(item) {
+  if (item && typeof item.label === 'string' && item.label) return item.label;   /* 服务端已给「昵称 · 段位 · 积分」 */
+  const nick = item && item.nickname ? item.nickname : '?';
+  if (item && item.tier) {
+    const cn = ROSTER_TIER_CN[item.tier] || item.tier;
+    const pts = typeof item.points === 'number' ? item.points : '—';
+    return nick + ' · ' + cn + ' · ' + pts;
+  }
   const nm = item && item.role && item.role.name ? item.role.name : '';
-  return (item && item.nickname ? item.nickname : '?') + ' · ' + nm + ' · ' + rosterSig(item);
+  return nick + ' · ' + nm + ' · ' + rosterSig(item);
 }
 async function loadRoster() {
   const r = await api('/api/v1/dev/roster');

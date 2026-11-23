@@ -312,6 +312,20 @@ function storeWanted(opts, env) {
   return false;
 }
 
+// 2026-11-23：bench 账号（[gbpoc]\d+w\d+b\d+）计数 —— dev roster 播种守卫用。
+//   只读内存索引（store.index.get），不读档案；索引不可用 → 0（回退旧的"总是播种"）。
+function benchAccountCount(store) {
+  const re = /^[gbpoc]\d+w\d+b\d+$/i;
+  const index = store && store.index;
+  if (!index || typeof index.get !== 'function' || typeof index.playerIds !== 'function') return 0;
+  let n = 0;
+  for (const pid of index.playerIds()) {
+    const entry = index.get(pid);
+    if (entry && re.test(String(entry.nickname || ''))) n += 1;
+  }
+  return n;
+}
+
 // 环境变量读取（§2/§7）：DL_DATA_DIR / DL_STORE / DL_ADMIN_TOKEN / DL_LEGACY_STATELESS / DL_CORS_ORIGIN
 // C5 修复（2026-09-19）：显式注入是**覆盖层**——未提供的键回退真实 `process.env`（空对象不再整体屏蔽，
 //   否则 `start({env:{}})` 会把 store/legacyStateless/CORS 全部重置为相反值）。
@@ -484,17 +498,30 @@ async function createRuntime(logger, options) {
     //   （server/dev/roster.js：真实档案 + 服务端权威仓库 + 已校验的正式 AI；用于把 20 个技能的特效全打出来）。
     //   放在 store 装配完成之后 → 与 `node server/dev/roster.js --seed` 走同一个 ensure()，同进程持锁，
     //   不会与运行中的服务抢单进程锁；失败只记 warn，不影响服务启动。
+    // 2026-11-23：播种守卫 —— 库里已有 bench 账号（[gbpoc]\d+w\d+b\d+）时不再建 20 个 devroster 号
+    //   （否则每次重启都把池子从 400 撑到 420，并覆盖 400 条的 dev-roster.json）。
+    //   DL_DEV_ROSTER_SEED=0 强制跳过 / =1 强制播种 / 缺省 = bench 计数为 0 才播种。
     if (String(env.DL_DEV_ROSTER || '') === '1') {
       try {
-        const rosterDev = require('./dev/roster.js');
-        const seeded = await rosterDev.ensure({ store: rt.store, logger });
-        const rosterDataDir = rt.store.dataDir || storeMod.resolveDataDir(opts.dataDir, env);
-        rosterDev.writeManifest(rosterDataDir, seeded.accounts);
-        logger.info('store', 'store.write',
-          `dev roster 就绪（新建 ${seeded.created} / 更新 ${seeded.updated} / 跳过 ${seeded.skipped}）`, {
-            op: 'devRoster.ensure', accounts: seeded.accounts.length,
-            created: seeded.created, updated: seeded.updated, skipped: seeded.skipped, dataDir: rosterDataDir,
-          });
+        const benchAccounts = benchAccountCount(rt.store);
+        const seedPref = String(env.DL_DEV_ROSTER_SEED || '').toLowerCase();
+        const shouldSeed = seedPref === '1' ? true : (seedPref === '0' ? false : benchAccounts === 0);
+        if (!shouldSeed) {
+          logger.info('store', 'store.skip',
+            `dev roster 播种跳过（bench 账号 ${benchAccounts} 个，DL_DEV_ROSTER_SEED=${seedPref || 'auto'}）`, {
+              op: 'devRoster.skip', benchAccounts, seedPref: seedPref || 'auto',
+            });
+        } else {
+          const rosterDev = require('./dev/roster.js');
+          const seeded = await rosterDev.ensure({ store: rt.store, logger });
+          const rosterDataDir = rt.store.dataDir || storeMod.resolveDataDir(opts.dataDir, env);
+          rosterDev.writeManifest(rosterDataDir, seeded.accounts);
+          logger.info('store', 'store.write',
+            `dev roster 就绪（新建 ${seeded.created} / 更新 ${seeded.updated} / 跳过 ${seeded.skipped}）`, {
+              op: 'devRoster.ensure', accounts: seeded.accounts.length,
+              created: seeded.created, updated: seeded.updated, skipped: seeded.skipped, dataDir: rosterDataDir,
+            });
+        }
       } catch (err) {
         logger.warn('store', 'store.error', `dev roster 落地失败（不影响服务启动）：${err && err.message ? err.message : err}`, {
           op: 'devRoster.ensure', code: (err && err.code) || null,
@@ -540,11 +567,13 @@ function createHandler(logger, extraRoutes, runtime) {
         const store = rt.store;
         if (!store) return failStatus(503, 'store_off', '存储层未开启');
         const rows = [];
+        const tierCnOf = { common: '绿', rare: '蓝', epic: '紫', legendary: '橙', mythic: '青' };
         const ids = store.listPlayerIds();
         for (const pid of ids) {
           const a = await store.loadArchive(pid);
           if (!a) continue;
-          if (!/^(roster\d+|tank|walker|dodger)$/i.test(String(a.nickname || ''))) continue;
+          // 2026-11-23：dev roster 扩到 400 个 bench 账号（[gbpoc]\d+w\d+b\d+）；老 20 人白名单保留
+          if (!/^(roster\d+|tank|walker|dodger|[gbpoc]\d+w\d+b\d+)$/i.test(String(a.nickname || ''))) continue;
           const active = archiveFx.activeSlot(a);
           let loadout = null;
           if (active && active.snapshot && active.snapshot.hash) {
@@ -552,14 +581,29 @@ function createHandler(logger, extraRoutes, runtime) {
             if (rankedMod.isUsableSnapshot(snap)) loadout = snap[rankedMod.RAW_SNAPSHOT_FIELD] || snap;
           }
           const asm = loadout ? quickmatchMod.assemblyOf(loadout, a.warehouse) : null;
+          const tier = (a.progress && a.progress.tier) || null;
+          const points = (a.rating && Number.isFinite(a.rating.points)) ? a.rating.points : null;
           rows.push({
             nickname: a.nickname, publicId: a.publicId, playerId: a.playerId,
+            tier, points,
+            // 2026-11-23：展示标签「昵称 · 段位 · 积分」（前端下拉直接用；manifest 同口径）
+            label: `${a.nickname} · ${tierCnOf[tier] || tier || '—'} · ${points === null ? '—' : points}`,
             role: asm && asm.role ? asm.role : null,
             rolePlugins: asm ? asm.rolePlugins : [],
             skills: asm ? asm.skills : [],
           });
         }
-        rows.sort((x, y) => String(x.nickname).localeCompare(String(y.nickname)));
+        // 2026-11-23：下拉顺序 = 段位低→高、段内积分高→低，同分再按昵称
+        const unlockApi = require('./core/unlock.js');
+        rows.sort((x, y) => {
+          const xi = unlockApi.tierIndex(x.tier), yi = unlockApi.tierIndex(y.tier);
+          const tx = xi === null ? -1 : xi, ty = yi === null ? -1 : yi;
+          if (tx !== ty) return tx - ty;
+          const px = typeof x.points === 'number' ? x.points : -1;
+          const py = typeof y.points === 'number' ? y.points : -1;
+          if (px !== py) return py - px;
+          return String(x.nickname).localeCompare(String(y.nickname));
+        });
         return { status: 200, payload: okEnvelope({ roster: rows }, logger) };
       },
     },
