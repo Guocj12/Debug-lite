@@ -335,7 +335,7 @@ function standardSkillParams(t) {
   const params = {
     multiplier: round2(t.baseMultiplier),
     cost,
-    cooldown: t.cooldown,
+    cooldown: Math.max(MECHANICS.bounds.minCooldown, t.cooldown),
     bulletLevel: t.bulletLevel,
   };
   for (const [field, mode] of Object.entries(mech.params)) {
@@ -368,11 +368,12 @@ function standardizeItem(item, plan, quality) {
     return item;
   }
   // 插件（rolePlugin / skillPlugin）：词条取注册表标准值（generatePlugin 里是 × 品质系数）
-  item.affixes = (plan.def.affixes || []).map((a) => ({
-    id: a.id,
-    desc: a.desc,
-    params: Object.assign({}, a.params),
-  }));
+  //   `noRoll:true` 词条不随品质浮动 → 标准件与生成器都写定义值（v 不变）
+  item.affixes = (plan.def.affixes || []).map((a) => {
+    const out = { id: a.id, desc: a.desc, params: Object.assign({}, a.params) };
+    if (a.noRoll === true) out.noRoll = true;
+    return out;
+  });
   item.tier = tierAtUnitCoeff(quality);
   item.roll = 1; // stat 类词条 = round3(base × 1)；int 类读取时保留快照值
   return item;
@@ -394,10 +395,14 @@ function pluginAffixesAt(def, kind, coeff) {
     const reg = AFFIX_BY_ID[a.id];
     if (!reg) continue; // 未登记词条：generatePlugin 只 warn 并跳过 → 此处同样跳过（不落脏数据）
     if (wantDomain && reg.domain && reg.domain !== 'both' && reg.domain !== wantDomain) continue;
-    const v = reg.roll === 'int'
-      ? Math.round(Number(a.params.v) * coeff)
-      : roundStat(Number(a.params.v) * coeff);
-    affixes.push({ id: a.id, desc: a.desc, params: Object.assign({}, a.params, { v }) });
+    const v = a.noRoll === true
+      ? Number(a.params.v) // 固定词条：不乘 coeff（含变体件）
+      : (reg.roll === 'int'
+        ? Math.round(Number(a.params.v) * coeff)
+        : roundStat(Number(a.params.v) * coeff));
+    const out = { id: a.id, desc: a.desc, params: Object.assign({}, a.params, { v }) };
+    if (a.noRoll === true) out.noRoll = true;
+    affixes.push(out);
   }
   return affixes;
 }

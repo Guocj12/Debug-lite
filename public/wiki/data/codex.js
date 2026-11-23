@@ -145,7 +145,7 @@ window.WIKI_CODEX = {
    "tiers": [],
    "tiersText": "—",
    "lines": [
-    "回复 MP 2 / SP 2 每帧"
+    "回复 MP 1 / SP 1 每帧"
    ],
    "kv": [
     [
@@ -154,7 +154,7 @@ window.WIKI_CODEX = {
     ],
     [
      "ATK",
-     19
+     13
     ],
     [
      "DEF",
@@ -190,7 +190,7 @@ window.WIKI_CODEX = {
    "tiers": [],
    "tiersText": "—",
    "lines": [
-    "回复 MP 2 / SP 2 每帧"
+    "回复 MP 1 / SP 1 每帧"
    ],
    "kv": [
     [
@@ -199,7 +199,7 @@ window.WIKI_CODEX = {
     ],
     [
      "ATK",
-     12
+     8
     ],
     [
      "DEF",
@@ -235,7 +235,7 @@ window.WIKI_CODEX = {
    "tiers": [],
    "tiersText": "—",
    "lines": [
-    "回复 MP 2 / SP 2 每帧"
+    "回复 MP 1 / SP 1 每帧"
    ],
    "kv": [
     [
@@ -244,7 +244,7 @@ window.WIKI_CODEX = {
     ],
     [
      "ATK",
-     28
+     20
     ],
     [
      "DEF",
@@ -280,7 +280,7 @@ window.WIKI_CODEX = {
    "tiers": [],
    "tiersText": "—",
    "lines": [
-    "回复 MP 2 / SP 2 每帧"
+    "回复 MP 1 / SP 1 每帧"
    ],
    "kv": [
     [
@@ -289,7 +289,7 @@ window.WIKI_CODEX = {
     ],
     [
      "ATK",
-     13
+     9
     ],
     [
      "DEF",
@@ -325,7 +325,7 @@ window.WIKI_CODEX = {
    "tiers": [],
    "tiersText": "—",
    "lines": [
-    "回复 MP 2 / SP 2 每帧"
+    "回复 MP 1 / SP 1 每帧"
    ],
    "kv": [
     [
@@ -334,7 +334,7 @@ window.WIKI_CODEX = {
     ],
     [
      "ATK",
-     13
+     9
     ],
     [
      "DEF",
@@ -370,7 +370,7 @@ window.WIKI_CODEX = {
    "tiers": [],
    "tiersText": "—",
    "lines": [
-    "回复 MP 2 / SP 2 每帧"
+    "回复 MP 1 / SP 1 每帧"
    ],
    "kv": [
     [
@@ -379,7 +379,7 @@ window.WIKI_CODEX = {
     ],
     [
      "ATK",
-     13
+     9
     ],
     [
      "DEF",
@@ -415,7 +415,7 @@ window.WIKI_CODEX = {
    "tiers": [],
    "tiersText": "—",
    "lines": [
-    "回复 MP 2 / SP 2 每帧"
+    "回复 MP 1 / SP 1 每帧"
    ],
    "kv": [
     [
@@ -424,7 +424,7 @@ window.WIKI_CODEX = {
     ],
     [
      "ATK",
-     11
+     8
     ],
     [
      "DEF",
@@ -460,7 +460,7 @@ window.WIKI_CODEX = {
    "tiers": [],
    "tiersText": "—",
    "lines": [
-    "回复 MP 2 / SP 2 每帧"
+    "回复 MP 1 / SP 1 每帧"
    ],
    "kv": [
     [
@@ -469,7 +469,7 @@ window.WIKI_CODEX = {
     ],
     [
      "ATK",
-     36
+     25
     ],
     [
      "DEF",
@@ -505,7 +505,7 @@ window.WIKI_CODEX = {
    "tiers": [],
    "tiersText": "—",
    "lines": [
-    "回复 MP 2 / SP 2 每帧"
+    "回复 MP 1 / SP 1 每帧"
    ],
    "kv": [
     [
@@ -514,7 +514,7 @@ window.WIKI_CODEX = {
     ],
     [
      "ATK",
-     11
+     8
     ],
     [
      "DEF",
@@ -550,7 +550,7 @@ window.WIKI_CODEX = {
    "tiers": [],
    "tiersText": "—",
    "lines": [
-    "回复 MP 2 / SP 2 每帧"
+    "回复 MP 1 / SP 1 每帧"
    ],
    "kv": [
     [
@@ -559,7 +559,7 @@ window.WIKI_CODEX = {
     ],
     [
      "ATK",
-     11
+     8
     ],
     [
      "DEF",
@@ -595,7 +595,7 @@ window.WIKI_CODEX = {
    "tiers": [],
    "tiersText": "—",
    "lines": [
-    "回复 MP 2 / SP 2 每帧"
+    "回复 MP 1 / SP 1 每帧"
    ],
    "kv": [
     [
@@ -604,7 +604,7 @@ window.WIKI_CODEX = {
     ],
     [
      "ATK",
-     11
+     8
     ],
     [
      "DEF",
@@ -670,7 +670,7 @@ window.WIKI_CODEX = {
    },
    "family": true,
    "members": 3,
-   "pick": "适合：点数预算紧就选 1 点版（攻击 +8.5%），吃满就选 3 点版（攻击 +25.5%），中间那档是折中。",
+   "pick": "适合：点数预算紧就选 1 点版（攻击 +8.5%），吃满就选 3 点版（攻击 +15%），中间那档是折中。",
    "versions": [
     {
      "id": "rp_atk_pct_c1",
@@ -707,13 +707,13 @@ window.WIKI_CODEX = {
      "id": "rp_atk_pct",
      "points": 2,
      "pointsText": "2 点",
-     "effect": "攻击 +17%",
-     "value": 0.17,
+     "effect": "攻击 +10%",
+     "value": 0.1,
      "quality": "rare",
      "qualityCn": "蓝",
      "tiersText": "1 / 2 / 3",
-     "line": "点数 2 · 攻击 +17%",
-     "note": "攻击 +17%（标准值，随品质浮动）",
+     "line": "点数 2 · 攻击 +10%",
+     "note": "攻击 +10%（标准值，随品质浮动）",
      "slotCn": "攻击槽",
      "icon": {
       "kind": "rolePlugin",
@@ -724,9 +724,9 @@ window.WIKI_CODEX = {
       "affixes": [
        {
         "id": "atk_pct",
-        "desc": "攻击 +17%",
+        "desc": "攻击 +10%",
         "params": {
-         "v": 0.17
+         "v": 0.1
         }
        }
       ],
@@ -738,13 +738,13 @@ window.WIKI_CODEX = {
      "id": "rp_atk_pct_c3",
      "points": 3,
      "pointsText": "3 点",
-     "effect": "攻击 +25.5%",
-     "value": 0.255,
+     "effect": "攻击 +15%",
+     "value": 0.15,
      "quality": "epic",
      "qualityCn": "紫",
      "tiersText": "1 / 2 / 3",
-     "line": "点数 3 · 攻击 +25.5%",
-     "note": "攻击 +25.5%（标准值，随品质浮动）",
+     "line": "点数 3 · 攻击 +15%",
+     "note": "攻击 +15%（标准值，随品质浮动）",
      "slotCn": "攻击槽",
      "icon": {
       "kind": "rolePlugin",
@@ -755,9 +755,9 @@ window.WIKI_CODEX = {
       "affixes": [
        {
         "id": "atk_pct",
-        "desc": "攻击 +25.5%",
+        "desc": "攻击 +15%",
         "params": {
-         "v": 0.255
+         "v": 0.15
         }
        }
       ],
@@ -802,7 +802,7 @@ window.WIKI_CODEX = {
       "id": "atk_flat",
       "desc": "攻击 +2.55",
       "params": {
-       "v": 2.55
+       "v": 1.78
       }
      }
     ],
@@ -818,7 +818,7 @@ window.WIKI_CODEX = {
      "points": 1,
      "pointsText": "1 点",
      "effect": "攻击 +2.55",
-     "value": 2.55,
+     "value": 1.78,
      "quality": "common",
      "qualityCn": "绿",
      "tiersText": "1 / 2 / 3",
@@ -836,7 +836,7 @@ window.WIKI_CODEX = {
         "id": "atk_flat",
         "desc": "攻击 +2.55",
         "params": {
-         "v": 2.55
+         "v": 1.78
         }
        }
       ],
@@ -849,7 +849,7 @@ window.WIKI_CODEX = {
      "points": 1,
      "pointsText": "1 点",
      "effect": "攻击 +1.275",
-     "value": 1.275,
+     "value": 0.89,
      "quality": "common",
      "qualityCn": "绿",
      "tiersText": "1 / 2 / 3",
@@ -867,7 +867,7 @@ window.WIKI_CODEX = {
         "id": "atk_flat",
         "desc": "攻击 +1.275",
         "params": {
-         "v": 1.275
+         "v": 0.89
         }
        }
       ],
@@ -880,7 +880,7 @@ window.WIKI_CODEX = {
      "points": 3,
      "pointsText": "3 点",
      "effect": "攻击 +3.825",
-     "value": 3.825,
+     "value": 2.68,
      "quality": "epic",
      "qualityCn": "紫",
      "tiersText": "1 / 2 / 3",
@@ -898,7 +898,7 @@ window.WIKI_CODEX = {
         "id": "atk_flat",
         "desc": "攻击 +3.825",
         "params": {
-         "v": 3.825
+         "v": 2.68
         }
        }
       ],
@@ -1364,7 +1364,7 @@ window.WIKI_CODEX = {
     "affixes": [
      {
       "id": "sp_cap",
-      "desc": "体力上限 +25.5%",
+      "desc": "SP 上限 +25.5%",
       "params": {
        "v": 0.255
       }
@@ -1375,19 +1375,19 @@ window.WIKI_CODEX = {
    },
    "family": true,
    "members": 3,
-   "pick": "适合：3 版都是 1 点，同点数不用取舍，直接拿数值最高的那版（体力上限 +25.5%）。",
+   "pick": "适合：3 版都是 1 点，同点数不用取舍，直接拿数值最高的那版（SP 上限 +25.5%）。",
    "versions": [
     {
      "id": "rp_sp_opt_c3",
      "points": 1,
      "pointsText": "1 点",
-     "effect": "体力上限 +25.5%",
+     "effect": "SP 上限 +25.5%",
      "value": 0.255,
      "quality": "common",
      "qualityCn": "绿",
      "tiersText": "1 / 2 / 3",
-     "line": "点数 1 · 体力上限 +25.5%",
-     "note": "体力上限 +25.5%（标准值，随品质浮动）",
+     "line": "点数 1 · SP 上限 +25.5%",
+     "note": "SP 上限 +25.5%（标准值，随品质浮动）",
      "slotCn": "体力槽",
      "icon": {
       "kind": "rolePlugin",
@@ -1398,7 +1398,7 @@ window.WIKI_CODEX = {
       "affixes": [
        {
         "id": "sp_cap",
-        "desc": "体力上限 +25.5%",
+        "desc": "SP 上限 +25.5%",
         "params": {
          "v": 0.255
         }
@@ -1412,13 +1412,13 @@ window.WIKI_CODEX = {
      "id": "rp_sp_opt",
      "points": 1,
      "pointsText": "1 点",
-     "effect": "体力上限 +17%",
+     "effect": "SP 上限 +17%",
      "value": 0.17,
      "quality": "common",
      "qualityCn": "绿",
      "tiersText": "1 / 2 / 3",
-     "line": "点数 1 · 体力上限 +17%",
-     "note": "体力上限 +17%（标准值，随品质浮动）",
+     "line": "点数 1 · SP 上限 +17%",
+     "note": "SP 上限 +17%（标准值，随品质浮动）",
      "slotCn": "体力槽",
      "icon": {
       "kind": "rolePlugin",
@@ -1429,7 +1429,7 @@ window.WIKI_CODEX = {
       "affixes": [
        {
         "id": "sp_cap",
-        "desc": "体力上限 +17%",
+        "desc": "SP 上限 +17%",
         "params": {
          "v": 0.17
         }
@@ -1443,13 +1443,13 @@ window.WIKI_CODEX = {
      "id": "rp_sp_opt_c1",
      "points": 1,
      "pointsText": "1 点",
-     "effect": "体力上限 +8.5%",
+     "effect": "SP 上限 +8.5%",
      "value": 0.085,
      "quality": "common",
      "qualityCn": "绿",
      "tiersText": "1 / 2 / 3",
-     "line": "点数 1 · 体力上限 +8.5%",
-     "note": "体力上限 +8.5%（标准值，随品质浮动）",
+     "line": "点数 1 · SP 上限 +8.5%",
+     "note": "SP 上限 +8.5%（标准值，随品质浮动）",
      "slotCn": "体力槽",
      "icon": {
       "kind": "rolePlugin",
@@ -1460,7 +1460,7 @@ window.WIKI_CODEX = {
       "affixes": [
        {
         "id": "sp_cap",
-        "desc": "体力上限 +8.5%",
+        "desc": "SP 上限 +8.5%",
         "params": {
          "v": 0.085
         }
@@ -1646,7 +1646,7 @@ window.WIKI_CODEX = {
     "affixes": [
      {
       "id": "mp_cap",
-      "desc": "法力上限 +25.5%",
+      "desc": "MP 上限 +25.5%",
       "params": {
        "v": 0.255
       }
@@ -1657,19 +1657,19 @@ window.WIKI_CODEX = {
    },
    "family": true,
    "members": 3,
-   "pick": "适合：3 版都是 1 点，同点数不用取舍，直接拿数值最高的那版（法力上限 +25.5%）。",
+   "pick": "适合：3 版都是 1 点，同点数不用取舍，直接拿数值最高的那版（MP 上限 +25.5%）。",
    "versions": [
     {
      "id": "rp_mp_opt_c3",
      "points": 1,
      "pointsText": "1 点",
-     "effect": "法力上限 +25.5%",
+     "effect": "MP 上限 +25.5%",
      "value": 0.255,
      "quality": "common",
      "qualityCn": "绿",
      "tiersText": "1 / 2 / 3",
-     "line": "点数 1 · 法力上限 +25.5%",
-     "note": "法力上限 +25.5%（标准值，随品质浮动）",
+     "line": "点数 1 · MP 上限 +25.5%",
+     "note": "MP 上限 +25.5%（标准值，随品质浮动）",
      "slotCn": "法力槽",
      "icon": {
       "kind": "rolePlugin",
@@ -1680,7 +1680,7 @@ window.WIKI_CODEX = {
       "affixes": [
        {
         "id": "mp_cap",
-        "desc": "法力上限 +25.5%",
+        "desc": "MP 上限 +25.5%",
         "params": {
          "v": 0.255
         }
@@ -1694,13 +1694,13 @@ window.WIKI_CODEX = {
      "id": "rp_mp_opt",
      "points": 1,
      "pointsText": "1 点",
-     "effect": "法力上限 +17%",
+     "effect": "MP 上限 +17%",
      "value": 0.17,
      "quality": "common",
      "qualityCn": "绿",
      "tiersText": "1 / 2 / 3",
-     "line": "点数 1 · 法力上限 +17%",
-     "note": "法力上限 +17%（标准值，随品质浮动）",
+     "line": "点数 1 · MP 上限 +17%",
+     "note": "MP 上限 +17%（标准值，随品质浮动）",
      "slotCn": "法力槽",
      "icon": {
       "kind": "rolePlugin",
@@ -1711,7 +1711,7 @@ window.WIKI_CODEX = {
       "affixes": [
        {
         "id": "mp_cap",
-        "desc": "法力上限 +17%",
+        "desc": "MP 上限 +17%",
         "params": {
          "v": 0.17
         }
@@ -1725,13 +1725,13 @@ window.WIKI_CODEX = {
      "id": "rp_mp_opt_c1",
      "points": 1,
      "pointsText": "1 点",
-     "effect": "法力上限 +8.5%",
+     "effect": "MP 上限 +8.5%",
      "value": 0.085,
      "quality": "common",
      "qualityCn": "绿",
      "tiersText": "1 / 2 / 3",
-     "line": "点数 1 · 法力上限 +8.5%",
-     "note": "法力上限 +8.5%（标准值，随品质浮动）",
+     "line": "点数 1 · MP 上限 +8.5%",
+     "note": "MP 上限 +8.5%（标准值，随品质浮动）",
      "slotCn": "法力槽",
      "icon": {
       "kind": "rolePlugin",
@@ -1742,7 +1742,7 @@ window.WIKI_CODEX = {
       "affixes": [
        {
         "id": "mp_cap",
-        "desc": "法力上限 +8.5%",
+        "desc": "MP 上限 +8.5%",
         "params": {
          "v": 0.085
         }
@@ -2171,9 +2171,9 @@ window.WIKI_CODEX = {
     "affixes": [
      {
       "id": "dodge_chance",
-      "desc": "闪避率 +14.53%",
+      "desc": "闪避率 +8%",
       "params": {
-       "v": 0.1453
+       "v": 0.08
       }
      }
     ],
@@ -2182,19 +2182,19 @@ window.WIKI_CODEX = {
    },
    "family": true,
    "members": 2,
-   "pick": "适合：点数预算紧就选 3 点版（闪避率 +14.53%），吃满就选 5 点版（闪避率 +20.32%）。",
+   "pick": "适合：点数预算紧就选 3 点版（闪避率 +8%），吃满就选 5 点版（闪避率 +10%）。",
    "versions": [
     {
      "id": "rp_dodge",
      "points": 3,
      "pointsText": "3 点",
-     "effect": "闪避率 +14.53%",
-     "value": 0.1453,
+     "effect": "闪避率 +8%",
+     "value": 0.08,
      "quality": "epic",
      "qualityCn": "紫",
      "tiersText": "1 / 2 / 3",
-     "line": "点数 3 · 闪避率 +14.53%",
-     "note": "闪避率 +14.53%（标准值，随品质浮动；累加封顶 100%）",
+     "line": "点数 3 · 闪避率 +8%",
+     "note": "闪避率 +8%（标准值，随品质浮动；乘法叠加，叠越多边际收益越低）",
      "slotCn": "特殊槽",
      "icon": {
       "kind": "rolePlugin",
@@ -2205,9 +2205,9 @@ window.WIKI_CODEX = {
       "affixes": [
        {
         "id": "dodge_chance",
-        "desc": "闪避率 +14.53%",
+        "desc": "闪避率 +8%",
         "params": {
-         "v": 0.1453
+         "v": 0.08
         }
        }
       ],
@@ -2219,13 +2219,13 @@ window.WIKI_CODEX = {
      "id": "rp_dodge_c3",
      "points": 5,
      "pointsText": "5 点",
-     "effect": "闪避率 +20.32%",
-     "value": 0.2032,
+     "effect": "闪避率 +10%",
+     "value": 0.1,
      "quality": "common",
      "qualityCn": "绿",
      "tiersText": "1 / 2 / 3",
-     "line": "点数 5 · 闪避率 +20.32%",
-     "note": "闪避率 +20.32%（标准值，随品质浮动）",
+     "line": "点数 5 · 闪避率 +10%",
+     "note": "闪避率 +10%（标准值，随品质浮动；乘法叠加，叠越多边际收益越低）",
      "slotCn": "特殊槽",
      "icon": {
       "kind": "rolePlugin",
@@ -2236,9 +2236,9 @@ window.WIKI_CODEX = {
       "affixes": [
        {
         "id": "dodge_chance",
-        "desc": "闪避率 +20.32%",
+        "desc": "闪避率 +10%",
         "params": {
-         "v": 0.2032
+         "v": 0.1
         }
        }
       ],
@@ -2391,9 +2391,9 @@ window.WIKI_CODEX = {
     "affixes": [
      {
       "id": "lifesteal",
-      "desc": "吸血 +17%",
+      "desc": "吸血 +8%",
       "params": {
-       "v": 0.17
+       "v": 0.08
       }
      }
     ],
@@ -2402,19 +2402,19 @@ window.WIKI_CODEX = {
    },
    "family": true,
    "members": 2,
-   "pick": "适合：点数预算紧就选 2 点版（吸血 +17%），吃满就选 3 点版（吸血 +25.5%）。",
+   "pick": "适合：点数预算紧就选 2 点版（吸血 +8%），吃满就选 3 点版（吸血 +12%）。",
    "versions": [
     {
      "id": "rp_lifesteal",
      "points": 2,
      "pointsText": "2 点",
-     "effect": "吸血 +17%",
-     "value": 0.17,
+     "effect": "吸血 +8%",
+     "value": 0.08,
      "quality": "rare",
      "qualityCn": "蓝",
      "tiersText": "1 / 2 / 3",
-     "line": "点数 2 · 吸血 +17%",
-     "note": "吸血 +17%（标准值，随品质浮动）",
+     "line": "点数 2 · 吸血 +8%",
+     "note": "吸血 +8%（标准值，随品质浮动；乘法叠加，叠越多边际收益越低）",
      "slotCn": "特殊槽",
      "icon": {
       "kind": "rolePlugin",
@@ -2425,9 +2425,9 @@ window.WIKI_CODEX = {
       "affixes": [
        {
         "id": "lifesteal",
-        "desc": "吸血 +17%",
+        "desc": "吸血 +8%",
         "params": {
-         "v": 0.17
+         "v": 0.08
         }
        }
       ],
@@ -2439,13 +2439,13 @@ window.WIKI_CODEX = {
      "id": "rp_lifesteal_c3",
      "points": 3,
      "pointsText": "3 点",
-     "effect": "吸血 +25.5%",
-     "value": 0.255,
+     "effect": "吸血 +12%",
+     "value": 0.12,
      "quality": "epic",
      "qualityCn": "紫",
      "tiersText": "1 / 2 / 3",
-     "line": "点数 3 · 吸血 +25.5%",
-     "note": "吸血 +25.5%（标准值，随品质浮动）",
+     "line": "点数 3 · 吸血 +12%",
+     "note": "吸血 +12%（标准值，随品质浮动；乘法叠加，叠越多边际收益越低）",
      "slotCn": "特殊槽",
      "icon": {
       "kind": "rolePlugin",
@@ -2456,9 +2456,9 @@ window.WIKI_CODEX = {
       "affixes": [
        {
         "id": "lifesteal",
-        "desc": "吸血 +25.5%",
+        "desc": "吸血 +12%",
         "params": {
-         "v": 0.255
+         "v": 0.12
         }
        }
       ],
@@ -2890,8 +2890,8 @@ window.WIKI_CODEX = {
    ],
    "tiersText": "1 / 2 / 3",
    "lines": [
-    "词条 · 冷却 −25%",
-    "说明：冷却 −25%（向下取整，下限 1）"
+    "词条 · 冷却 −18%",
+    "说明：冷却 −18%（向下取整，下限 3）"
    ],
    "kv": [
     [
@@ -2908,9 +2908,9 @@ window.WIKI_CODEX = {
     "affixes": [
      {
       "id": "cooldown_down",
-      "desc": "冷却 −25%",
+      "desc": "冷却 −18%",
       "params": {
-       "v": 0.25
+       "v": 0.18
       }
      }
     ]
@@ -3022,9 +3022,9 @@ window.WIKI_CODEX = {
    ],
    "tiersText": "1 / 2 / 3",
    "lines": [
-    "词条 · 倍率 −10%",
+    "词条 · 倍率 −30%",
     "词条 · 改为真实伤害",
-    "说明：倍率 −10%，整次命中改为真实伤害（无视防御）"
+    "说明：倍率 −30%，整次命中改为真实伤害（无视防御）"
    ],
    "kv": [
     [
@@ -3041,10 +3041,11 @@ window.WIKI_CODEX = {
     "affixes": [
      {
       "id": "mult_up",
-      "desc": "倍率 −10%",
+      "desc": "倍率 −30%",
       "params": {
-       "v": -0.1
-      }
+       "v": -0.3
+      },
+      "noRoll": true
      },
      {
       "id": "true_convert",
@@ -3071,7 +3072,7 @@ window.WIKI_CODEX = {
    "tiersText": "不浮动",
    "lines": [
     "归属：近战技能（近战）",
-    "真实数值：射程 0 – 3 格 · 等级 弹幕 2 · 消耗法力8 · SP 25 · 冷却 5 帧 · 倍率 ×2.60"
+    "真实数值：射程 0 – 3 格 · 等级 弹幕 2 · 消耗 MP 12 · SP 38 · 冷却 7 帧 · 倍率 ×2.00"
    ],
    "kv": [
     [
@@ -3103,7 +3104,7 @@ window.WIKI_CODEX = {
    "tiersText": "不浮动",
    "lines": [
     "归属：近战技能（近战）",
-    "真实数值：射程 0 – 1 格 · 等级 弹幕 2 · 消耗法力3 · SP 10 · 冷却 2 帧 · 倍率 ×2.34 · 命中效果 暴击率 +25% / 暴击倍率 +0.50",
+    "真实数值：射程 0 – 1 格 · 等级 弹幕 2 · 消耗 MP 5 · SP 15 · 冷却 4 帧 · 倍率 ×2.34 · 命中效果 暴击率 +25% / 暴击倍率 +0.50",
     "命中/施放效果：暴击率 +25% / 暴击倍率 +0.50"
    ],
    "kv": [
@@ -3136,7 +3137,7 @@ window.WIKI_CODEX = {
    "tiersText": "不浮动",
    "lines": [
     "归属：近战技能（近战）",
-    "真实数值：射程 -1 – 1 格 · 等级 弹幕 2 · 消耗法力4 · SP 13 · 冷却 3 帧 · 倍率 ×2.60"
+    "真实数值：射程 -1 – 1 格 · 等级 弹幕 2 · 消耗 MP 6 · SP 20 · 冷却 5 帧 · 倍率 ×2.00"
    ],
    "kv": [
     [
@@ -3168,7 +3169,7 @@ window.WIKI_CODEX = {
    "tiersText": "不浮动",
    "lines": [
     "归属：近战技能（近战）",
-    "真实数值：射程 0 – 2 格 · 等级 弹幕 2 · 消耗法力10 · SP 29 · 冷却 5 帧 · 倍率 ×2.60 · 命中效果 眩晕 1 帧",
+    "真实数值：射程 0 – 2 格 · 等级 弹幕 2 · 消耗 MP 15 · SP 44 · 冷却 7 帧 · 倍率 ×2.00 · 命中效果 眩晕 1 帧",
     "命中/施放效果：眩晕 1 帧"
    ],
    "kv": [
@@ -3201,7 +3202,7 @@ window.WIKI_CODEX = {
    "tiersText": "不浮动",
    "lines": [
     "归属：平射技能（平射）",
-    "真实数值：射程 5 格 · 弹幕 等级 1 · 1 发 · 消耗法力14 · SP 4 · 冷却 5 帧 · 倍率 ×1.10"
+    "真实数值：射程 5 格 · 弹幕 等级 1 · 1 发 · 消耗 MP 21 · SP 6 · 冷却 7 帧 · 倍率 ×1.40"
    ],
    "kv": [
     [
@@ -3233,7 +3234,7 @@ window.WIKI_CODEX = {
    "tiersText": "不浮动",
    "lines": [
     "归属：平射技能（平射）",
-    "真实数值：射程 5 格 · 弹幕 等级 4 · 3 发 · 消耗法力11 · SP 3 · 冷却 2 帧 · 倍率 ×0.45"
+    "真实数值：射程 5 格 · 弹幕 等级 4 · 3 发 · 消耗 MP 17 · SP 5 · 冷却 4 帧 · 倍率 ×0.45"
    ],
    "kv": [
     [
@@ -3265,7 +3266,7 @@ window.WIKI_CODEX = {
    "tiersText": "不浮动",
    "lines": [
     "归属：平射技能（平射）",
-    "真实数值：射程 2 格 · 弹幕 等级 4 · 5 发 · 消耗法力21 · SP 7 · 冷却 5 帧 · 倍率 ×0.50 · 命中效果 击退 1 格（1 帧）",
+    "真实数值：射程 2 格 · 弹幕 等级 4 · 5 发 · 消耗 MP 32 · SP 11 · 冷却 7 帧 · 倍率 ×0.50 · 命中效果 击退 1 格（1 帧）",
     "命中/施放效果：击退 1 格（1 帧）"
    ],
    "kv": [
@@ -3298,7 +3299,7 @@ window.WIKI_CODEX = {
    "tiersText": "不浮动",
    "lines": [
     "归属：平射技能（平射）",
-    "真实数值：射程 8 格 · 弹幕 等级 2 · 1 发 · 消耗法力17 · SP 5 · 冷却 3 帧 · 倍率 ×1.00 · 命中效果 暴击率 +30% / 暴击倍率 +0.50",
+    "真实数值：射程 8 格 · 弹幕 等级 2 · 1 发 · 消耗 MP 26 · SP 8 · 冷却 5 帧 · 倍率 ×1.00 · 命中效果 暴击率 +30% / 暴击倍率 +0.50",
     "命中/施放效果：暴击率 +30% / 暴击倍率 +0.50"
    ],
    "kv": [
@@ -3331,7 +3332,7 @@ window.WIKI_CODEX = {
    "tiersText": "不浮动",
    "lines": [
     "归属：定点技能（定点）",
-    "真实数值：射程 5 格 · 范围 3 格 · 等级 弹幕 1 · 消耗法力29 · SP 10 · 冷却 6 帧 · 倍率 ×1.00 · 衰减 0.2 · 命中效果 持续伤害 20% 攻击力 × 3 帧",
+    "真实数值：射程 5 格 · 范围 3 格 · 等级 弹幕 1 · 消耗 MP 44 · SP 15 · 冷却 8 帧 · 倍率 ×1.00 · 衰减 0.2 · 命中效果 持续伤害 20% 攻击力 × 3 帧",
     "命中/施放效果：持续伤害 20% 攻击力 × 3 帧"
    ],
    "kv": [
@@ -3364,7 +3365,7 @@ window.WIKI_CODEX = {
    "tiersText": "不浮动",
    "lines": [
     "归属：定点技能（定点）",
-    "真实数值：射程 7 格 · 范围 5 格 · 等级 弹幕 1 · 消耗法力25 · SP 8 · 冷却 5 帧 · 倍率 ×0.50 · 衰减 无"
+    "真实数值：射程 7 格 · 范围 5 格 · 等级 弹幕 1 · 消耗 MP 38 · SP 12 · 冷却 7 帧 · 倍率 ×0.50 · 衰减 无"
    ],
    "kv": [
     [
@@ -3396,7 +3397,7 @@ window.WIKI_CODEX = {
    "tiersText": "不浮动",
    "lines": [
     "归属：定点技能（定点）",
-    "真实数值：射程 3 格 · 范围 1 格 · 等级 弹幕 1 · 消耗法力27 · SP 9 · 冷却 6 帧 · 倍率 ×1.00 · 衰减 0.2 · 命中效果 眩晕 2 帧",
+    "真实数值：射程 3 格 · 范围 1 格 · 等级 弹幕 1 · 消耗 MP 18 · SP 6 · 冷却 6 帧 · 倍率 ×1.00 · 衰减 0.2 · 命中效果 眩晕 2 帧",
     "命中/施放效果：眩晕 2 帧"
    ],
    "kv": [
@@ -3429,7 +3430,7 @@ window.WIKI_CODEX = {
    "tiersText": "不浮动",
    "lines": [
     "归属：定点技能（定点）",
-    "真实数值：射程 5 格 · 范围 3 格 · 等级 弹幕 1 · 消耗法力25 · SP 8 · 冷却 5 帧 · 倍率 ×1.00 · 衰减 0.2 · 命中效果 目标防御 -4 × 3 帧",
+    "真实数值：射程 5 格 · 范围 3 格 · 等级 弹幕 1 · 消耗 MP 38 · SP 12 · 冷却 7 帧 · 倍率 ×1.00 · 衰减 0.2 · 命中效果 目标防御 -4 × 3 帧",
     "命中/施放效果：目标防御 -4 × 3 帧"
    ],
    "kv": [
@@ -3462,7 +3463,7 @@ window.WIKI_CODEX = {
    "tiersText": "不浮动",
    "lines": [
     "归属：位移技能（位移）",
-    "真实数值：位移 3 格 · 穿人 不可 · 消耗法力10 · SP 30 · 冷却 5 帧 · 倍率 ×0.80 · 命中效果 击退 1 格（1 帧） / 自身防御 +4 × 2 帧",
+    "真实数值：位移 3 格 · 穿人 不可 · 消耗 MP 15 · SP 45 · 冷却 7 帧 · 倍率 ×0.80 · 命中效果 击退 1 格（1 帧） / 自身防御 +4 × 2 帧",
     "命中/施放效果：击退 1 格（1 帧） / 自身防御 +4 × 2 帧"
    ],
    "kv": [
@@ -3495,7 +3496,7 @@ window.WIKI_CODEX = {
    "tiersText": "不浮动",
    "lines": [
     "归属：位移技能（位移）",
-    "真实数值：位移 5 格 · 穿人 可 · 消耗法力11 · SP 31 · 冷却 8 帧 · 倍率 无"
+    "真实数值：位移 5 格 · 穿人 可 · 消耗 MP 17 · SP 47 · 冷却 10 帧 · 倍率 无"
    ],
    "kv": [
     [
@@ -3527,7 +3528,7 @@ window.WIKI_CODEX = {
    "tiersText": "不浮动",
    "lines": [
     "归属：位移技能（位移）",
-    "真实数值：位移 2 格 · 穿人 可 · 消耗法力7 · SP 19 · 冷却 5 帧 · 倍率 ×0.80 · 命中效果 暴击率 +25% / 暴击倍率 +0.50",
+    "真实数值：位移 2 格 · 穿人 可 · 消耗 MP 11 · SP 29 · 冷却 7 帧 · 倍率 ×0.80 · 命中效果 暴击率 +25% / 暴击倍率 +0.50",
     "命中/施放效果：暴击率 +25% / 暴击倍率 +0.50"
    ],
    "kv": [
@@ -3560,7 +3561,7 @@ window.WIKI_CODEX = {
    "tiersText": "不浮动",
    "lines": [
     "归属：位移技能（位移）",
-    "真实数值：位移 背向 2 格 · 穿人 不可 · 消耗法力4 · SP 11 · 冷却 4 帧 · 倍率 无 · 命中效果 自身攻击 +4.5 × 2 帧",
+    "真实数值：位移 背向 2 格 · 穿人 不可 · 消耗 MP 6 · SP 17 · 冷却 6 帧 · 倍率 无 · 命中效果 自身攻击 +4.5 × 2 帧",
     "命中/施放效果：自身攻击 +4.5 × 2 帧"
    ],
    "kv": [

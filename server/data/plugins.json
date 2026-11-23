@@ -980,7 +980,7 @@
       "slot": "general",
       "category": "冷却",
       "name": "冷却缩减",
-      "desc": "冷却 −18%（向下取整，下限 1）",
+      "desc": "冷却 −18%（向下取整，下限 3）",
       "affixes": [
         {
           "id": "cooldown_down",
@@ -1043,14 +1043,15 @@
       "slot": "general",
       "category": "真伤",
       "name": "真实伤害",
-      "desc": "倍率 −35%，整次命中改为真实伤害（无视防御）",
+      "desc": "倍率 −30%，整次命中改为真实伤害（无视防御）",
       "affixes": [
         {
           "id": "mult_up",
-          "desc": "倍率 −35%",
+          "desc": "倍率 −30%",
           "params": {
-            "v": -0.35
-          }
+            "v": -0.3
+          },
+          "noRoll": true
         },
         {
           "id": "true_convert",

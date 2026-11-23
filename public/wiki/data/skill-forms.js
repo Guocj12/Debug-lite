@@ -21,12 +21,12 @@ window.WIKI_SKILL_FORMS = [
    ],
    "bulletCount": 1,
    "bulletLevel": 2,
-   "multiplier": 2.6,
-   "cooldown": 4,
+   "multiplier": 2,
+   "cooldown": 6,
    "cost": {
     "hp": 0,
-    "mp": 4,
-    "sp": 11
+    "mp": 6,
+    "sp": 17
    },
    "falloff": 0,
    "passThroughEnemy": false,
@@ -48,15 +48,15 @@ window.WIKI_SKILL_FORMS = [
    ],
    [
     "消耗",
-    "MP 4 · SP 11"
+    "MP 6 · SP 17"
    ],
    [
     "冷却",
-    "4 帧"
+    "6 帧"
    ],
    [
     "倍率",
-    "×2.60"
+    "×2.00"
    ]
   ],
   "scene": {
@@ -97,12 +97,12 @@ window.WIKI_SKILL_FORMS = [
    ],
    "bulletCount": 1,
    "bulletLevel": 3,
-   "multiplier": 1.2,
-   "cooldown": 2,
+   "multiplier": 1,
+   "cooldown": 4,
    "cost": {
     "hp": 0,
-    "mp": 7,
-    "sp": 2
+    "mp": 11,
+    "sp": 3
    },
    "falloff": 0,
    "passThroughEnemy": false,
@@ -124,15 +124,15 @@ window.WIKI_SKILL_FORMS = [
    ],
    [
     "消耗",
-    "MP 7 · SP 2"
+    "MP 11 · SP 3"
    ],
    [
     "冷却",
-    "2 帧"
+    "4 帧"
    ],
    [
     "倍率",
-    "×1.20"
+    "×1.00"
    ]
   ],
   "scene": {
@@ -175,11 +175,11 @@ window.WIKI_SKILL_FORMS = [
    ],
    "bulletCount": 1,
    "bulletLevel": 1,
-   "multiplier": 1,
-   "cooldown": 2,
+   "multiplier": 0.85,
+   "cooldown": 4,
    "cost": {
     "hp": 0,
-    "mp": 2,
+    "mp": 3,
     "sp": 0
    },
    "falloff": 0.2,
@@ -206,15 +206,15 @@ window.WIKI_SKILL_FORMS = [
    ],
    [
     "消耗",
-    "MP 2"
+    "MP 3"
    ],
    [
     "冷却",
-    "2 帧"
+    "4 帧"
    ],
    [
     "倍率",
-    "×1.00"
+    "×0.85"
    ],
    [
     "衰减",
@@ -258,11 +258,11 @@ window.WIKI_SKILL_FORMS = [
    "bulletCount": 1,
    "bulletLevel": 1,
    "multiplier": 0,
-   "cooldown": 3,
+   "cooldown": 5,
    "cost": {
     "hp": 0,
-    "mp": 4,
-    "sp": 13
+    "mp": 6,
+    "sp": 20
    },
    "falloff": 0,
    "passThroughEnemy": false,
@@ -284,11 +284,11 @@ window.WIKI_SKILL_FORMS = [
    ],
    [
     "消耗",
-    "MP 4 · SP 13"
+    "MP 6 · SP 20"
    ],
    [
     "冷却",
-    "3 帧"
+    "5 帧"
    ],
    [
     "倍率",
@@ -340,12 +340,12 @@ window.WIKI_SKILL_FORMS = [
    ],
    "bulletCount": 1,
    "bulletLevel": 2,
-   "multiplier": 2.6,
-   "cooldown": 5,
+   "multiplier": 2,
+   "cooldown": 7,
    "cost": {
     "hp": 0,
-    "mp": 8,
-    "sp": 25
+    "mp": 12,
+    "sp": 38
    },
    "falloff": 0,
    "passThroughEnemy": false,
@@ -367,15 +367,15 @@ window.WIKI_SKILL_FORMS = [
    ],
    [
     "消耗",
-    "MP 8 · SP 25"
+    "MP 12 · SP 38"
    ],
    [
     "冷却",
-    "5 帧"
+    "7 帧"
    ],
    [
     "倍率",
-    "×2.60"
+    "×2.00"
    ]
   ],
   "scene": {
@@ -426,11 +426,11 @@ window.WIKI_SKILL_FORMS = [
    "bulletCount": 1,
    "bulletLevel": 2,
    "multiplier": 2.34,
-   "cooldown": 2,
+   "cooldown": 4,
    "cost": {
     "hp": 0,
-    "mp": 3,
-    "sp": 10
+    "mp": 5,
+    "sp": 15
    },
    "falloff": 0,
    "passThroughEnemy": false,
@@ -455,11 +455,11 @@ window.WIKI_SKILL_FORMS = [
    ],
    [
     "消耗",
-    "MP 3 · SP 10"
+    "MP 5 · SP 15"
    ],
    [
     "冷却",
-    "2 帧"
+    "4 帧"
    ],
    [
     "倍率",
@@ -515,12 +515,12 @@ window.WIKI_SKILL_FORMS = [
    ],
    "bulletCount": 1,
    "bulletLevel": 2,
-   "multiplier": 2.6,
-   "cooldown": 3,
+   "multiplier": 2,
+   "cooldown": 5,
    "cost": {
     "hp": 0,
-    "mp": 4,
-    "sp": 13
+    "mp": 6,
+    "sp": 20
    },
    "falloff": 0,
    "passThroughEnemy": false,
@@ -542,15 +542,15 @@ window.WIKI_SKILL_FORMS = [
    ],
    [
     "消耗",
-    "MP 4 · SP 13"
+    "MP 6 · SP 20"
    ],
    [
     "冷却",
-    "3 帧"
+    "5 帧"
    ],
    [
     "倍率",
-    "×2.60"
+    "×2.00"
    ]
   ],
   "scene": {
@@ -600,12 +600,12 @@ window.WIKI_SKILL_FORMS = [
    ],
    "bulletCount": 1,
    "bulletLevel": 2,
-   "multiplier": 2.6,
-   "cooldown": 5,
+   "multiplier": 2,
+   "cooldown": 7,
    "cost": {
     "hp": 0,
-    "mp": 10,
-    "sp": 29
+    "mp": 15,
+    "sp": 44
    },
    "falloff": 0,
    "passThroughEnemy": false,
@@ -633,15 +633,15 @@ window.WIKI_SKILL_FORMS = [
    ],
    [
     "消耗",
-    "MP 10 · SP 29"
+    "MP 15 · SP 44"
    ],
    [
     "冷却",
-    "5 帧"
+    "7 帧"
    ],
    [
     "倍率",
-    "×2.60"
+    "×2.00"
    ],
    [
     "命中效果",
@@ -691,12 +691,12 @@ window.WIKI_SKILL_FORMS = [
    ],
    "bulletCount": 1,
    "bulletLevel": 1,
-   "multiplier": 1.1,
-   "cooldown": 5,
+   "multiplier": 1.4,
+   "cooldown": 7,
    "cost": {
     "hp": 0,
-    "mp": 14,
-    "sp": 4
+    "mp": 21,
+    "sp": 6
    },
    "falloff": 0,
    "passThroughEnemy": false,
@@ -718,15 +718,15 @@ window.WIKI_SKILL_FORMS = [
    ],
    [
     "消耗",
-    "MP 14 · SP 4"
+    "MP 21 · SP 6"
    ],
    [
     "冷却",
-    "5 帧"
+    "7 帧"
    ],
    [
     "倍率",
-    "×1.10"
+    "×1.40"
    ]
   ],
   "scene": {
@@ -775,11 +775,11 @@ window.WIKI_SKILL_FORMS = [
    "bulletCount": 3,
    "bulletLevel": 4,
    "multiplier": 0.45,
-   "cooldown": 2,
+   "cooldown": 4,
    "cost": {
     "hp": 0,
-    "mp": 11,
-    "sp": 3
+    "mp": 17,
+    "sp": 5
    },
    "falloff": 0,
    "passThroughEnemy": false,
@@ -801,11 +801,11 @@ window.WIKI_SKILL_FORMS = [
    ],
    [
     "消耗",
-    "MP 11 · SP 3"
+    "MP 17 · SP 5"
    ],
    [
     "冷却",
-    "2 帧"
+    "4 帧"
    ],
    [
     "倍率",
@@ -858,11 +858,11 @@ window.WIKI_SKILL_FORMS = [
    "bulletCount": 5,
    "bulletLevel": 4,
    "multiplier": 0.5,
-   "cooldown": 5,
+   "cooldown": 7,
    "cost": {
     "hp": 0,
-    "mp": 21,
-    "sp": 7
+    "mp": 32,
+    "sp": 11
    },
    "falloff": 0,
    "passThroughEnemy": false,
@@ -894,11 +894,11 @@ window.WIKI_SKILL_FORMS = [
    ],
    [
     "消耗",
-    "MP 21 · SP 7"
+    "MP 32 · SP 11"
    ],
    [
     "冷却",
-    "5 帧"
+    "7 帧"
    ],
    [
     "倍率",
@@ -952,11 +952,11 @@ window.WIKI_SKILL_FORMS = [
    "bulletCount": 1,
    "bulletLevel": 2,
    "multiplier": 1,
-   "cooldown": 3,
+   "cooldown": 5,
    "cost": {
     "hp": 0,
-    "mp": 17,
-    "sp": 5
+    "mp": 26,
+    "sp": 8
    },
    "falloff": 0,
    "passThroughEnemy": false,
@@ -981,11 +981,11 @@ window.WIKI_SKILL_FORMS = [
    ],
    [
     "消耗",
-    "MP 17 · SP 5"
+    "MP 26 · SP 8"
    ],
    [
     "冷却",
-    "3 帧"
+    "5 帧"
    ],
    [
     "倍率",
@@ -1045,11 +1045,11 @@ window.WIKI_SKILL_FORMS = [
    "bulletCount": 1,
    "bulletLevel": 1,
    "multiplier": 1,
-   "cooldown": 6,
+   "cooldown": 8,
    "cost": {
     "hp": 0,
-    "mp": 29,
-    "sp": 10
+    "mp": 44,
+    "sp": 15
    },
    "falloff": 0.2,
    "passThroughEnemy": false,
@@ -1085,11 +1085,11 @@ window.WIKI_SKILL_FORMS = [
    ],
    [
     "消耗",
-    "MP 29 · SP 10"
+    "MP 44 · SP 15"
    ],
    [
     "冷却",
-    "6 帧"
+    "8 帧"
    ],
    [
     "倍率",
@@ -1148,11 +1148,11 @@ window.WIKI_SKILL_FORMS = [
    "bulletCount": 1,
    "bulletLevel": 1,
    "multiplier": 0.5,
-   "cooldown": 5,
+   "cooldown": 7,
    "cost": {
     "hp": 0,
-    "mp": 25,
-    "sp": 8
+    "mp": 38,
+    "sp": 12
    },
    "falloff": 0,
    "passThroughEnemy": false,
@@ -1178,11 +1178,11 @@ window.WIKI_SKILL_FORMS = [
    ],
    [
     "消耗",
-    "MP 25 · SP 8"
+    "MP 38 · SP 12"
    ],
    [
     "冷却",
-    "5 帧"
+    "7 帧"
    ],
    [
     "倍率",
@@ -1242,8 +1242,8 @@ window.WIKI_SKILL_FORMS = [
    "cooldown": 6,
    "cost": {
     "hp": 0,
-    "mp": 27,
-    "sp": 9
+    "mp": 18,
+    "sp": 6
    },
    "falloff": 0.2,
    "passThroughEnemy": false,
@@ -1275,7 +1275,7 @@ window.WIKI_SKILL_FORMS = [
    ],
    [
     "消耗",
-    "MP 27 · SP 9"
+    "MP 18 · SP 6"
    ],
    [
     "冷却",
@@ -1336,11 +1336,11 @@ window.WIKI_SKILL_FORMS = [
    "bulletCount": 1,
    "bulletLevel": 1,
    "multiplier": 1,
-   "cooldown": 5,
+   "cooldown": 7,
    "cost": {
     "hp": 0,
-    "mp": 25,
-    "sp": 8
+    "mp": 38,
+    "sp": 12
    },
    "falloff": 0.2,
    "passThroughEnemy": false,
@@ -1373,11 +1373,11 @@ window.WIKI_SKILL_FORMS = [
    ],
    [
     "消耗",
-    "MP 25 · SP 8"
+    "MP 38 · SP 12"
    ],
    [
     "冷却",
-    "5 帧"
+    "7 帧"
    ],
    [
     "倍率",
@@ -1436,11 +1436,11 @@ window.WIKI_SKILL_FORMS = [
    "bulletCount": 1,
    "bulletLevel": 1,
    "multiplier": 0.8,
-   "cooldown": 5,
+   "cooldown": 7,
    "cost": {
     "hp": 0,
-    "mp": 10,
-    "sp": 30
+    "mp": 15,
+    "sp": 45
    },
    "falloff": 0,
    "passThroughEnemy": false,
@@ -1479,11 +1479,11 @@ window.WIKI_SKILL_FORMS = [
    ],
    [
     "消耗",
-    "MP 10 · SP 30"
+    "MP 15 · SP 45"
    ],
    [
     "冷却",
-    "5 帧"
+    "7 帧"
    ],
    [
     "倍率",
@@ -1537,11 +1537,11 @@ window.WIKI_SKILL_FORMS = [
    "bulletCount": 1,
    "bulletLevel": 1,
    "multiplier": 0,
-   "cooldown": 8,
+   "cooldown": 10,
    "cost": {
     "hp": 0,
-    "mp": 11,
-    "sp": 31
+    "mp": 17,
+    "sp": 47
    },
    "falloff": 0,
    "passThroughEnemy": true,
@@ -1563,11 +1563,11 @@ window.WIKI_SKILL_FORMS = [
    ],
    [
     "消耗",
-    "MP 11 · SP 31"
+    "MP 17 · SP 47"
    ],
    [
     "冷却",
-    "8 帧"
+    "10 帧"
    ],
    [
     "倍率",
@@ -1619,11 +1619,11 @@ window.WIKI_SKILL_FORMS = [
    "bulletCount": 1,
    "bulletLevel": 1,
    "multiplier": 0.8,
-   "cooldown": 5,
+   "cooldown": 7,
    "cost": {
     "hp": 0,
-    "mp": 7,
-    "sp": 19
+    "mp": 11,
+    "sp": 29
    },
    "falloff": 0,
    "passThroughEnemy": true,
@@ -1648,11 +1648,11 @@ window.WIKI_SKILL_FORMS = [
    ],
    [
     "消耗",
-    "MP 7 · SP 19"
+    "MP 11 · SP 29"
    ],
    [
     "冷却",
-    "5 帧"
+    "7 帧"
    ],
    [
     "倍率",
@@ -1707,11 +1707,11 @@ window.WIKI_SKILL_FORMS = [
    "bulletCount": 1,
    "bulletLevel": 1,
    "multiplier": 0,
-   "cooldown": 4,
+   "cooldown": 6,
    "cost": {
     "hp": 0,
-    "mp": 4,
-    "sp": 11
+    "mp": 6,
+    "sp": 17
    },
    "falloff": 0,
    "passThroughEnemy": false,
@@ -1740,11 +1740,11 @@ window.WIKI_SKILL_FORMS = [
    ],
    [
     "消耗",
-    "MP 4 · SP 11"
+    "MP 6 · SP 17"
    ],
    [
     "冷却",
-    "4 帧"
+    "6 帧"
    ],
    [
     "倍率",

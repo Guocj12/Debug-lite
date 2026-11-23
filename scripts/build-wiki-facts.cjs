@@ -554,7 +554,7 @@ function buildFacts() {
       baseHp: baseHp,
       baseDef: baseDef,
       dodgeChanceBonus: B.dodgeChanceBonus,
-      minCooldownReduced: mechanics.json.bounds.minCooldownReduced,
+      minCooldown: mechanics.json.bounds.minCooldown,
       assembly: ASSEMBLY
     },
     enums: {

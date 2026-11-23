@@ -65,6 +65,9 @@ function pluginFamilyVersionsOf(id) {
 // 给插件实例补 `family` + `familyVersions`（幂等；非插件/未知 id 原样返回）
 //   `name` 也按当前定义刷新：改名（2026-11-22 去掉名字里的点数）之前生成的老实例，档案里存的是旧名字快照，
 //   展示层统一以 plugins.json 的 name 为准（id 才是唯一键，名字只用于显示，全仓无按 name 匹配）。
+//   2026-11-23：`desc` 同理改为**读取时取表**——旧实例的 desc 是发放时快照，数值已按新表派生后文案会脱节
+//   （例如吸血仍写 +25.5%，实际按 +12% 算）；词条级 `affixes[].desc` 也一并刷新。
+//   只有表里找不到对应定义时才回退到快照（插件 id 缺失 → 原样返回；词条 id 缺失 → 保留该条 desc）。
 function decoratePluginItem(it) {
   if (!it || typeof it !== 'object') return it;
   if (it.kind !== 'rolePlugin' && it.kind !== 'skillPlugin') return it;
@@ -73,6 +76,17 @@ function decoratePluginItem(it) {
   it.family = def.family || def.id;
   it.familyVersions = pluginFamilyVersionsOf(it.id);
   if (typeof def.name === 'string' && def.name !== '') it.name = def.name;
+  if (typeof def.desc === 'string') it.desc = def.desc;
+  const defAffixes = Array.isArray(def.affixes) ? def.affixes : [];
+  if (Array.isArray(it.affixes)) {
+    it.affixes = it.affixes.map((a) => {
+      if (!a || typeof a !== 'object') return a;
+      const base = defAffixes.find((x) => x && x.id === a.id);
+      if (!base) return a; // 表里找不到该词条定义 → 回退快照
+      if (typeof base.desc !== 'string' || base.desc === a.desc) return a;
+      return Object.assign({}, a, { desc: base.desc });
+    });
+  }
   return it;
 }
 // 仓库桶出口装饰（rolePlugin / skillPlugin 两桶；其他桶不动）
@@ -125,7 +139,8 @@ function affixDef(id) {
 //   · 类型修饰的**分配**（特化选了哪个低属性 / 专家 spread 的洗牌顺序）是物品自身属性，
 //     记录在 `rollMod`，读取时用当前 typeModifiers 系数套同一分配 → 改系数会追溯、改分配不会漂移；
 //   · 技能 multiplier 与 cooldown 同源（同一个 k），cooldown 上限/取整与 generateSkillItem 一致；
-//   · 插件整数型词条（roll:"int"）**不参与派生**（取整抹掉了系数信息，见 derivePluginAffixes 显式分支）。
+//   · 插件整数型词条（roll:"int"）**不参与派生**（取整抹掉了系数信息，见 derivePluginAffixes 显式分支）；
+//     插件 `noRoll:true` 词条同样不乘 roll，但取**当前定义值**（读取时派生，旧实例值丢弃）。
 const FIVE_STATS = FLAT_STATS;
 
 function roundStat(x) {
@@ -239,34 +254,60 @@ function deriveSkillParams(item) {
   return Object.assign({}, item, { params: out });
 }
 
-// 插件物品：stat 类词条 v = round3(当前定义 base_v × roll)；整数型词条**保留物品原值**。
+// 插件物品：stat 类词条 v = round3(当前定义 base_v × roll)；整数型词条**保留物品原值**；
+//   `noRoll:true` 的固定词条（如 sk_true.mult_up）**恒等于定义值**，不乘 roll——
+//   负收益类词条若随品质放大，会让高品真伤比标准版更亏（epic −0.49 / legendary −0.525 → 修正为 −0.30）。
 //   ⚠️ 为什么整数型不派生：`roll:"int"` 在生成时 Math.round(base×coeff)，[0.5,1.5) 全部塌成 1，
 //      系数信息不可反推（实测 v 只会是 1 或 2）；再乘一次只会把已有值改错 → 显式保留快照值。
 function derivePluginAffixes(plugin) {
   if (!plugin || typeof plugin !== 'object') return plugin && plugin.affixes;
   const affixes = plugin.affixes;
-  if (!Number.isFinite(plugin.roll)) return affixes; // 未迁移物品：回退到快照词条
   const def = PLUGIN_BY_ID.get(plugin.id);
   if (!def || !Array.isArray(affixes)) return affixes;
   const defAffixes = Array.isArray(def.affixes) ? def.affixes : [];
+  const hasRoll = Number.isFinite(plugin.roll);
   let changed = false;
   const out = affixes.map((a) => {
-    const reg = a && affixDef(a.id);
-    if (!reg) return a;
-    if (reg.roll === 'int') return a; // 显式分支：整数型词条不参与派生（反推不可靠）
+    if (!a || typeof a !== 'object') return a;
     const base = defAffixes.find((x) => x && x.id === a.id);
-    if (!base || !base.params || !Number.isFinite(base.params.v)) return a;
+    // desc 读取时取表：只要表里能找到该词条定义，就用表里的文案覆盖发放时快照
+    //   （值仍按下方规则派生；int / 未迁移件也刷新 desc）。
+    let next = a;
+    if (base && typeof base.desc === 'string' && base.desc !== a.desc) {
+      next = Object.assign({}, a, { desc: base.desc });
+      changed = true;
+    }
+    // 固定词条：不参与品质浮动，也不依赖 roll（旧实例里被放大的实例值刻意丢弃，统一取定义值）
+    if (base && base.noRoll === true && base.params && Number.isFinite(base.params.v)) {
+      changed = true;
+      return Object.assign({}, next, {
+        params: Object.assign({}, a.params || {}, { v: base.params.v }),
+      });
+    }
+    if (!hasRoll) return next; // 未迁移物品：词条值回退到快照（desc 已按上一步取表）
+    const reg = affixDef(a.id);
+    if (!reg) return next;
+    if (reg.roll === 'int') return next; // 显式分支：整数型词条不参与派生（反推不可靠）
+    if (!base || !base.params || !Number.isFinite(base.params.v)) return next;
     changed = true;
-    return Object.assign({}, a, { params: Object.assign({}, a.params || {}, { v: roundStat(base.params.v * plugin.roll) }) });
+    return Object.assign({}, next, {
+      params: Object.assign({}, a.params || {}, { v: roundStat(base.params.v * plugin.roll) }),
+    });
   });
   return changed ? out : affixes;
 }
 
-// 读取入口：把插件实例解析成「当前表派生后的词条」（buildRolePanel / loadout 共用）
+// 读取入口：把插件实例解析成「当前表派生后的词条 + 表里的 desc」（buildRolePanel / loadout 共用）
+//   desc 也在这里兜一层：未走 decoratePluginItem 的路径（面板/战斗聚合）同样不会拿到发放时的旧文案。
 function resolvePlugin(plugin) {
   if (!plugin || typeof plugin !== 'object') return plugin;
   const affixes = derivePluginAffixes(plugin);
-  return affixes === plugin.affixes ? plugin : Object.assign({}, plugin, { affixes });
+  const def = PLUGIN_BY_ID.get(plugin.id);
+  const desc = def && typeof def.desc === 'string' && def.desc !== plugin.desc ? def.desc : undefined;
+  if (affixes === plugin.affixes && desc === undefined) return plugin;
+  const out = Object.assign({}, plugin, { affixes });
+  if (desc !== undefined) out.desc = desc;
+  return out;
 }
 
 // 仓库出口装饰：面板/战斗读派生值之外，仓库详情也读同一份派生值（改表后 UI 一起变）。
@@ -563,8 +604,13 @@ function makeItems(logger, gating) {
           { affixId: a.id, domain: reg.domain, kind, wantDomain });
         continue;
       }
-      const rounded = (reg && reg.roll === 'int') ? Math.round(a.params.v * coeff) : round2(a.params.v * coeff);
-      affixes.push({ id: a.id, desc: a.desc, params: { ...a.params, v: rounded } });
+      // 固定词条（`noRoll:true`）：v 恒等于定义值，不乘品质系数（负收益词条不能随品质越滚越亏）
+      const rounded = a.noRoll === true
+        ? a.params.v
+        : ((reg && reg.roll === 'int') ? Math.round(a.params.v * coeff) : round2(a.params.v * coeff));
+      const packed = { id: a.id, desc: a.desc, params: { ...a.params, v: rounded } };
+      if (a.noRoll === true) packed.noRoll = true;
+      affixes.push(packed);
     }
     const plugin = {
       uid: `item_${uidSeq++}`, kind, id: def.id, name: def.name, desc: def.desc,

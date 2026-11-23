@@ -12,8 +12,7 @@
     "minBulletCount": 1,
     "minDistance": 1,
     "minBulletLevel": 1,
-    "minCooldown": 0,
-    "minCooldownReduced": 1
+    "minCooldown": 3
   },
 
   "_paramsModes": {
@@ -21,7 +20,7 @@
     "intMin": "×品质系数后四舍五入取整，下限 bounds.min<字段>（**当前无类型使用**：2026-09-28 内容设计起，射程/弹幕数/位移距离改为 copy；该模式保留供未来类型使用）",
     "copy": "布尔/标量原样拷贝（**不随品质浮动**：射程/弹幕数/位移距离/范围/弹幕等级/消耗/开关类）"
   },
-  "_boundsNote": "minStat/minSlotCount/minRange/minBulletCount/minDistance 目前无消费方（随 intMin 一起休眠）；minCooldown 仍在 generateSkillItem 使用（冷却下限 0）；minCooldownReduced = 减冷却**百分比**词条（scaleCooldownPct）的下限 1（避免把冷却压到 0）。插槽数下限已作废（允许 0 槽，见 docs/content-design.md §3.3）。",
+  "_boundsNote": "minStat/minSlotCount/minRange/minBulletCount/minDistance 目前无消费方（随 intMin 一起休眠）；minCooldown = **冷却总下限 3**，generateSkillItem / deriveSkillParams 的生成下限与 scaleCooldownPct 的减冷却下限**共用这一个字段**（2026-11-23 起，避免两处写死）。插槽数下限已作废（允许 0 槽，见 docs/content-design.md §3.3）。",
   "_slots": "词条作用的语义槽位 → 该类型下真实字段名；槽位缺席 = 该词条对本类型无效",
   "_emitPatterns": {
     "cellsFromRange": "覆盖格 = 以施法者格心为基准、range 为闭区间偏移（melee）",

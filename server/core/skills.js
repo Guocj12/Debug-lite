@@ -125,8 +125,10 @@ function makeSkills(logger, tables) {
         return { ...skill, specials: next };
       }
       case 'scaleCooldownPct': {
-        // 百分比减冷却（`sk_cd_down`：−25%）：向下取整，下限 = bounds.minCooldownReduced（1）
-        const min = op.min === undefined ? 1 : (B[op.min] === undefined ? 1 : B[op.min]);
+        // 百分比减冷却（`sk_cd_down`：−18%）：向下取整，下限 = bounds.minCooldown（与 items 生成/派生同源，
+        //   2026-11-23 从 1 提到 3；不再另立 minCooldownReduced，避免两处写死）
+        const fallback = B.minCooldown === undefined ? 1 : B.minCooldown;
+        const min = op.min === undefined ? fallback : (B[op.min] === undefined ? fallback : B[op.min]);
         return { ...skill, [op.field]: Math.max(min, Math.floor(skill[op.field] * (1 - v))) };
       }
       case 'scaleCostCeil': {

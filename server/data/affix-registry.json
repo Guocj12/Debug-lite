@@ -22,7 +22,8 @@
   },
   "_roll": {
     "int": "×品质档位系数后四舍五入取整（flat 类，I-6b）",
-    "stat": "×品质档位系数后保留 precision.stat 位（百分比类，I-6a）"
+    "stat": "×品质档位系数后保留 precision.stat 位（百分比类，I-6a）",
+    "noRoll": "插件表 affix 条目上的 `noRoll:true` = 该词条的 v 恒等于定义值，**不乘品质系数**（生成与读取派生都取定义值；用于不能随品质放大的负收益词条）"
   },
   "_aggModes": {
     "pct": "面板百分比：base×(1+Σv)",
@@ -75,7 +76,7 @@
     "lowHpAtk": { "domain": "role", "roll": "stat", "special": "lowHpAtk" },
 
     "mult_up": { "domain": "skill", "roll": "stat", "skillOp": { "op": "scalePct", "field": "multiplier", "round": "multiplier" } },
-    "cooldown_down": { "domain": "skill", "roll": "stat", "skillOp": { "op": "scaleCooldownPct", "field": "cooldown", "min": "minCooldownReduced" } },
+    "cooldown_down": { "domain": "skill", "roll": "stat", "skillOp": { "op": "scaleCooldownPct", "field": "cooldown", "min": "minCooldown" } },
     "range_plus": { "domain": "skill", "roll": "int", "skillOp": { "op": "addSlot", "slot": "range" } },
     "bullet_plus": { "domain": "skill", "roll": "int", "skillOp": { "op": "add", "field": "bulletCount", "min": "minBulletCount" } },
     "level_up": { "domain": "skill", "roll": "int", "skillOp": { "op": "sub", "field": "bulletLevel", "min": "minBulletLevel" } },
