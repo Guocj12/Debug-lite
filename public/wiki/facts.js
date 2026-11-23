@@ -59,12 +59,12 @@ window.WIKI_FACTS = {
   "baseHp": 100,
   "baseDef": 64,
   "dodgeChanceBonus": 0.2,
-  "minCooldownReduced": 1,
   "assembly": {
    "cooldownAdd": 2,
    "cooldownMin": 4,
    "costScale": 1.5
-  }
+  },
+  "minCooldown": 3
  },
  "enums": {
   "slot": {
@@ -152,7 +152,7 @@ window.WIKI_FACTS = {
    "slot": "atk",
    "slotCn": "攻击",
    "category": "攻击提升",
-   "desc": "攻击 +17%（标准值，随品质浮动）",
+   "desc": "攻击 +10%（标准值，随品质浮动）",
    "pointCost": 2,
    "costText": "2 点",
    "tiers": [
@@ -162,7 +162,7 @@ window.WIKI_FACTS = {
    ],
    "tiersText": "一档 / 二档 / 三档",
    "tierShort": "一档–三档",
-   "tierLine": "一档 / 二档 / 三档 — 绿一档 13.6%–15% · 青三档 31.7%–34%",
+   "tierLine": "一档 / 二档 / 三档 — 绿一档 8%–8.8% · 青三档 18.7%–20%",
    "unlockTier": "rare",
    "unlockTierCn": "蓝",
    "affixes": [
@@ -170,11 +170,11 @@ window.WIKI_FACTS = {
      "id": "atk_pct",
      "key": "攻击",
      "kind": "pct",
-     "v": 0.17,
-     "value": "17%",
-     "signedValue": "+17%",
-     "label": "攻击 +17%",
-     "rangeText": "绿一档 13.6%–15% · 青三档 31.7%–34%"
+     "v": 0.1,
+     "value": "10%",
+     "signedValue": "+10%",
+     "label": "攻击 +10%",
+     "rangeText": "绿一档 8%–8.8% · 青三档 18.7%–20%"
     }
    ],
    "forTypes": [],
@@ -188,7 +188,7 @@ window.WIKI_FACTS = {
    "slot": "atk",
    "slotCn": "攻击",
    "category": "攻击提升",
-   "desc": "攻击 +25.5%（标准值，随品质浮动）",
+   "desc": "攻击 +15%（标准值，随品质浮动）",
    "pointCost": 3,
    "costText": "3 点",
    "tiers": [
@@ -198,7 +198,7 @@ window.WIKI_FACTS = {
    ],
    "tiersText": "一档 / 二档 / 三档",
    "tierShort": "一档–三档",
-   "tierLine": "一档 / 二档 / 三档 — 绿一档 20.4%–22.4% · 青三档 47.6%–51%",
+   "tierLine": "一档 / 二档 / 三档 — 绿一档 12%–13.2% · 青三档 28%–30%",
    "unlockTier": "rare",
    "unlockTierCn": "蓝",
    "affixes": [
@@ -206,11 +206,11 @@ window.WIKI_FACTS = {
      "id": "atk_pct",
      "key": "攻击",
      "kind": "pct",
-     "v": 0.255,
-     "value": "25.5%",
-     "signedValue": "+25.5%",
-     "label": "攻击 +25.5%",
-     "rangeText": "绿一档 20.4%–22.4% · 青三档 47.6%–51%"
+     "v": 0.15,
+     "value": "15%",
+     "signedValue": "+15%",
+     "label": "攻击 +15%",
+     "rangeText": "绿一档 12%–13.2% · 青三档 28%–30%"
     }
    ],
    "forTypes": [],
@@ -1190,7 +1190,7 @@ window.WIKI_FACTS = {
    "slot": "special",
    "slotCn": "特殊",
    "category": "闪避",
-   "desc": "闪避率 +14.53%（标准值，随品质浮动；累加封顶 100%）",
+   "desc": "闪避率 +8%（标准值，随品质浮动；乘法叠加，叠越多边际收益越低）",
    "pointCost": 3,
    "costText": "3 点",
    "tiers": [
@@ -1200,7 +1200,7 @@ window.WIKI_FACTS = {
    ],
    "tiersText": "一档 / 二档 / 三档",
    "tierShort": "一档–三档",
-   "tierLine": "一档 / 二档 / 三档 — 绿一档 11.6%–12.8% · 青三档 27.1%–29.1%",
+   "tierLine": "一档 / 二档 / 三档 — 绿一档 6.4%–7% · 青三档 14.9%–16%",
    "unlockTier": "mythic",
    "unlockTierCn": "青",
    "affixes": [
@@ -1208,17 +1208,17 @@ window.WIKI_FACTS = {
      "id": "dodge_chance",
      "key": "闪避率",
      "kind": "pct",
-     "v": 0.1453,
-     "value": "14.53%",
-     "signedValue": "+14.53%",
-     "label": "闪避率 +14.53%",
-     "rangeText": "绿一档 11.6%–12.8% · 青三档 27.1%–29.1%"
+     "v": 0.08,
+     "value": "8%",
+     "signedValue": "+8%",
+     "label": "闪避率 +8%",
+     "rangeText": "绿一档 6.4%–7% · 青三档 14.9%–16%"
     }
    ],
    "forTypes": [],
    "forTypesCn": [],
-   "withDodgeAction": 0.3453,
-   "withDodgeActionText": "34.53%"
+   "withDodgeAction": 0.28,
+   "withDodgeActionText": "28%"
   },
   "rp_dodge_c3": {
    "id": "rp_dodge_c3",
@@ -1228,7 +1228,7 @@ window.WIKI_FACTS = {
    "slot": "special",
    "slotCn": "特殊",
    "category": "闪避",
-   "desc": "闪避率 +20.32%（标准值，随品质浮动）",
+   "desc": "闪避率 +10%（标准值，随品质浮动；乘法叠加，叠越多边际收益越低）",
    "pointCost": 5,
    "costText": "5 点",
    "tiers": [
@@ -1238,7 +1238,7 @@ window.WIKI_FACTS = {
    ],
    "tiersText": "一档 / 二档 / 三档",
    "tierShort": "一档–三档",
-   "tierLine": "一档 / 二档 / 三档 — 绿一档 16.3%–17.9% · 青三档 37.9%–40.6%",
+   "tierLine": "一档 / 二档 / 三档 — 绿一档 8%–8.8% · 青三档 18.7%–20%",
    "unlockTier": "mythic",
    "unlockTierCn": "青",
    "affixes": [
@@ -1246,17 +1246,17 @@ window.WIKI_FACTS = {
      "id": "dodge_chance",
      "key": "闪避率",
      "kind": "pct",
-     "v": 0.2032,
-     "value": "20.32%",
-     "signedValue": "+20.32%",
-     "label": "闪避率 +20.32%",
-     "rangeText": "绿一档 16.3%–17.9% · 青三档 37.9%–40.6%"
+     "v": 0.1,
+     "value": "10%",
+     "signedValue": "+10%",
+     "label": "闪避率 +10%",
+     "rangeText": "绿一档 8%–8.8% · 青三档 18.7%–20%"
     }
    ],
    "forTypes": [],
    "forTypesCn": [],
-   "withDodgeAction": 0.4032,
-   "withDodgeActionText": "40.32%"
+   "withDodgeAction": 0.3,
+   "withDodgeActionText": "30%"
   },
   "rp_crit": {
    "id": "rp_crit",
@@ -1338,7 +1338,7 @@ window.WIKI_FACTS = {
    "slot": "special",
    "slotCn": "特殊",
    "category": "吸血",
-   "desc": "吸血 +17%（标准值，随品质浮动）",
+   "desc": "吸血 +8%（标准值，随品质浮动；乘法叠加，叠越多边际收益越低）",
    "pointCost": 2,
    "costText": "2 点",
    "tiers": [
@@ -1348,7 +1348,7 @@ window.WIKI_FACTS = {
    ],
    "tiersText": "一档 / 二档 / 三档",
    "tierShort": "一档–三档",
-   "tierLine": "一档 / 二档 / 三档 — 绿一档 13.6%–15% · 青三档 31.7%–34%",
+   "tierLine": "一档 / 二档 / 三档 — 绿一档 6.4%–7% · 青三档 14.9%–16%",
    "unlockTier": "legendary",
    "unlockTierCn": "橙",
    "affixes": [
@@ -1356,11 +1356,11 @@ window.WIKI_FACTS = {
      "id": "lifesteal",
      "key": "吸血",
      "kind": "pct",
-     "v": 0.17,
-     "value": "17%",
-     "signedValue": "+17%",
-     "label": "吸血 +17%",
-     "rangeText": "绿一档 13.6%–15% · 青三档 31.7%–34%"
+     "v": 0.08,
+     "value": "8%",
+     "signedValue": "+8%",
+     "label": "吸血 +8%",
+     "rangeText": "绿一档 6.4%–7% · 青三档 14.9%–16%"
     }
    ],
    "forTypes": [],
@@ -1374,7 +1374,7 @@ window.WIKI_FACTS = {
    "slot": "special",
    "slotCn": "特殊",
    "category": "吸血",
-   "desc": "吸血 +25.5%（标准值，随品质浮动）",
+   "desc": "吸血 +12%（标准值，随品质浮动；乘法叠加，叠越多边际收益越低）",
    "pointCost": 3,
    "costText": "3 点",
    "tiers": [
@@ -1384,7 +1384,7 @@ window.WIKI_FACTS = {
    ],
    "tiersText": "一档 / 二档 / 三档",
    "tierShort": "一档–三档",
-   "tierLine": "一档 / 二档 / 三档 — 绿一档 20.4%–22.4% · 青三档 47.6%–51%",
+   "tierLine": "一档 / 二档 / 三档 — 绿一档 9.6%–10.6% · 青三档 22.4%–24%",
    "unlockTier": "legendary",
    "unlockTierCn": "橙",
    "affixes": [
@@ -1392,11 +1392,11 @@ window.WIKI_FACTS = {
      "id": "lifesteal",
      "key": "吸血",
      "kind": "pct",
-     "v": 0.255,
-     "value": "25.5%",
-     "signedValue": "+25.5%",
-     "label": "吸血 +25.5%",
-     "rangeText": "绿一档 20.4%–22.4% · 青三档 47.6%–51%"
+     "v": 0.12,
+     "value": "12%",
+     "signedValue": "+12%",
+     "label": "吸血 +12%",
+     "rangeText": "绿一档 9.6%–10.6% · 青三档 22.4%–24%"
     }
    ],
    "forTypes": [],
@@ -1670,7 +1670,7 @@ window.WIKI_FACTS = {
    "slot": "general",
    "slotCn": "通用",
    "category": "冷却",
-   "desc": "冷却 −25%（向下取整，下限 1）",
+   "desc": "冷却 −18%（向下取整，下限 3）",
    "pointCost": null,
    "costText": "不耗点数",
    "tiers": [
@@ -1680,7 +1680,7 @@ window.WIKI_FACTS = {
    ],
    "tiersText": "一档 / 二档 / 三档",
    "tierShort": "一档–三档",
-   "tierLine": "一档 / 二档 / 三档 — 绿一档 20%–22% · 青三档 46.7%–50%",
+   "tierLine": "一档 / 二档 / 三档 — 绿一档 14.4%–15.8% · 青三档 33.6%–36%",
    "unlockTier": "rare",
    "unlockTierCn": "蓝",
    "affixes": [
@@ -1688,11 +1688,11 @@ window.WIKI_FACTS = {
      "id": "cooldown_down",
      "key": "冷却",
      "kind": "pct",
-     "v": 0.25,
-     "value": "25%",
-     "signedValue": "−25%",
-     "label": "冷却 −25%",
-     "rangeText": "绿一档 20%–22% · 青三档 46.7%–50%"
+     "v": 0.18,
+     "value": "18%",
+     "signedValue": "−18%",
+     "label": "冷却 −18%",
+     "rangeText": "绿一档 14.4%–15.8% · 青三档 33.6%–36%"
     }
    ],
    "forTypes": [],
@@ -1778,7 +1778,7 @@ window.WIKI_FACTS = {
    "slot": "general",
    "slotCn": "通用",
    "category": "真伤",
-   "desc": "倍率 −10%，整次命中改为真实伤害（无视防御）",
+   "desc": "倍率 −30%，整次命中改为真实伤害（无视防御）",
    "pointCost": null,
    "costText": "不耗点数",
    "tiers": [
@@ -1788,7 +1788,7 @@ window.WIKI_FACTS = {
    ],
    "tiersText": "一档 / 二档 / 三档",
    "tierShort": "一档–三档",
-   "tierLine": "一档 / 二档 / 三档 — 绿一档 −8%–8.8% · 青三档 −18.7%–20%",
+   "tierLine": "一档 / 二档 / 三档 — 所有品质恒为 −30%",
    "unlockTier": "epic",
    "unlockTierCn": "紫",
    "affixes": [
@@ -1796,11 +1796,11 @@ window.WIKI_FACTS = {
      "id": "mult_up",
      "key": "技能倍率",
      "kind": "pct",
-     "v": -0.1,
-     "value": "10%",
-     "signedValue": "−10%",
-     "label": "技能倍率 −10%",
-     "rangeText": "绿一档 −8%–8.8% · 青三档 −18.7%–20%"
+     "v": -0.3,
+     "value": "30%",
+     "signedValue": "−30%",
+     "label": "技能倍率 −30%",
+     "rangeText": "所有品质恒为 −30%"
     },
     {
      "id": "true_convert",
@@ -1889,7 +1889,7 @@ window.WIKI_FACTS = {
      "sp": 25
     },
     "cooldown": 5,
-    "multiplier": 2.6,
+    "multiplier": 2,
     "bulletLevel": 2,
     "bulletCount": null,
     "area": null,
@@ -2168,7 +2168,7 @@ window.WIKI_FACTS = {
      "sp": 13
     },
     "cooldown": 3,
-    "multiplier": 2.6,
+    "multiplier": 2,
     "bulletLevel": 2,
     "bulletCount": null,
     "area": null,
@@ -2303,7 +2303,7 @@ window.WIKI_FACTS = {
      "sp": 29
     },
     "cooldown": 5,
-    "multiplier": 2.6,
+    "multiplier": 2,
     "bulletLevel": 2,
     "bulletCount": null,
     "area": null,
@@ -4156,7 +4156,7 @@ window.WIKI_FACTS = {
    "guardText": "37.5%",
    "reduceLine": "DEF 15 → 减伤 27.27%（15 ÷ (15+40)）；防御行动时防御 ×1.6 = 24 → 37.5%。",
    "hitLine": "平砍：倍率 1、打一个防御 8 的目标：原始伤害 15.833 → 压缩后 11 点。",
-   "baseLine": "撞基地：19×0.8×0.3846 = 5.846 → 5 点／次，20 次破家。",
+   "baseLine": "撞绿段基地：19×0.8×0.3846 = 5.846 → 5 点／次，20 次破家。",
    "timeoutLine": "超时扣血：第 48 帧起每帧向上取整(192×0.0625) = 12 点。",
    "regenLine": "每帧回复法力 2/体力 2",
    "regenAssembly": "1",
@@ -4198,7 +4198,7 @@ window.WIKI_FACTS = {
    "guardText": "28.57%",
    "reduceLine": "DEF 10 → 减伤 20%（10 ÷ (10+40)）；防御行动时防御 ×1.6 = 16 → 28.57%。",
    "hitLine": "平砍：倍率 1、打一个防御 8 的目标：原始伤害 10 → 压缩后 7 点。",
-   "baseLine": "撞基地：12×0.8×0.3846 = 3.692 → 3 点／次，34 次破家。",
+   "baseLine": "撞绿段基地：12×0.8×0.3846 = 3.692 → 3 点／次，34 次破家。",
    "timeoutLine": "超时扣血：第 48 帧起每帧向上取整(288×0.0625) = 18 点。",
    "regenLine": "每帧回复法力 2/体力 2",
    "regenAssembly": "1",
@@ -4240,7 +4240,7 @@ window.WIKI_FACTS = {
    "guardText": "24.24%",
    "reduceLine": "DEF 8 → 减伤 16.67%（8 ÷ (8+40)）；防御行动时防御 ×1.6 = 12.8 → 24.24%。",
    "hitLine": "平砍：倍率 1、打一个防御 8 的目标：原始伤害 23.333 → 压缩后 17 点。",
-   "baseLine": "撞基地：28×0.8×0.3846 = 8.615 → 8 点／次，13 次破家。",
+   "baseLine": "撞绿段基地：28×0.8×0.3846 = 8.615 → 8 点／次，13 次破家。",
    "timeoutLine": "超时扣血：第 48 帧起每帧向上取整(136×0.0625) = 9 点。",
    "regenLine": "每帧回复法力 2/体力 2",
    "regenAssembly": "1",
@@ -4282,7 +4282,7 @@ window.WIKI_FACTS = {
    "guardText": "51.92%",
    "reduceLine": "DEF 27 → 减伤 40.3%（27 ÷ (27+40)）；防御行动时防御 ×1.6 = 43.2 → 51.92%。",
    "hitLine": "平砍：倍率 1、打一个防御 8 的目标：原始伤害 10.833 → 压缩后 8 点。",
-   "baseLine": "撞基地：13×0.8×0.3846 = 4 → 4 点／次，25 次破家。",
+   "baseLine": "撞绿段基地：13×0.8×0.3846 = 4 → 4 点／次，25 次破家。",
    "timeoutLine": "超时扣血：第 48 帧起每帧向上取整(152×0.0625) = 10 点。",
    "regenLine": "每帧回复法力 2/体力 2",
    "regenAssembly": "1",
@@ -4324,7 +4324,7 @@ window.WIKI_FACTS = {
    "guardText": "24.24%",
    "reduceLine": "DEF 8 → 减伤 16.67%（8 ÷ (8+40)）；防御行动时防御 ×1.6 = 12.8 → 24.24%。",
    "hitLine": "平砍：倍率 1、打一个防御 8 的目标：原始伤害 10.833 → 压缩后 8 点。",
-   "baseLine": "撞基地：13×0.8×0.3846 = 4 → 4 点／次，25 次破家。",
+   "baseLine": "撞绿段基地：13×0.8×0.3846 = 4 → 4 点／次，25 次破家。",
    "timeoutLine": "超时扣血：第 48 帧起每帧向上取整(136×0.0625) = 9 点。",
    "regenLine": "每帧回复法力 2/体力 2",
    "regenAssembly": "1",
@@ -4366,7 +4366,7 @@ window.WIKI_FACTS = {
    "guardText": "24.24%",
    "reduceLine": "DEF 8 → 减伤 16.67%（8 ÷ (8+40)）；防御行动时防御 ×1.6 = 12.8 → 24.24%。",
    "hitLine": "平砍：倍率 1、打一个防御 8 的目标：原始伤害 10.833 → 压缩后 8 点。",
-   "baseLine": "撞基地：13×0.8×0.3846 = 4 → 4 点／次，25 次破家。",
+   "baseLine": "撞绿段基地：13×0.8×0.3846 = 4 → 4 点／次，25 次破家。",
    "timeoutLine": "超时扣血：第 48 帧起每帧向上取整(136×0.0625) = 9 点。",
    "regenLine": "每帧回复法力 2/体力 2",
    "regenAssembly": "1",
@@ -4408,7 +4408,7 @@ window.WIKI_FACTS = {
    "guardText": "24.24%",
    "reduceLine": "DEF 8 → 减伤 16.67%（8 ÷ (8+40)）；防御行动时防御 ×1.6 = 12.8 → 24.24%。",
    "hitLine": "平砍：倍率 1、打一个防御 8 的目标：原始伤害 9.167 → 压缩后 6 点。",
-   "baseLine": "撞基地：11×0.8×0.3846 = 3.385 → 3 点／次，34 次破家。",
+   "baseLine": "撞绿段基地：11×0.8×0.3846 = 3.385 → 3 点／次，34 次破家。",
    "timeoutLine": "超时扣血：第 48 帧起每帧向上取整(384×0.0625) = 24 点。",
    "regenLine": "每帧回复法力 2/体力 2",
    "regenAssembly": "1",
@@ -4450,7 +4450,7 @@ window.WIKI_FACTS = {
    "guardText": "21.88%",
    "reduceLine": "DEF 7 → 减伤 14.89%（7 ÷ (7+40)）；防御行动时防御 ×1.6 = 11.2 → 21.88%。",
    "hitLine": "平砍：倍率 1、打一个防御 8 的目标：原始伤害 30 → 压缩后 22 点。",
-   "baseLine": "撞基地：36×0.8×0.3846 = 11.077 → 11 点／次，10 次破家。",
+   "baseLine": "撞绿段基地：36×0.8×0.3846 = 11.077 → 11 点／次，10 次破家。",
    "timeoutLine": "超时扣血：第 48 帧起每帧向上取整(112×0.0625) = 7 点。",
    "regenLine": "每帧回复法力 2/体力 2",
    "regenAssembly": "1",
@@ -4492,7 +4492,7 @@ window.WIKI_FACTS = {
    "guardText": "59.02%",
    "reduceLine": "DEF 36 → 减伤 47.37%（36 ÷ (36+40)）；防御行动时防御 ×1.6 = 57.6 → 59.02%。",
    "hitLine": "平砍：倍率 1、打一个防御 8 的目标：原始伤害 9.167 → 压缩后 6 点。",
-   "baseLine": "撞基地：11×0.8×0.3846 = 3.385 → 3 点／次，34 次破家。",
+   "baseLine": "撞绿段基地：11×0.8×0.3846 = 3.385 → 3 点／次，34 次破家。",
    "timeoutLine": "超时扣血：第 48 帧起每帧向上取整(136×0.0625) = 9 点。",
    "regenLine": "每帧回复法力 2/体力 2",
    "regenAssembly": "1",
@@ -4534,7 +4534,7 @@ window.WIKI_FACTS = {
    "guardText": "21.88%",
    "reduceLine": "DEF 7 → 减伤 14.89%（7 ÷ (7+40)）；防御行动时防御 ×1.6 = 11.2 → 21.88%。",
    "hitLine": "平砍：倍率 1、打一个防御 8 的目标：原始伤害 9.167 → 压缩后 6 点。",
-   "baseLine": "撞基地：11×0.8×0.3846 = 3.385 → 3 点／次，34 次破家。",
+   "baseLine": "撞绿段基地：11×0.8×0.3846 = 3.385 → 3 点／次，34 次破家。",
    "timeoutLine": "超时扣血：第 48 帧起每帧向上取整(112×0.0625) = 7 点。",
    "regenLine": "每帧回复法力 2/体力 2",
    "regenAssembly": "1",
@@ -4576,7 +4576,7 @@ window.WIKI_FACTS = {
    "guardText": "21.88%",
    "reduceLine": "DEF 7 → 减伤 14.89%（7 ÷ (7+40)）；防御行动时防御 ×1.6 = 11.2 → 21.88%。",
    "hitLine": "平砍：倍率 1、打一个防御 8 的目标：原始伤害 9.167 → 压缩后 6 点。",
-   "baseLine": "撞基地：11×0.8×0.3846 = 3.385 → 3 点／次，34 次破家。",
+   "baseLine": "撞绿段基地：11×0.8×0.3846 = 3.385 → 3 点／次，34 次破家。",
    "timeoutLine": "超时扣血：第 48 帧起每帧向上取整(112×0.0625) = 7 点。",
    "regenLine": "每帧回复法力 2/体力 2",
    "regenAssembly": "1",
@@ -4590,7 +4590,7 @@ window.WIKI_FACTS = {
    "name": "近战",
    "type": "melee",
    "typeCn": "近战",
-   "multiplier": 2.6,
+   "multiplier": 2,
    "cooldown": 4,
    "cost": {
     "hp": 0,
@@ -4621,8 +4621,8 @@ window.WIKI_FACTS = {
    },
    "cd": {
     "base": 4,
-    "afterReduction": 3,
-    "assembly": 5,
+    "afterReduction": 4,
+    "assembly": 6,
     "without": 6,
     "useful": true
    },
@@ -4636,7 +4636,7 @@ window.WIKI_FACTS = {
    "name": "平射",
    "type": "straight",
    "typeCn": "平射",
-   "multiplier": 1.2,
+   "multiplier": 1,
    "cooldown": 2,
    "cost": {
     "hp": 0,
@@ -4664,10 +4664,10 @@ window.WIKI_FACTS = {
    },
    "cd": {
     "base": 2,
-    "afterReduction": 1,
+    "afterReduction": 3,
     "assembly": 4,
     "without": 4,
-    "useful": false
+    "useful": true
    },
    "spMinus": 2,
    "spAssemblyMinus": 3,
@@ -4679,7 +4679,7 @@ window.WIKI_FACTS = {
    "name": "定点",
    "type": "vertical",
    "typeCn": "定点",
-   "multiplier": 1,
+   "multiplier": 0.85,
    "cooldown": 2,
    "cost": {
     "hp": 0,
@@ -4710,10 +4710,10 @@ window.WIKI_FACTS = {
    },
    "cd": {
     "base": 2,
-    "afterReduction": 1,
+    "afterReduction": 3,
     "assembly": 4,
     "without": 4,
-    "useful": false
+    "useful": true
    },
    "spMinus": 0,
    "spAssemblyMinus": 0,
@@ -4753,8 +4753,8 @@ window.WIKI_FACTS = {
    },
    "cd": {
     "base": 3,
-    "afterReduction": 2,
-    "assembly": 4,
+    "afterReduction": 4,
+    "assembly": 5,
     "without": 5,
     "useful": true
    },

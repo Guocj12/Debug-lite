@@ -41,7 +41,7 @@ window.WIKI_ITEM_FACTS = {
    "name": "攻击提升·百分比"
   },
   "lines": [
-   "攻击 +17%"
+   "攻击 +10%"
   ],
   "kv": [
    [
@@ -70,7 +70,7 @@ window.WIKI_ITEM_FACTS = {
    "name": "攻击提升·百分比 · 3 点"
   },
   "lines": [
-   "攻击 +25.5%"
+   "攻击 +15%"
   ],
   "kv": [
    [
@@ -882,7 +882,7 @@ window.WIKI_ITEM_FACTS = {
    "name": "闪避"
   },
   "lines": [
-   "闪避率 +14.53%"
+   "闪避率 +8%"
   ],
   "kv": [
    [
@@ -911,7 +911,7 @@ window.WIKI_ITEM_FACTS = {
    "name": "闪避 · 3 点"
   },
   "lines": [
-   "闪避率 +20.32%"
+   "闪避率 +10%"
   ],
   "kv": [
    [
@@ -998,7 +998,7 @@ window.WIKI_ITEM_FACTS = {
    "name": "吸血"
   },
   "lines": [
-   "吸血 +17%"
+   "吸血 +8%"
   ],
   "kv": [
    [
@@ -1027,7 +1027,7 @@ window.WIKI_ITEM_FACTS = {
    "name": "吸血 · 3 点"
   },
   "lines": [
-   "吸血 +25.5%"
+   "吸血 +12%"
   ],
   "kv": [
    [
@@ -1259,7 +1259,7 @@ window.WIKI_ITEM_FACTS = {
    "name": "冷却缩减"
   },
   "lines": [
-   "冷却 −25%"
+   "冷却 −18%"
   ],
   "kv": [
    [
@@ -1346,7 +1346,7 @@ window.WIKI_ITEM_FACTS = {
    "name": "真实伤害"
   },
   "lines": [
-   "倍率 −10%，整次命中改为真实伤害"
+   "倍率 −30%，整次命中改为真实伤害"
   ],
   "kv": [
    [
