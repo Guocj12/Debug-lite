@@ -10,7 +10,7 @@ Environment=DL_PORT=3456
 Environment=DL_HOST=0.0.0.0
 Environment=DL_LOG_MODE=prod
 Environment=DL_LOG_LEVEL=warn
-Environment=NODE_OPTIONS=--max-old-space-size=1024
+Environment=NODE_OPTIONS=--max-old-space-size=768
 ExecStart=/opt/node-v24.22.3-linux-x64/bin/node server/index.js
 Restart=always
 RestartSec=3

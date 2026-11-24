@@ -82,7 +82,7 @@ tail -f /opt/pvp-beta/shared/runtime/logs/server.log   # 应用日志（DL_LOG_M
 ```
 
 unit 关键环境：`DL_PORT=3456`、`DL_HOST=0.0.0.0`（**必须**，代码默认 127.0.0.1，否则公网健康检查不通）、
-`DL_LOG_MODE=prod`、`DL_LOG_LEVEL=warn`、`NODE_OPTIONS=--max-old-space-size=1024`。
+`DL_LOG_MODE=prod`、`DL_LOG_LEVEL=warn`、`NODE_OPTIONS=--max-old-space-size=768`（1.8G 小机；1024 会挤压 swap）。
 
 ## 5. 数据位置与备份
 
