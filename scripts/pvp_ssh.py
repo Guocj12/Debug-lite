@@ -27,6 +27,14 @@ import time
 
 import paramiko
 
+# Windows 下 stdout 被重定向时默认按本地代码页（cp936）编码，会把远端 UTF-8 中文输出显示成乱码；
+# 统一改成 UTF-8（部署日志要能读）。
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding='utf-8', errors='replace')
+    except Exception:  # noqa: BLE001 - 老 Python / 非文本流忽略
+        pass
+
 
 def die(msg, code=2):
     print('[pvp_ssh] ERROR: %s' % msg, file=sys.stderr)

@@ -152,6 +152,9 @@ switch_current() {
 }
 
 current_release() {
+  # 注意：readlink -f 对**不存在的**路径也会回显规范化后的路径（首次部署会误判成"已有 current"），
+  # 所以必须先判断链接/目录真实存在，再取真实路径。
+  [ -e "$APP_ROOT/current" ] || return 0
   readlink -f "$APP_ROOT/current" 2>/dev/null || true
 }
 
@@ -345,6 +348,13 @@ do_deploy() {
     backup_runtime "$TS"
   fi
   link_runtime "$rel"
+
+  # 数据自检（首次/init 时尤其重要：没有账号说明包内 runtime 没写进来）
+  local pcount jbytes
+  pcount="$(find "$SHARED_RUNTIME/players" -type f 2>/dev/null | wc -l | tr -d ' ')"
+  jbytes="$(du -sb "$SHARED_RUNTIME/journal" 2>/dev/null | cut -f1)"
+  log "shared/runtime：players=$pcount journal=${jbytes:-0}B"
+  [ "$pcount" -gt 0 ] || warn "shared/runtime 里没有玩家档案（首次部署应随包写入；检查 --init-data/--seed-from）"
 
   # 3) 切 current + systemd unit
   install_unit "$rel"
