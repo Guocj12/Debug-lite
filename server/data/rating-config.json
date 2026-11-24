@@ -1,6 +1,6 @@
 {
   "_sample": false,
-  "_note": "快速对战积分与匹配参数表（D-133 §8.3 / D-122；对手冷却口径见 D-168）：积分公式是以 `balance` 为平衡点的**倾斜 Elo**（R=balance 时 K_gain=K_loss=kBase；低于平衡点赢多输少、高于平衡点输多赢少），并按 `streakStep`/`streakMax` 发放连胜奖励（从连胜第 1 场起 +2、逐场累加、封顶 +10）；另含匹配窗口递进、**软冷却回满小时数**（`opponentRecoveryHours`，取代 D-136 的 24h 硬底线与 strict/relaxed 双池：候选不被硬拒，只按已过时间线性加权）、晋升阈值与批次规模。数值单一来源=本表；代码侧同值默认值见 server/store/config.js（DEFAULT_RATING_CONFIG），门禁项 4 逐值冻结比对（server/data/schema.js 的 RATING_CONFIG_FROZEN）。原 `kMin`/`kMax` 已退役：新公式下 K_gain/K_loss 的极值由 balance/slope 完全决定（R=0 → 48/16，R=cap → 16/48），不再需要独立上下界。",
+  "_note": "快速对战积分与匹配参数表（D-133 §8.3 / D-122；对手冷却口径见 D-168）：积分公式是以 `balance` 为平衡点的**倾斜 Elo**（R=balance 时 K_gain=K_loss=kBase；低于平衡点赢多输少、高于平衡点输多赢少），并按 `streakStep`/`streakMax` 发放连胜奖励（从连胜第 1 场起 +2、逐场累加、封顶 +10）；另含匹配窗口递进、**积分分桶粒度**（`bucketSize`，2026-11-24 方案乙：匹配池按积分分桶，只遍历积分窗口覆盖的桶）、**软冷却回满小时数**（`opponentRecoveryHours`，取代 D-136 的 24h 硬底线与 strict/relaxed 双池：候选不被硬拒，只按已过时间线性加权）、晋升阈值与批次规模。数值单一来源=本表；代码侧同值默认值见 server/store/config.js（DEFAULT_RATING_CONFIG），门禁项 4 逐值冻结比对（server/data/schema.js 的 RATING_CONFIG_FROZEN）。原 `kMin`/`kMax` 已退役：新公式下 K_gain/K_loss 的极值由 balance/slope 完全决定（R=0 → 48/16，R=cap → 16/48），不再需要独立上下界。",
   "base": 0,
   "cap": 3000,
   "scale": 400,
@@ -13,6 +13,7 @@
   "matchWindowStart": 100,
   "matchWindowStep": 100,
   "matchWindowMax": 600,
+  "bucketSize": 100,
   "opponentRecoveryHours": 4,
   "dailyBattleLimit": 0,
   "rounding": "half_up",

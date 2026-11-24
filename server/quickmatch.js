@@ -16,6 +16,16 @@
  *   结果 = clamp(R + Δ + bonus, 0, cap)
  *   平衡点 R=balance（K_gain=K_loss=kBase）；低于平衡点赢多输少、高于则输多赢少。
  *   **有意非零和**：Δ_self + Δ_opp ≠ 0（系统存在分数汇，抑制通胀，属设计）。
+ *
+ * 匹配池（2026-11-24，方案乙）：
+ *   ① **积分分桶**（`rating-config.json` 的 `bucketSize`，与 `matchWindow*` 同表同源）：窗口按 100→200→…→600
+ *      逐级放大（语义不变），每级只遍历**积分窗口覆盖到的桶**（`store.index.playersInBucketRange`），
+ *      不再遍历全量玩家；桶由索引 `upsert` 增量维护（积分变化 = 换桶，不做全量失效）。
+ *   ② **有界 LRU**（`service-config.json` 的 `store.poolCacheMax`，默认 2000）：缓存"该候选能否当对手"的
+ *      **判定结论**，超限淘汰最久未用；**不持有**整份档案/仓库对象（真实仓库 ~113KB/账号，留在缓存里会撞穿
+ *      内存目标）。被抽中的候选在抽中时**当场重新解析**仓库并用同一个对象开打（判定与实例化同源）。
+ *   ③ **候选不足才 no_opponent**：同一窗口内逐个抽签 + 逐个验证，直到有人可实例化；全部不可用才升窗，
+ *      窗口用尽才 `409 no_opponent` —— 不会出现"明明有候选却 no_opponent"。
  */
 const { nullLogger } = require('../shared/log.js');
 const { createRng } = require('./core/rng.js');
@@ -28,6 +38,10 @@ const { shortDigest } = require('./store/canonical.js');
 
 const SEED_MAX = 0x7fffffff;
 const MAX_LIMIT = 100;
+/* 分桶粒度兜底（同值来源 = rating-config.json 的 bucketSize；表缺失时才用这里的常量） */
+const DEFAULT_BUCKET_SIZE = 100;
+/* 对手池判定缓存 LRU 容量兜底（同值来源 = service-config.json 的 store.poolCacheMax） */
+const DEFAULT_POOL_CACHE_MAX = 2000;
 
 /* ---------- Elo 原语（纯函数，供测试机器复算） ---------- */
 
@@ -112,6 +126,74 @@ function findMatch(input) {
     if (window >= maxWindow || cfg.step <= 0) break;
   }
   return { ok: false, window: maxWindow, recoveryHours: cfg.recovery, opponent: null, candidateCount: 0 };
+}
+
+/* ---------- 积分分桶（方案乙；纯函数，可单测） ---------- */
+
+// 桶宽：唯一来源 = `rating-config.json` 的 `bucketSize`（缺省/非法时用同值兜底常量）
+function bucketSizeOf(config) {
+  const cfg = config || {};
+  return Number.isInteger(cfg.bucketSize) && cfg.bucketSize > 0 ? cfg.bucketSize : DEFAULT_BUCKET_SIZE;
+}
+
+// 分桶扫描器：按窗口递进把"积分窗口覆盖到的桶"并入候选 id 列表。
+//   · `index.playersInBucketRange` 返回**全局插入序**（与 `playerIds()` 同序）⇒ 抽签顺序与旧全量遍历一致，
+//     同 seed 能抽到同一个对手（分桶只减少遍历量，不改变选择语义）。
+//   · index 没有桶 API（测试/探针的最小 fakeStore）→ 退化为一次 `playerIds()` 全量（旧行为）。
+//   · 桶是分数区间的**超集**：精确过滤仍由 `matchCandidates` 的 |Δpoints| ≤ window 完成。
+function createBucketScan(input) {
+  const o = input || {};
+  const index = o.index;
+  const selfPoints = Number.isFinite(o.selfPoints) ? o.selfPoints : 0;
+  const bucketSize = Number.isInteger(o.bucketSize) && o.bucketSize > 0 ? o.bucketSize : DEFAULT_BUCKET_SIZE;
+  const bucketed = !!(index && typeof index.playersInBucketRange === 'function');
+  let ids = [];
+  let fullScanned = false;
+  let loBucket = null;
+  let hiBucket = null;
+  return {
+    within(window) {
+      if (!bucketed) {
+        if (!fullScanned) {
+          ids = index && typeof index.playerIds === 'function' ? index.playerIds() : [];
+          fullScanned = true;
+        }
+        return ids;
+      }
+      const nextLo = Math.floor(Math.max(0, selfPoints - window) / bucketSize);
+      const nextHi = Math.floor(Math.max(0, selfPoints + window) / bucketSize);
+      if (loBucket === null || nextLo !== loBucket || nextHi !== hiBucket) {
+        loBucket = nextLo;
+        hiBucket = nextHi;
+        ids = index.playersInBucketRange(loBucket, hiBucket);
+      }
+      return ids;
+    },
+    stats: () => ({
+      bucketSize, bucketed, fullScan: !bucketed,
+      buckets: loBucket === null ? 0 : hiBucket - loBucket + 1,
+      loPoints: loBucket === null ? null : loBucket * bucketSize,
+      hiPoints: hiBucket === null ? null : (hiBucket + 1) * bucketSize - 1,
+      scanned: ids.length,
+    }),
+  };
+}
+
+// 索引条目 → 候选（只取匹配/抽签/回带需要的字段；**不含**档案/仓库正文）
+function candidateOf(entry, playerId) {
+  return {
+    playerId,
+    publicId: entry.publicId,
+    nickname: entry.nickname,
+    tier: entry.tier,
+    points: entry.points,
+    snapshotHash: entry.activeSnapshotHash,
+    isBot: !!entry.isBot,
+    // 判定缓存的键需要这两个字段（积分变化/档案写盘会换键）
+    updatedAt: entry.updatedAt,
+    banned: !!entry.banned,
+    inPool: entry.inPool !== false,
+  };
 }
 
 /* ---------- 工厂 ---------- */
@@ -201,39 +283,58 @@ function createQuickMatch(options) {
   //   才能实例化；镜像不在本进程内时按 ranked 的已校验口径退化（见 ranked.syntheticVerifiedWarehouse）。
   const loadWarehouse = typeof opts.loadWarehouse === 'function' ? opts.loadWarehouse : null;
 
-  /* ---------- 对手池"可行性判定"缓存（2026-11-23，性能；只缓存判定结果，不缓存业务快照） ----------
-   * 为什么：candidatePool 对**每个**候选都要 loadArchive + loadWarehouse（内含又一次 loadArchive +
-   *   快照深拷贝 + getWarehouse 视图 + warehouseResolves）+ sideInstantiable（= buildPlayer 同源证明）。
-   *   400 个 bench 号时这一段就是 quick/run 的**全部**耗时：同机同数据实测（runtime 数据副本，同一台机器）
-   *     冷池（首次 / TTL 过期）10910~14640ms，热池 70~170ms；日志里可直接看 poolCache:{hits,misses}。
-   *   而且全程是**同步文件 IO + CPU**，会把 Node 单线程整段占住（实测 4 场并发时单场 11.6s、
-   *   同进程的 /health 也一起停了 11.4s）—— 前端没有超时，于是匹配页就"卡死"在那里。
+  /* ---------- 对手池判定缓存（2026-11-24 方案乙：有界 LRU，只存判定结论） ----------
+   * 历史问题（保留说明，便于理解为什么推翻旧实现）：
+   *   旧 `candidatePool()` 每场都遍历**全量玩家**，对每个候选做 loadArchive + loadWarehouse（内含又一次
+   *   loadArchive + 快照深拷贝 + getWarehouse 视图 + warehouseResolves）+ sideInstantiable（= buildPlayer
+   *   同源证明）—— 实测 ~21ms/人：400 人 8.5s、1000 人 21s，且全程同步 IO + CPU 占住单线程。
+   *   旧"上限" POOL_CACHE_MAX=1000 是"扫完若 size>1000 就 clear()" → 超过 1000 人时每场全量重算；
+   *   而缓存项里挂着**整份仓库对象**（真实数据 ~113KB/账号，400 人 ≈ 130MB heap）→ 2500 人会撞 1GB 堆。
    *
-   * 失效机制（必须保证**不返回过期判定/过期快照**）：
-   *   ① 键 = activeSnapshotHash | tier | updatedAt | points | banned | inPool
-   *      —— 索引侧任何会改变判定的事实一变就换键：换出战配置 → snapshotHash；升段 → tier；
-   *         积分变化 → points；封禁/出池 → banned/inPool；档案（含仓库）任何写盘 → updatedAt；
-   *   ② 值里**不含** points / nickname / publicId / inPool / snapshotHash  —— 这些每次仍从 store.index 现读，
-   *      所以响应里不会出现过期的积分或昵称，也不会出现"旧快照当新快照"；
-   *   ③ 快照正文按 snapshotHash 内容寻址（run() 里还会按该 hash 再取一次正文），缓存命中只会复用
-   *      "该快照 + 该仓库是否可实例化"的结论，不会复用正文；
-   *   ④ TTL（默认 30 分钟，`opts.poolCacheTtlMs` 可覆盖）兜底：即便出现"进程内仓库镜像变了但档案
-   *      没写盘"的极端情况（D-130 遗留路径），最迟 TTL 到期也会重算；⑤ clearPoolCache() 供测试/运维显式清空。
-   * 代价：缓存里保留每个候选解析出的仓库引用 —— 整池填充实测约 +130MB JS heap（含 400 份档案对象；
-   *   真实 store 的档案 LRU 上限 200，实际更低）。这是"单场 10s → 0.07s"的对价。
+   * 现在：
+   *   ① **分桶**：匹配只遍历积分窗口覆盖的桶（`index.playersInBucketRange`，桶宽 = `bucketSize`），
+   *      并**按需判定**：同一窗口内按软冷却权重抽签 → 只对该候选做可用性证明 → 不可用则剔除再抽。
+   *      因此单场判定次数与"池里有多少人"无关（典型 1 次），冷启动也不需要先建全量池。
+   *   ② **有界 LRU**：容量 = `service-config.json` 的 `store.poolCacheMax`（默认 2000）；Map 插入序即
+   *      使用序（命中重插到末尾），超限淘汰**最久未用**并计数（不再整体 clear）。
+   *   ③ **只存结论**：`{key, at, ok, skip, degraded, tier, snapshotHash}` ≈ 0.2KB/项；**不持有**档案/仓库。
+   *      被抽中的候选在抽中时**当场重新解析**仓库，并把这一个对象直接交给本场对战 ——
+   *      "判定用的仓库"与"开打用的仓库"是同一个，不会出现判定/实例化口径漂移。
+   *   ④ **失效**：键 = snapshotHash|tier|updatedAt|points|banned|inPool —— 索引侧任何影响判定的事实一变
+   *      就换键（换配置→snapshotHash、升段→tier、积分变化→points、封禁/出池→banned/inPool、仓库写盘→
+   *      updatedAt）；TTL（默认 30 分钟，`opts.poolCacheTtlMs` 可覆盖）只作兜底；`clearPoolCache()` 供
+   *      测试/运维显式清空。
+   *   ⑤ **增量**：积分/配置变化由 `index.upsert` 把玩家挪到新桶（`bucketStats().moves` 可观测），
+   *      缓存项按键自然失效 —— 不做全量失效。
    */
-  /* TTL 只作兜底：正常失效由键里的 updatedAt/points/snapshotHash 驱动，不依赖时间。
-     取 30 分钟是为了让"一个正常游戏时段"内始终保持热池（60s 会让每场都重新全量判定 = 白改）。 */
   const POOL_CACHE_TTL_MS = Number.isInteger(opts.poolCacheTtlMs) && opts.poolCacheTtlMs > 0
     ? opts.poolCacheTtlMs : 30 * 60 * 1000;
-  const POOL_CACHE_MAX = 1000;
-  const poolCache = new Map(); // playerId → { key, at, ok, skip, degraded, warehouse }
+  const POOL_CACHE_MAX = (() => {
+    const fromStore = store.config && store.config.store ? store.config.store.poolCacheMax : undefined;
+    for (const value of [opts.poolCacheMax, fromStore]) {
+      if (Number.isInteger(value) && value > 0) return value;
+    }
+    return DEFAULT_POOL_CACHE_MAX;
+  })();
+  // 桶宽以**索引**为准（桶索引由 rating-config 的 bucketSize 建立；必须以同一粒度扫描，否则会漏桶）。
+  //   索引没有桶 API（最小 fakeStore）时才回退到配置值 / 兜底常量。
+  const BUCKET_SIZE = (() => {
+    const fromIndex = store.index && typeof store.index.bucketSize === 'function' ? store.index.bucketSize() : null;
+    if (Number.isInteger(fromIndex) && fromIndex > 0) return fromIndex;
+    return bucketSizeOf(config);
+  })();
+  const poolCache = new Map(); // playerId → { key, at, ok, skip, degraded, tier, snapshotHash }（Map 序 = LRU 序）
   let poolCacheHits = 0;
   let poolCacheMisses = 0;
+  let poolCacheEvictions = 0;
 
   function poolCacheKeyOf(entry) {
+    // 兼容两种形状：索引条目用 `activeSnapshotHash`，候选对象用 `snapshotHash`（`candidateOf`）
+    const snapshotHash = entry.activeSnapshotHash === undefined || entry.activeSnapshotHash === null
+      ? (entry.snapshotHash === undefined || entry.snapshotHash === null ? '' : entry.snapshotHash)
+      : entry.activeSnapshotHash;
     return [
-      entry.activeSnapshotHash === undefined || entry.activeSnapshotHash === null ? '' : entry.activeSnapshotHash,
+      snapshotHash,
       entry.tier === undefined || entry.tier === null ? '' : entry.tier,
       Number.isInteger(entry.updatedAt) ? entry.updatedAt : 0,
       Number.isInteger(entry.points) ? entry.points : 0,
@@ -242,10 +343,48 @@ function createQuickMatch(options) {
     ].join('|');
   }
 
+  // 命中即"最近使用"（Map 删除再插入 = O(1) 移到末尾）
+  function poolCacheGet(playerId) {
+    const entry = poolCache.get(playerId);
+    if (!entry) return null;
+    poolCache.delete(playerId);
+    poolCache.set(playerId, entry);
+    return entry;
+  }
+
+  // 写入 + 有界淘汰（超限淘汰最久未用，不再 `clear()`）
+  function poolCacheSet(playerId, entry) {
+    if (poolCache.has(playerId)) poolCache.delete(playerId);
+    poolCache.set(playerId, entry);
+    while (poolCache.size > POOL_CACHE_MAX) {
+      const oldest = poolCache.keys().next().value;
+      poolCache.delete(oldest);
+      poolCacheEvictions += 1;
+    }
+  }
+
   function clearPoolCache() {
     poolCache.clear();
     poolCacheHits = 0;
     poolCacheMisses = 0;
+    poolCacheEvictions = 0;
+  }
+
+  function indexSizeOf() {
+    const index = store.index;
+    try {
+      if (index && typeof index.size === 'function') return index.size();
+      if (index && typeof index.playerIds === 'function') return index.playerIds().length;
+    } catch (err) { /* 索引不可用时只影响日志里的池大小 */ }
+    return 0;
+  }
+
+  function bucketStatsOf() {
+    const index = store.index;
+    try {
+      if (index && typeof index.bucketStats === 'function') return index.bucketStats();
+    } catch (err) { /* 同上 */ }
+    return { bucketSize: BUCKET_SIZE, buckets: 0, players: indexSizeOf(), maxPerBucket: 0, builds: 0, moves: 0 };
   }
 
   async function warehouseFor(playerId, archive, active, loadout) {
@@ -259,86 +398,170 @@ function createQuickMatch(options) {
     return { warehouse: null, degraded: false };
   }
 
-  // 候选池：排行榜索引 + 可用快照 + 未封禁 + 在池内 + **可实例化**（D1-residual：判定与实例化同源）
-  //   D1-residual（2026-09-19 修复）：抽池曾经只判"仓库镜像是否**非空**"，而实例化（`battle.buildPlayer`）
-  //   还会因**镜像不覆盖引用**（陈旧子集账号镜像遮蔽快照自带镜像）而失败 → "抽得到但打不了"，
-  //   表现为 `409 no_opponent("抽到的对手快照无法实例化")` 且根因埋在 warn 里。
-  //   修法：对**带装配引用**的候选（唯一有风险的一类）用 `ranked.sideInstantiable` 证明"真的能实例化"
-  //   —— 与 `ranked.battleOne` 同一实现（`battle.buildPlayer`），失败者直接不入池（`skipped.notInstantiable`）。
-  //   成本：仅为带引用的候选付一次 buildPlayer（无引用者不受影响）。
+  /* 判定单个候选：能否作为对手（快照正文 + 仓库正文 + 可实例化证明，D1-residual 与实例化同源）。
+   * 返回 { ok, warehouse, degraded, snapshot, skip }；`warehouse` 只在本场有效，**不进缓存**。
+   * 缓存命中"可用"结论时跳过 buildPlayer 证明（键已含 snapshotHash/tier/updatedAt/points），
+   * 但仓库正文仍当场解析（开打要用同一个对象）。 */
+  async function judgeCandidate(candidate, judgeCtx) {
+    const ctx = judgeCtx || {};
+    const at = Number.isInteger(ctx.at) ? ctx.at : nowFn();
+    const skipped = ctx.skipped || {};
+    const playerId = candidate.playerId;
+    const key = poolCacheKeyOf(candidate);
+    const cached = poolCacheGet(playerId);
+    const fresh = !!cached && cached.key === key && at - cached.at < POOL_CACHE_TTL_MS;
+    if (fresh) poolCacheHits += 1;
+    else poolCacheMisses += 1;
+    if (fresh && !cached.ok) {
+      const skip = cached.skip || 'unusable';
+      if (skipped[skip] !== undefined) skipped[skip] += 1;
+      return { ok: false, skip, cached: true };
+    }
+    const reject = (skip, extra) => {
+      poolCacheSet(playerId, {
+        key, at, ok: false, skip, degraded: false, tier: candidate.tier, snapshotHash: candidate.snapshotHash,
+      });
+      if (skipped[skip] !== undefined) skipped[skip] += 1;
+      return Object.assign({ ok: false, skip, cached: false }, extra || {});
+    };
+    // ① 快照正文（内容寻址；每次按索引现值取，不复用旧正文）
+    const snapshot = await ranked.loadSnapshotOf(store, candidate.snapshotHash);
+    if (!ranked.isUsableSnapshot(snapshot)) return reject('unusable');
+    // ② 仓库正文：带装配引用才需要（无引用者不受影响）
+    let warehouse = null;
+    let degraded = false;
+    if (ranked.needsWarehouse(snapshot[ranked.RAW_SNAPSHOT_FIELD])) {
+      const foeArchive = await store.loadArchive(playerId);
+      const active = foeArchive ? archiveMod.activeSlot(foeArchive) : null;
+      const w = await warehouseFor(playerId, foeArchive, active, snapshot[ranked.RAW_SNAPSHOT_FIELD]);
+      if (!w.warehouse) return reject('noWarehouse');
+      warehouse = w.warehouse;
+      degraded = w.degraded === true;
+      if (degraded && skipped.degraded !== undefined) skipped.degraded += 1;
+      // ③ 与实例化同源的可用性证明（含"镜像存在但不覆盖引用"的残余态）；缓存已证过则跳过重证
+      if (!(fresh && cached.ok)) {
+        const usable = ranked.sideInstantiable(snapshot[ranked.RAW_SNAPSHOT_FIELD], warehouse, candidate.tier);
+        if (!usable.ok) {
+          log.warn('store', 'store.snapshot.missing', '候选对手快照无法实例化（抽池阶段已排除，不再拖到对局时 409）', {
+            playerId: ctx.selfId || null, opponentPlayerId: playerId, code: 'not_instantiable', reason: 'pool_availability',
+            errors: usable.errors.slice(0, 3),
+          });
+          return reject('notInstantiable');
+        }
+      }
+    }
+    poolCacheSet(playerId, {
+      key, at, ok: true, degraded, tier: candidate.tier, snapshotHash: candidate.snapshotHash,
+    });
+    return { ok: true, warehouse, degraded, snapshot, cached: fresh };
+  }
+
+  // 窗口内的候选（索引级过滤）：未封禁 + 在池内 + |Δpoints| ≤ window + 非自己；顺序 = 全局插入序
+  function candidatesInWindow(scan, window, selfId, selfPoints, skipIds, skipped) {
+    const out = [];
+    const index = store.index;
+    for (const playerId of scan.within(window)) {
+      if (playerId === selfId) continue;
+      if (skipIds && skipIds.has(playerId)) continue;
+      const entry = index.get(playerId);
+      if (!entry) continue;
+      if (entry.banned) { skipped.banned += 1; continue; }
+      if (!entry.inPool) { skipped.outOfPool += 1; continue; }
+      if (Math.abs((entry.points || 0) - selfPoints) > window) continue;
+      out.push(candidateOf(entry, playerId));
+    }
+    return out;
+  }
+
+  /* 分桶匹配（主路径）：窗口 100→200→…→600 逐级放大（语义不变），每级只在"窗口覆盖的桶"里抽签，
+   * 抽中即判定；全部不可用才升窗，窗口用尽才 no_opponent。 */
+  async function matchInBuckets(input) {
+    const o = input || {};
+    const cfg = matchWindowConfig(config);
+    const at = Number.isInteger(o.at) ? o.at : nowFn();
+    const rng = o.rng || createRng(Number.isInteger(o.seed) ? o.seed : 1).deriveStream(0, 'quick');
+    const maxWindow = cfg.max > cfg.start ? cfg.max : cfg.start;
+    const selfPoints = Number.isFinite(o.selfPoints) ? o.selfPoints : 0;
+    const scan = createBucketScan({ index: store.index, selfPoints, bucketSize: BUCKET_SIZE });
+    const skipped = { unusable: 0, banned: 0, outOfPool: 0, noWarehouse: 0, degraded: 0, notInstantiable: 0, gone: 0 };
+    const dead = new Set(); // 本场已判定不可用的候选（不跨窗口重复判定）
+    const hitsBefore = poolCacheHits;
+    const missesBefore = poolCacheMisses;
+    let candidateCount = 0;
+    for (let window = cfg.start; ; window += cfg.step) {
+      const candidates = candidatesInWindow(scan, window, o.selfId, selfPoints, dead, skipped);
+      candidateCount = candidates.length;
+      const remaining = candidates.slice();
+      while (remaining.length > 0) {
+        // D-168 软冷却：按"距上次交手时间 / recoveryHours"加权轮盘抽签（同 seed 可复现）；
+        //   全员权重为 0（池子极小、都刚打过）时取"最久未打"一组 —— 永不 no_opponent（除非池空）。
+        const pick = ranked.pickByCooldownWeight(remaining, o.foeArchive, at, cfg.recovery, rng);
+        if (!pick) break;
+        const verdict = await judgeCandidate(pick, { at, skipped, selfId: o.selfId });
+        if (verdict.ok) {
+          return {
+            ok: true,
+            window,
+            recoveryHours: cfg.recovery,
+            opponent: Object.assign({}, pick, {
+              warehouse: verdict.warehouse,
+              degraded: verdict.degraded === true,
+              snapshot: verdict.snapshot || null,
+            }),
+            candidateCount,
+            weight: ranked.cooldownWeightOf(o.foeArchive, pick.playerId, at, cfg.recovery),
+            skipped,
+            cache: { hits: poolCacheHits - hitsBefore, misses: poolCacheMisses - missesBefore },
+            scan: scan.stats(),
+          };
+        }
+        dead.add(pick.playerId);
+        const idx = remaining.indexOf(pick);
+        if (idx >= 0) remaining.splice(idx, 1);
+      }
+      if (window >= maxWindow || cfg.step <= 0) break;
+    }
+    return {
+      ok: false,
+      window: maxWindow,
+      recoveryHours: cfg.recovery,
+      opponent: null,
+      candidateCount,
+      weight: 0,
+      skipped,
+      cache: { hits: poolCacheHits - hitsBefore, misses: poolCacheMisses - missesBefore },
+      scan: scan.stats(),
+    };
+  }
+
+  /* 诊断/运维用：一次性把**当前全量**玩家判定一遍（旧 `candidatePool` 的返回形状保持不变）。
+   * ⚠️ 不在匹配路径上：线上匹配走 `matchInBuckets`（按窗口 + 按需判定）；本方法只给探针/排查用，
+   *   5000 人时是分钟级，别在请求路径里调。 */
   async function candidatePool(selfId) {
-    const ids = store.index.playerIds();
+    const ids = typeof store.index.playerIds === 'function' ? store.index.playerIds() : [];
     const pool = [];
-    const skipped = { unusable: 0, banned: 0, outOfPool: 0, noWarehouse: 0, degraded: 0, notInstantiable: 0 };
+    const skipped = { unusable: 0, banned: 0, outOfPool: 0, noWarehouse: 0, degraded: 0, notInstantiable: 0, gone: 0 };
     const at = nowFn();
-    const cache = { hits: 0, misses: 0 };
+    const hitsBefore = poolCacheHits;
+    const missesBefore = poolCacheMisses;
     for (const playerId of ids) {
       if (playerId === selfId) continue;
       const entry = store.index.get(playerId);
       if (!entry) continue;
       if (entry.banned) { skipped.banned += 1; continue; }
       if (!entry.inPool) { skipped.outOfPool += 1; continue; }
-      const cacheKey = poolCacheKeyOf(entry);
-      /* 命中：只复用"该快照 + 该仓库可实例化"的判定；points/nickname/publicId/tier 仍取索引现值 */
-      const cached = poolCache.get(playerId);
-      if (cached && cached.key === cacheKey && at - cached.at < POOL_CACHE_TTL_MS) {
-        cache.hits += 1;
-        poolCacheHits += 1;
-        if (!cached.ok) {
-          if (cached.skip && skipped[cached.skip] !== undefined) skipped[cached.skip] += 1;
-          continue;
-        }
-        if (cached.degraded) skipped.degraded += 1;
-        pool.push({
-          playerId, publicId: entry.publicId, nickname: entry.nickname, tier: entry.tier,
-          points: entry.points, snapshotHash: entry.activeSnapshotHash, isBot: !!entry.isBot,
-          warehouse: cached.warehouse,
-        });
-        continue;
-      }
-      cache.misses += 1;
-      poolCacheMisses += 1;
-      const snapshot = await ranked.loadSnapshotOf(store, entry.activeSnapshotHash);
-      if (!ranked.isUsableSnapshot(snapshot)) {
-        skipped.unusable += 1;
-        poolCache.set(playerId, { key: cacheKey, at, ok: false, skip: 'unusable' });
-        continue;
-      }
-      let warehouse = null;
-      let degraded = false;
-      if (ranked.needsWarehouse(snapshot[ranked.RAW_SNAPSHOT_FIELD])) {
-        const foeArchive = await store.loadArchive(playerId);
-        const active = foeArchive ? archiveMod.activeSlot(foeArchive) : null;
-        const w = await warehouseFor(playerId, foeArchive, active, snapshot[ranked.RAW_SNAPSHOT_FIELD]);
-        if (!w.warehouse) {
-          skipped.noWarehouse += 1;
-          poolCache.set(playerId, { key: cacheKey, at, ok: false, skip: 'noWarehouse' });
-          continue;
-        }
-        warehouse = w.warehouse;
-        degraded = w.degraded === true;
-        if (degraded) skipped.degraded += 1;
-        // 与实例化同源的可用性证明（含"镜像存在但不覆盖引用"的残余态）
-        const usable = ranked.sideInstantiable(snapshot[ranked.RAW_SNAPSHOT_FIELD], warehouse, entry.tier);
-        if (!usable.ok) {
-          skipped.notInstantiable += 1;
-          log.warn('store', 'store.snapshot.missing', '候选对手快照无法实例化（抽池阶段已排除，不再拖到对局时 409）', {
-            playerId: selfId, opponentPlayerId: playerId, code: 'not_instantiable', reason: 'pool_availability',
-            errors: usable.errors.slice(0, 3),
-          });
-          poolCache.set(playerId, { key: cacheKey, at, ok: false, skip: 'notInstantiable' });
-          continue;
-        }
-      }
-      poolCache.set(playerId, { key: cacheKey, at, ok: true, degraded, warehouse });
-      pool.push({
-        playerId, publicId: entry.publicId, nickname: entry.nickname, tier: entry.tier,
-        points: entry.points, snapshotHash: entry.activeSnapshotHash, isBot: !!entry.isBot, warehouse,
-      });
+      const candidate = candidateOf(entry, playerId);
+      const verdict = await judgeCandidate(candidate, { at, skipped, selfId });
+      if (!verdict.ok) continue;
+      pool.push(Object.assign({}, candidate, { warehouse: verdict.warehouse, degraded: verdict.degraded === true }));
     }
-    // 兜底：候选数异常增长时不做无界保留（宁可清空重算，也不能吃穿内存）
-    if (poolCache.size > POOL_CACHE_MAX) poolCache.clear();
-    return { pool, skipped, poolSize: ids.length, cache };
+    return {
+      pool,
+      skipped,
+      poolSize: ids.length,
+      cache: { hits: poolCacheHits - hitsBefore, misses: poolCacheMisses - missesBefore },
+      scan: { bucketed: typeof store.index.playersInBucketRange === 'function', fullScan: true },
+    };
   }
 
   async function requireArchive(playerId) {
@@ -403,20 +626,25 @@ function createQuickMatch(options) {
       return { status: 400, code: 'bad_seed', message: `非法 seed ${seed}` };
     }
     const at = Number.isInteger(o.at) ? o.at : nowFn();
-    const poolInfo = await candidatePool(o.playerId);
-    const found = findMatch({
-      pool: poolInfo.pool,
+    // 方案乙：分桶 + 按需判定（不再先建全量池）。同 seed 同窗口 → 与旧实现抽到同一对手。
+    const found = await matchInBuckets({
+      selfId: o.playerId,
       selfPoints: mine.archive.rating.points,
-      config,
-      seed,
-      at,
       foeArchive: mine.archive,
-      isEligible: (c) => c.playerId !== o.playerId,
+      at,
+      rng: createRng(seed).deriveStream(0, 'quick'),
     });
+    const poolInfo = {
+      poolSize: indexSizeOf(),
+      skipped: found.skipped,
+      cache: found.cache,
+      scan: found.scan,
+    };
     if (!found.ok) {
       log.info('ranked', 'quick.match', `无候选对手（窗口用尽 ≤ ${config.matchWindowMax}，池=${poolInfo.poolSize}）`, {
         playerId: o.playerId, points: mine.archive.rating.points, poolSize: poolInfo.poolSize,
-        candidates: poolInfo.pool.length, skipped: poolInfo.skipped, window: found.window, result: 'no_opponent',
+        candidates: found.candidateCount, skipped: found.skipped, window: found.window, result: 'no_opponent',
+        scan: found.scan,
       });
       return { status: 409, code: 'no_opponent', message: '匹配不到对手（候选不足/窗口用尽；本轮不注入 bot）' };
     }
@@ -429,7 +657,10 @@ function createQuickMatch(options) {
     const matched = await findOpponent(o);
     if (matched.status !== undefined) return matched;
     const { mine, seed, at, found, poolInfo } = matched;
-    const foeSnapshot = await ranked.loadSnapshotOf(store, found.opponent.snapshotHash);
+    // 方案乙：抽中时已当场解析过快照正文，这里复用同一份（缺失时才回读）
+    const foeSnapshot = found.opponent.snapshot
+      ? found.opponent.snapshot
+      : await ranked.loadSnapshotOf(store, found.opponent.snapshotHash);
     // 1) 战斗种子：优先用注入 battleSeed（测试/重放接缝），否则由匹配种子派生 → **确定性**（同 seed 同结果）
     const matchSeed = o.battleSeed === undefined || o.battleSeed === null
       ? createRng(seed).deriveStream(0, 'quick').int(1, 0x7fffffff)
@@ -575,8 +806,8 @@ function createQuickMatch(options) {
       playerId: o.playerId, opponentPublicId: found.opponent.publicId, opponents: found.candidateCount,
       poolSize: poolInfo.poolSize, skipped: poolInfo.skipped, window: found.window,
       recoveryHours: found.recoveryHours, weight: found.weight, debug: debugBots.enabled,
-      /* 抽池缓存命中情况（性能观测用：hits=399/misses=1 时单场 ~0.1s；全 miss 时走全量判定 ~10s） */
-      poolCache: poolInfo.cache, at: peek(),
+      /* 抽池观测（方案乙）：scan 显示本次覆盖的桶区间/扫描人数，poolCache 显示判定复用情况 */
+      poolCache: poolInfo.cache, scan: poolInfo.scan, at: peek(),
     });
     log.info('ranked', 'quick.settle',
       `quick 结算 ${winner}：${selfPointsBefore}→${selfPointsAfter}（${selfDelta >= 0 ? '+' : ''}${selfDelta}） vs ${opponentPointsBefore}→${opponentPointsAfter}（${opponentDelta >= 0 ? '+' : ''}${opponentDelta}）`,
@@ -676,42 +907,49 @@ function createQuickMatch(options) {
     }
   }
 
-  /* ---------- 对手池判定缓存的后台预热（2026-11-23） ----------
-   * 为什么：冷池全量判定实测 10.9~14.6s（见 candidatePool 上方注释），而**进程刚起**和
-   *   **缓存整体过期**之后的第一场，都要现算这一遍 —— 谁先点「快速对战」谁吃这 10 秒，
-   *   前端表现就是"卡在匹配对手页面"（headless Edge + CDP 实测：热池 46~170ms，
-   *   冷池 2985ms / 10563ms，日志 poolCache:{hits:0,misses:399}）。
-   * 这里提供一个**纯预热**入口：只填判定缓存，不匹配、不结算、不写盘、不产生任何业务记录。
-   * selfId = null → 不排除任何玩家，与真实请求共享同一份 per-player 判定结果。
-   * 失败只记 warn（预热不该影响正常匹配：失败时首场仍按原路径现算）。 */
+  /* ---------- 起服预热（2026-11-24，方案乙重写） ----------
+   * 旧实现是"把全量候选逐一判定一遍填缓存"（400 人 10.9~14.6s，且是同步 IO/CPU，进程刚起那段时间
+   *   整段占住单线程）。方案乙改成**按需判定**后这条路不再需要：单场匹配只判定抽中的那一两个候选
+   *   （典型 ~1 次，20ms 级），冷启动不再有"第一场吃 10 秒"的悬崖。
+   * 现在预热只做一件便宜的事：把**积分分桶索引**建好（纯内存 O(n)，无 IO），并输出池规模/桶分布，
+   *   便于运维在启动日志里确认"池按积分分好了"。不匹配、不判定、不结算、不写盘。
+   * 失败只记 warn（不影响正常匹配：首场仍会按需建桶）。 */
   let warmPoolRunning = false;
   async function warmPoolCache() {
     if (warmPoolRunning) return { skipped: 'running' };
     warmPoolRunning = true;
     const t0 = nowFn();
     try {
-      const r = await candidatePool(null);
+      const buckets = bucketStatsOf();
       const elapsedMs = nowFn() - t0;
       log.info('ranked', 'quick.pool.warm',
-        `对手池判定缓存预热完成（${elapsedMs}ms，候选 ${r.poolSize}，命中 ${r.cache.hits} / 未命中 ${r.cache.misses}）`,
-        { poolSize: r.poolSize, cache: r.cache, elapsedMs });
-      return { poolSize: r.poolSize, cache: r.cache, elapsedMs };
+        `对手池分桶索引就绪（${elapsedMs}ms，${buckets.players} 玩家 / ${buckets.buckets} 桶，桶宽 ${buckets.bucketSize}，最大桶 ${buckets.maxPerBucket} 人）`,
+        { poolSize: buckets.players, buckets, poolCacheMax: POOL_CACHE_MAX, elapsedMs });
+      return { poolSize: buckets.players, cache: { hits: 0, misses: 0 }, buckets, elapsedMs };
     } catch (err) {
       log.warn('store', 'store.error',
-        `对手池预热失败（不影响正常匹配，首场仍会现算全量判定）：${err && err.message ? err.message : err}`, {});
+        `对手池分桶索引预热失败（不影响正常匹配，首场会按需建桶）：${err && err.message ? err.message : err}`, {});
       return { error: err && err.message ? err.message : String(err) };
     } finally {
       warmPoolRunning = false;
     }
   }
 
+  // 对结算后的"增量"做说明：`settleBattle` 写档案 → `index.upsert` 把双方挪到新积分桶
+  //   （`bucketStats().moves` 可观测），缓存项按键（points/updatedAt）自然失效 —— 无需全量失效。
   return {
     store, config, run, findOpponent, loadLeaderboard, candidatePool,
-    /* 2026-11-23 性能：抽池判定缓存（见 candidatePool 上方注释）。
-       clear = 显式失效（测试/运维）；stats = 命中计数观测；warm = 起服后后台预热。 */
+    /* 方案乙：抽池（分桶 + 有界 LRU + 按需判定）。
+       clear = 显式失效（测试/运维）；stats = 容量/命中/淘汰观测；warm = 起服后建分桶索引；bucket = 桶分布。 */
     clearPoolCache,
-    poolCacheStats: () => ({ size: poolCache.size, hits: poolCacheHits, misses: poolCacheMisses, ttlMs: POOL_CACHE_TTL_MS }),
+    poolCacheStats: () => ({
+      size: poolCache.size, max: POOL_CACHE_MAX, hits: poolCacheHits, misses: poolCacheMisses,
+      evictions: poolCacheEvictions, ttlMs: POOL_CACHE_TTL_MS,
+    }),
     warmPoolCache,
+    bucketStats: bucketStatsOf,
+    bucketSize: BUCKET_SIZE,
+    matchInBuckets,
   };
 }
 
@@ -735,8 +973,14 @@ module.exports = {
   matchCandidates,
   matchWindowConfig,
   maxSingleMatchDelta,
+  // 方案乙（分桶 + 按需判定）的纯函数/工厂：供测试与性能探针直接复用
+  bucketSizeOf,
+  createBucketScan,
+  candidateOf,
   // 对外便捷入口：等价于 `const qm = createQuickMatch({store}); await qm.run({playerId, seed})`
   runQuickMatch: (options, input) => createQuickMatch(options).run(input),
   MAX_LIMIT,
   SEED_MAX,
+  DEFAULT_BUCKET_SIZE,
+  DEFAULT_POOL_CACHE_MAX,
 };

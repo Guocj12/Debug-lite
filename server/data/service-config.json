@@ -1,6 +1,6 @@
 {
   "_sample": false,
-  "_note": "服务端全局参数表（D-129 §11.3 / interfaces §4.12）：槽位上限、会话 TTL 与设备数、战绩环形容量、缓存与 journal/snapshot 保留策略、匹配去重窗口。数值单一来源=本表；代码侧同值默认值见 server/store/config.js（DEFAULT_SERVICE_CONFIG），门禁项 4 会逐值冻结比对防双源漂移（server/data/schema.js 的 SERVICE_CONFIG_FROZEN）。",
+  "_note": "服务端全局参数表（D-129 §11.3 / interfaces §4.12）：槽位上限、会话 TTL 与设备数、战绩环形容量、缓存与 journal/snapshot 保留策略、匹配去重窗口。数值单一来源=本表；代码侧同值默认值见 server/store/config.js（DEFAULT_SERVICE_CONFIG），门禁项 4 会逐值冻结比对防双源漂移（server/data/schema.js 的 SERVICE_CONFIG_FROZEN）。`store.poolCacheMax`（2026-11-24，方案乙）= 快速对战对手池判定缓存的有界 LRU 容量上限，超限淘汰最久未用（此前硬编码 1000 且超限整体清空，等于没有上限保护）。",
   "auth": {
     "scrypt": { "N": 16384, "r": 8, "p": 1 },
     "saltBytes": 16,
@@ -19,7 +19,7 @@
   "session": { "ttlDays": 7, "maxPerPlayer": 5, "maxTotalDays": 30 },
   "config": { "maxSlots": 3, "slotIdPrefix": "slot" },
   "record": { "recentLimit": 50 },
-  "store": { "archiveCacheSize": 200, "snapshotCacheSize": 500 },
+  "store": { "archiveCacheSize": 200, "snapshotCacheSize": 500, "poolCacheMax": 2000 },
   "journal": { "fsyncMode": "batch", "compactAfterDays": 30, "bufferBytes": 1048576, "battleIndexSize": 5000 },
   "log": { "level": "debug", "mode": "dev", "dir": "logs", "maxBytes": 10485760, "maxFiles": 5, "retainDays": 3 },
   "snapshot": { "retentionDays": 90 },

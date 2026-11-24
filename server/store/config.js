@@ -33,7 +33,13 @@ const DEFAULT_SERVICE_CONFIG = Object.freeze({
   session: { ttlDays: 7, maxPerPlayer: 5, maxTotalDays: 30 },
   config: { maxSlots: 3, slotIdPrefix: 'slot' },
   record: { recentLimit: 50 },
-  store: { archiveCacheSize: 200, snapshotCacheSize: 500 },
+  store: {
+    archiveCacheSize: 200,
+    snapshotCacheSize: 500,
+    // 2026-11-24（方案乙）：快速对战"对手池判定缓存"的容量上限（有界 LRU，超限淘汰最久未用）。
+    //   消费方 server/quickmatch.js（`poolCacheMax`）。缓存项只存判定结论（不持有整份档案/仓库对象）。
+    poolCacheMax: 2000,
+  },
   journal: { fsyncMode: 'batch', compactAfterDays: 30, bufferBytes: 1048576, battleIndexSize: 5000 },
   // 日志策略（B2）：mode='prod' 只写 warn/error 且不记每请求 access log；level 为显式级别；
   //   dir 相对 dataDir（默认 => runtime/logs）；maxBytes/maxFiles/retainDays 供内置滚动与
@@ -66,6 +72,7 @@ const DEFAULT_RATING_CONFIG = Object.freeze({
   matchWindowStart: 100,
   matchWindowStep: 100,
   matchWindowMax: 600,
+  bucketSize: 100, // 2026-11-24（方案乙）：匹配池积分分桶粒度（与 matchWindow* 同表同源；快速对战只遍历窗口覆盖的桶）
   opponentRecoveryHours: 4, // D-168：软冷却"线性回满"小时数（取代 D-136 的 24h 硬底线）
   dailyBattleLimit: 0,
   rounding: 'half_up',

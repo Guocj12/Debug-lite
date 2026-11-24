@@ -91,7 +91,7 @@ const SERVICE_CONFIG_FROZEN = Object.freeze({
   session: { ttlDays: 7, maxPerPlayer: 5, maxTotalDays: 30 },
   config: { maxSlots: 3, slotIdPrefix: 'slot' },
   record: { recentLimit: 50 },
-  store: { archiveCacheSize: 200, snapshotCacheSize: 500 },
+  store: { archiveCacheSize: 200, snapshotCacheSize: 500, poolCacheMax: 2000 },
   journal: { fsyncMode: 'batch', compactAfterDays: 30, bufferBytes: 1048576, battleIndexSize: 5000 },
   // B2 日志策略：mode='prod' 只写 warn/error 且不记 access log；dir 相对 dataDir（=> runtime/logs）
   log: { level: 'debug', mode: 'dev', dir: 'logs', maxBytes: 10485760, maxFiles: 5, retainDays: 3 },
@@ -116,6 +116,7 @@ const RATING_CONFIG_FROZEN = Object.freeze({
   matchWindowStart: 100,
   matchWindowStep: 100,
   matchWindowMax: 600,
+  bucketSize: 100,
   opponentRecoveryHours: 4,
   dailyBattleLimit: 0,
   rounding: 'half_up',
@@ -879,6 +880,8 @@ function validateStructure(dataDir, assetsDir) {
     if (!isInt(sc.record && sc.record.recentLimit) || sc.record.recentLimit < 1) problems.push('service-config.record.recentLimit 应为正整数（战绩环形容量）');
     if (!isInt(sc.store && sc.store.archiveCacheSize) || sc.store.archiveCacheSize < 1) problems.push('service-config.store.archiveCacheSize 应为正整数');
     if (!isInt(sc.store && sc.store.snapshotCacheSize) || sc.store.snapshotCacheSize < 1) problems.push('service-config.store.snapshotCacheSize 应为正整数');
+    // 2026-11-24（方案乙）：对手池判定缓存的有界 LRU 容量（每项只存判定结论，故 2000 项仅数 MB）
+    if (!isInt(sc.store && sc.store.poolCacheMax) || sc.store.poolCacheMax < 1) problems.push('service-config.store.poolCacheMax 应为正整数（对手池判定缓存 LRU 上限）');
     const jr = sc.journal || {};
     if (!['batch', 'sync'].includes(jr.fsyncMode)) problems.push(`service-config.journal.fsyncMode 应为 batch|sync（实际 ${jr.fsyncMode}）`);
     if (!isNum(jr.compactAfterDays) || jr.compactAfterDays < 0) problems.push('service-config.journal.compactAfterDays 应为 ≥0 的数');
@@ -924,6 +927,8 @@ function validateStructure(dataDir, assetsDir) {
     if (!isNum(rc.matchWindowStart) || rc.matchWindowStart <= 0) problems.push('rating-config.matchWindowStart 应为正数');
     if (!isNum(rc.matchWindowStep) || rc.matchWindowStep <= 0) problems.push('rating-config.matchWindowStep 应为正数');
     if (!isNum(rc.matchWindowMax) || rc.matchWindowMax < rc.matchWindowStart) problems.push('rating-config.matchWindowMax 应 ≥ matchWindowStart（窗口递进上界）');
+    // 2026-11-24（方案乙）：积分分桶粒度（快速对战只遍历窗口覆盖的桶；与 matchWindow* 同表）
+    if (!isInt(rc.bucketSize) || rc.bucketSize < 1) problems.push('rating-config.bucketSize 应为正整数（匹配池积分分桶粒度）');
     if (!isNum(rc.opponentRecoveryHours) || rc.opponentRecoveryHours < 0) problems.push('rating-config.opponentRecoveryHours 应为 ≥0 的数（软冷却回满小时数；D-168）');
     if (!isInt(rc.dailyBattleLimit) || rc.dailyBattleLimit < 0) problems.push('rating-config.dailyBattleLimit 应为 ≥0 的整数（0 = 不限制）');
     if (!['half_up', 'round'].includes(rc.rounding)) problems.push(`rating-config.rounding 应为 half_up|round（实际 ${rc.rounding}）`);

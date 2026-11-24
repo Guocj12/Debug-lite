@@ -1,7 +1,9 @@
 'use strict';
-/* server/store/index-file.js —— 轻量索引：加载/保存/重建/`byTier`/`leaderboard`（D-129 §5.6/§7.2/§8.6）
+/* server/store/index-file.js —— 轻量索引：加载/保存/重建/`byTier`/`leaderboard`/积分分桶（D-129 §5.6/§7.2/§8.6）
  * 权威：docs/systems/11-account-store.md §5.6（结构）、§6.4（损坏可重建）、§8.6（排行榜排序）、§11.3（常驻内存）
  * 索引是**派生数据**：可随时由 `players/*.json` 重建；`seq` 字段只是水位缓存，真源是 journal。
+ * 2026-11-24（方案乙）：新增**积分分桶**派生索引（`bucketSize` 来自 `rating-config.json`）——快速对战匹配
+ *   只遍历积分窗口覆盖的桶；桶由 `upsert`/`remove` 增量维护（积分变化 = 换桶），不落盘、可懒建。
  */
 const { nullLogger } = require('../../shared/log.js');
 const { StoreError } = require('./errors.js');
@@ -9,6 +11,11 @@ const fsatomic = require('./fsatomic.js');
 
 const INDEX_VERSION = 1;
 const TIERS = Object.freeze(['common', 'rare', 'epic', 'legendary', 'mythic']);
+/* 积分分桶（2026-11-24，快速对战匹配池）：桶宽来自 `rating-config.json` 的 `bucketSize`
+ * （与 `matchWindowStart/Step/Max` 同一张表、同一份数值来源；代码侧只留兜底同值）。
+ * 桶索引是**派生数据**：不落盘、可随时由 `players` 重建；`upsert`/`remove` 增量维护
+ * （积分变化 = 玩家换桶，不需要全量重建）。 */
+const DEFAULT_BUCKET_SIZE = 100;
 // D-171：决定 `board()` 输出的全部键（行字段 + 两张榜的排序键）。任一变 → 同时清掉两张榜的懒排序缓存。
 const BOARD_ROW_KEYS = Object.freeze(['publicId', 'nickname', 'points', 'peakPoints', 'tier', 'tierUpdatedAt', 'banned']);
 
@@ -49,15 +56,94 @@ function entryOf(archive, archiveMtime) {
 function createIndex(options) {
   const opts = options || {};
   const log = opts.logger || nullLogger;
+  const ratingCfg = opts.ratingConfig || {};
+  const configuredBucketSize = Number.isInteger(ratingCfg.bucketSize) ? ratingCfg.bucketSize
+    : (Number.isInteger(opts.bucketSize) ? opts.bucketSize : DEFAULT_BUCKET_SIZE);
+  const bucketSize = configuredBucketSize > 0 ? configuredBucketSize : DEFAULT_BUCKET_SIZE;
   let data = emptyIndex();
   let ok = false;
   let sorted = null; // 懒排序缓存（积分榜）
   let arrivalSorted = null; // 懒排序缓存（段位榜；D-171）
+  // 积分分桶索引：Map<bucketIndex, Set<playerId>>（懒建；不落盘、不进 `data`）
+  let buckets = null;
+  // 全局插入序（与 `Object.keys(data.players)` 同序）：跨桶合并时用它恢复"全量遍历时代"的稳定顺序，
+  //   使分桶后的抽签与旧实现**逐字节同序**（同 seed 同结果）。
+  const orderIndex = new Map();
+  let nextOrder = 1;
+  const bucketCounters = { builds: 0, moves: 0 };
 
   function reset() {
     data = emptyIndex();
     sorted = null;
     arrivalSorted = null;
+    buckets = null;
+    orderIndex.clear();
+    nextOrder = 1;
+  }
+
+  /* ---------- 积分分桶（派生、增量维护） ---------- */
+
+  function bucketOfPoints(points) {
+    const n = typeof points === 'number' && Number.isFinite(points) ? points : 0;
+    return Math.floor(Math.max(0, n) / bucketSize);
+  }
+
+  function bucketAdd(playerId, points) {
+    const key = bucketOfPoints(points);
+    let set = buckets.get(key);
+    if (!set) { set = new Set(); buckets.set(key, set); }
+    set.add(playerId);
+  }
+
+  function bucketRemove(playerId, points) {
+    const key = bucketOfPoints(points);
+    const set = buckets.get(key);
+    if (!set) return;
+    set.delete(playerId);
+    if (set.size === 0) buckets.delete(key);
+  }
+
+  // 懒建：索引从磁盘加载后桶为空，第一次需要时按 `players` 重建（纯内存 O(n)，无 IO）
+  function ensureBuckets() {
+    if (buckets) return buckets;
+    buckets = new Map();
+    for (const playerId of Object.keys(data.players)) {
+      const entry = data.players[playerId];
+      if (!orderIndex.has(playerId)) orderIndex.set(playerId, nextOrder++);
+      bucketAdd(playerId, entry && entry.points);
+    }
+    bucketCounters.builds += 1;
+    return buckets;
+  }
+
+  // 桶区间（含端点）覆盖的 playerId，按"全局插入序"排序 —— 与旧的全量 `playerIds()` 遍历同序。
+  //   注意：桶区间是**分数区间的超集**（桶按 bucketSize 对齐），精确的 |Δpoints| ≤ window 过滤由调用方做。
+  function playersInBucketRange(loBucket, hiBucket) {
+    ensureBuckets();
+    const lo = Number.isInteger(loBucket) ? Math.max(0, loBucket) : 0;
+    const hi = Number.isInteger(hiBucket) ? Math.max(lo, hiBucket) : lo;
+    const out = [];
+    for (let key = lo; key <= hi; key += 1) {
+      const set = buckets.get(key);
+      if (!set) continue;
+      for (const playerId of set) out.push(playerId);
+    }
+    out.sort((a, b) => (orderIndex.get(a) || 0) - (orderIndex.get(b) || 0));
+    return out;
+  }
+
+  function bucketStats() {
+    ensureBuckets();
+    let maxPerBucket = 0;
+    for (const set of buckets.values()) if (set.size > maxPerBucket) maxPerBucket = set.size;
+    return {
+      bucketSize,
+      buckets: buckets.size,
+      players: Object.keys(data.players).length,
+      maxPerBucket,
+      builds: bucketCounters.builds,
+      moves: bucketCounters.moves,
+    };
   }
 
   function isValid(raw) {
@@ -87,6 +173,11 @@ function createIndex(options) {
     }
     sorted = null;
     arrivalSorted = null;
+    // 桶索引 = 派生数据：加载后置空，首次访问时按 `players` 重建；插入序按磁盘键序恢复
+    buckets = null;
+    orderIndex.clear();
+    nextOrder = 1;
+    for (const playerId of Object.keys(data.players)) orderIndex.set(playerId, nextOrder++);
     ok = true;
     return true;
   }
@@ -109,6 +200,22 @@ function createIndex(options) {
     }
     if (!data.byTier[entry.tier]) data.byTier[entry.tier] = [];
     if (!data.byTier[entry.tier].includes(pid)) data.byTier[entry.tier].push(pid);
+    /* 分桶增量维护：积分变化 → 只把该玩家从旧桶挪到新桶（`settleBattle` 写档案即走到这里）。
+       桶未建（buckets === null）时跳过：首次访问会按 `players` 重建，结果一致。 */
+    if (!orderIndex.has(pid)) orderIndex.set(pid, nextOrder++);
+    if (buckets) {
+      if (prev) {
+        const from = bucketOfPoints(prev.points);
+        const to = bucketOfPoints(entry.points);
+        if (from !== to) {
+          bucketRemove(pid, prev.points);
+          bucketAdd(pid, entry.points);
+          bucketCounters.moves += 1;
+        }
+      } else {
+        bucketAdd(pid, entry.points);
+      }
+    }
     data.players[pid] = entry;
     // 缓存失效口径（D-171 审查 F7-A 修正）：**决定 `board()` 输出的每个键**变化都必须同时清掉两张榜的缓存。
     //   修前只比 points/peakPoints/nickname/tier（漏 `banned`）⇒ `/admin/ban` 之后被封禁者**仍留在榜上**
@@ -124,6 +231,8 @@ function createIndex(options) {
   function remove(playerId) {
     const prev = data.players[playerId];
     if (!prev) return false;
+    if (buckets) bucketRemove(playerId, prev.points);
+    orderIndex.delete(playerId);
     delete data.players[playerId];
     const list = data.byTier[prev.tier];
     if (Array.isArray(list)) data.byTier[prev.tier] = list.filter((id) => id !== playerId);
@@ -133,9 +242,7 @@ function createIndex(options) {
   }
 
   function rebuild(archives, at) {
-    data = emptyIndex();
-    sorted = null;
-    arrivalSorted = null;
+    reset();
     for (const archive of archives || []) upsert(archive, archive.archiveMtime);
     data.builtAt = Number.isInteger(at) ? at : Date.now();
     ok = true;
@@ -269,6 +376,17 @@ function createIndex(options) {
     size: () => Object.keys(data.players).length,
     playerIds: () => Object.keys(data.players),
     byTier,
+    /* 积分分桶（2026-11-24）：快速对战按窗口只遍历覆盖到的桶，不再全量遍历玩家。
+       `playersInBucketRange` 返回**全局插入序**的 playerId（与 `playerIds()` 同序，保证同 seed 同结果）；
+       区间是分数区间的超集，调用方仍需按 |Δpoints| ≤ window 精确过滤。 */
+    bucketSize: () => bucketSize,
+    bucketOfPoints,
+    bucketOfPlayer: (playerId) => {
+      const entry = data.players[playerId];
+      return entry ? bucketOfPoints(entry.points) : null;
+    },
+    playersInBucketRange,
+    bucketStats,
     leaderboard,
     board,
     needsTierStamp,
@@ -280,4 +398,4 @@ function createIndex(options) {
   };
 }
 
-module.exports = { INDEX_VERSION, TIERS, emptyIndex, entryOf, createIndex };
+module.exports = { INDEX_VERSION, TIERS, DEFAULT_BUCKET_SIZE, emptyIndex, entryOf, createIndex };

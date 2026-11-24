@@ -2340,11 +2340,10 @@ async function start(options) {
     server.listen(opts.port || 0, opts.host || DEFAULT_HOST, resolve);
   });
   const port = server.address().port;
-  /* 2026-11-23：对手池判定缓存**后台预热**（性能，纯读）。
-     冷池全量判定实测 10.9~14.6s（server/quickmatch.js candidatePool 上方注释；服务端日志里
-     poolCache:{hits:0,misses:399} 的那几笔就是它）。进程刚起时第一个点「快速对战」的玩家要吃这 10 秒，
-     前端看起来就是"卡在匹配对手页面"。所以服务开始监听之后异步预热一次：
-       · 只填判定缓存：不匹配、不结算、不写盘、不产生任何业务记录；
+  /* 2026-11-24（方案乙）：对手池**分桶索引**的后台预热（性能，纯读）。
+     匹配路径改成"窗口覆盖的桶 + 按需判定"后，不再需要把全量候选判定一遍（旧实现 400 人 10.9~14.6s，
+     且同步 IO/CPU 会占住单线程）。这里预热只做一件便宜的事：把积分分桶索引建好（纯内存 O(n)）。
+       · 不匹配、不判定、不结算、不写盘、不产生任何业务记录；
        · 延迟默认 2s（先让服务能正常应答），失败只记 warn；
        · 定时器 unref()：单测/CLI 这类短命进程不会被它拖住。
      opts.noWarmPool / opts.warmPoolDelayMs 可关闭或调整（测试用）。 */

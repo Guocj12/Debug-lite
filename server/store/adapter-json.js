@@ -50,7 +50,7 @@ function createJsonAdapter(options) {
   const sessionsPath = path.join(dataDir, 'sessions.json');
 
   const journal = journalMod.createJournal({ dir: journalDir, logger: log, config: serviceConfig.journal, now: nowFn });
-  const index = indexMod.createIndex({ logger: log, config: serviceConfig });
+  const index = indexMod.createIndex({ logger: log, config: serviceConfig, ratingConfig });
   const snapshots = snapMod.createSnapshotStore({ dir: snapshotsDir, logger: log, config: serviceConfig.store, now: nowFn });
   const sessions = sessionMod.createSessionTable({ file: sessionsPath, logger: log, config: serviceConfig });
 
@@ -1677,6 +1677,12 @@ function createJsonAdapter(options) {
       size: () => index.size(),
       playerIds: () => index.playerIds(),
       byTier: (tier) => index.byTier(tier),
+      /* 2026-11-24（快速对战匹配池分桶）：只遍历积分窗口覆盖的桶。派生数据、不落盘。 */
+      bucketSize: () => index.bucketSize(),
+      bucketOfPoints: (points) => index.bucketOfPoints(points),
+      bucketOfPlayer: (playerId) => index.bucketOfPlayer(playerId),
+      playersInBucketRange: (loBucket, hiBucket) => index.playersInBucketRange(loBucket, hiBucket),
+      bucketStats: () => index.bucketStats(),
       leaderboard: (query) => index.leaderboard(query),
       // D-171：榜单查询（积分榜/段位榜 + 分页 + 本人名次）；`needsTierStamp` 供 open() 的迁移判断与测试
       board: (query) => index.board(query),
