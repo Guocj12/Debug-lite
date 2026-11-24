@@ -199,10 +199,10 @@ function checkTables(F, sections) {
             const map = [];
             if (has('基础冷却')) map.push(['基础冷却', node.cd.base]);
             if (has('−25% 后')) map.push(['−25% 后', node.cd.afterReduction]);
-            if (has('不装时')) map.push(['不装时', node.cd.without]);
-            if (cols.includes('装配期冷却')) map.push(['装配期冷却', node.assembly.cooldown]);
+            if (has('不装时')) map.push(['不装时', node.cooldown]);
+            if (cols.includes('装配期冷却')) map.push(['装配期冷却', node.merged ? node.merged.cooldown : node.cooldown]);
             const ai = cols.findIndex((c) => c.indexOf('装配期(') === 0);
-            if (ai > 0) map.push([cols[ai], node.cd.assembly]);
+            if (ai > 0) map.push([cols[ai], node.cd.afterReduction]);
             map.forEach(([c, want]) => {
               const i = cols.indexOf(c);
               if (i <= 0 || cells[i] === undefined || hasPlaceholder(cells[i])) return;
@@ -237,12 +237,12 @@ function checkTables(F, sections) {
             const ci = cols.indexOf('实战冷却');
             if (ci > 0 && cells[ci] !== undefined && !hasPlaceholder(cells[ci])) {
               const mm = /冷却\s*(\d+)/.exec(stripTags(cells[ci]));
-              if (mm) cmp(sec.id, en.id, tgt.id + ' 装配期冷却', mm[1], String(node.assembly.cooldown));
+              if (mm) cmp(sec.id, en.id, tgt.id + ' 装配期冷却', mm[1], String(node.merged.cooldown));
             }
             const wi = cols.indexOf('实战消耗');
             if (wi > 0 && cells[wi] !== undefined && !hasPlaceholder(cells[wi])) {
               const mm = /法力\s*(\d+)\s*\/\s*体力\s*(\d+)/.exec(stripTags(cells[wi]));
-              if (mm) cmp(sec.id, en.id, tgt.id + ' 装配期消耗', mm[1] + '/' + mm[2], node.assembly.cost.mp + '/' + node.assembly.cost.sp);
+              if (mm) cmp(sec.id, en.id, tgt.id + ' 装配期消耗', mm[1] + '/' + mm[2], node.merged.cost.mp + '/' + node.merged.cost.sp);
             }
           });
         }

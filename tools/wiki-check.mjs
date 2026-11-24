@@ -22,6 +22,9 @@ const doc = fs.readFileSync(WIKI, 'utf8');
 
 const bal = roles.find((r) => r.id === 'role_bal');
 const byId = Object.fromEntries(skills.map((s) => [s.id, s]));
+/* 撞基地按「被撞基地」的段位血防结算：默认绿段（basesByTier.common） */
+const greenBase = (cfg.basesByTier && cfg.basesByTier.common) || cfg.bases.p1;
+const baseDef = greenBase.def;
 
 const checks = [];
 const add = (name, expect, pattern) => {
@@ -35,8 +38,10 @@ add('critBonus', cfg.critBonus, /critM = 1 \+ critBonus\(([\d.]+)\)/);
 add('技能冷却（近战）', byId.skill_melee.cooldown, /技能冷却：近战 (\d+)、平射/);
 add('技能冷却（平射）', byId.skill_straight.cooldown, /技能冷却：近战 \d+、平射 (\d+)、/);
 add('技能消耗（近战）', `mp${byId.skill_melee.baseCost.mp}/sp${byId.skill_melee.baseCost.sp}`, /技能消耗：近战 (mp\d+\/sp\d+)、/);
-add('撞基地 atk', `${bal.baseStats.atk} → ${Math.max(1, Math.floor(bal.baseStats.atk * cfg.baseHitMul * (1 - cfg.baseDef / (cfg.baseDef + cfg.defK))))} 点`, /撞基地 atk(\d+) → \d+ 点/);
-add('平射对 def15 伤害', Math.floor(bal.baseStats.atk * byId.skill_straight.baseMultiplier * (cfg.defK / (cfg.defK + 15))), /atk13、倍率1\.2、def15[^\n]*→ \*\*(\d+) 点\*\*/);
+add('撞基地 atk', `${bal.baseStats.atk} → ${Math.max(1, Math.floor(bal.baseStats.atk * cfg.baseHitMul * (1 - baseDef / (baseDef + cfg.defK))))} 点`, /撞基地 atk(\d+) → \d+ 点/);
+const straightMult = byId.skill_straight.baseMultiplier;
+add('平射对 def15 伤害', Math.floor(bal.baseStats.atk * straightMult * (cfg.defK / (cfg.defK + 15))),
+  new RegExp('atk13、倍率' + straightMult.toFixed(1).replace('.', '\\.') + '、def15[^\\n]*→ \\*\\*(\\d+) 点\\*\\*'));
 add('defK', cfg.defK, /`defK=(\d+)`/);
 
 let bad = 0;

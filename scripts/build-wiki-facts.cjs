@@ -9,16 +9,18 @@
      server/data/plugins.json        63 个插件（点数 / 档位 / 词条 / 专属覆盖值 / 专属特效）
      server/data/role-templates.json 11 个角色模板（五维 / 回复 / 段位）
      server/data/skill-templates.json 4 个技能模板（倍率 / 冷却 / 消耗 / 射程 / 弹级）
+     server/data/skill-mechanics.json 技能机制表（冷却下限 bounds.minCooldown）
      server/data/qualities.json      5 档品质（档位区间 / 插槽区间 / 点数区间）
-     server/data/battle-config.json  战斗常数（defK / 防御加成 / 超时比例 / 基地血量…）
+     server/data/battle-config.json  战斗常数（defK / 防御加成 / 超时比例 / basesByTier…）
      server/data/affix-registry.json 词条注册表（只用来校验词条 id 已登记）
+     server/data/rating-config.json  积分表（1500 平衡点倾斜 Elo / 连胜奖励）
 
    输出：
      public/wiki/facts.js           window.WIKI_FACTS = { … } 纯数据、无函数
 
-   「机制」在这里只是**常量与算式**（减伤 defK、防御 ×1.6、伤害压缩分段、
-     装配期 +2 帧 / ×1.5 向上取整）；它们来自上表里的数据与已冻结的战斗规则，
-     本脚本不发明任何新规则，也不改动任何玩法数值。
+   「机制」在这里只是**常量与算式**（减伤 defK、防御 ×1.6、基地按段位取血防、
+     积分平衡点与连胜奖励）；技能冷却/消耗/倍率直接读模板，
+     装备不再有 +2 帧 / ×1.5 的装配期换算层，伤害也不再走分段压缩。
 
    用法：
      node scripts/build-wiki-facts.cjs           生成 + 自校验（不一致直接 throw）
@@ -40,7 +42,8 @@ const SRC = {
   qualities: 'server/data/qualities.json',
   battle: 'server/data/battle-config.json',
   affixRegistry: 'server/data/affix-registry.json',
-  mechanics: 'server/data/skill-mechanics.json'
+  mechanics: 'server/data/skill-mechanics.json',
+  rating: 'server/data/rating-config.json'
 };
 
 /* ------------------------------------------------------------------ 工具 */
@@ -69,11 +72,6 @@ function signed(text, positive) {
   return (positive ? '+' : '−') + text;
 }
 const MINUS = '−';
-
-/* 装配期（机制常数，不是内容数值）：百科正文与图鉴一直按这套换算——
-     冷却 +2 并且硬夹 ≥4；消耗 ×1.5 逐维向上取整。
-   数值表改了，装配期跟着重算；这里只放"换算规则"，不放任何物品数值。 */
-const ASSEMBLY = { cooldownAdd: 2, cooldownMin: 4, costScale: 1.5 };
 
 /* ------------------------------------------------------- 词条 → 人话渲染
    只描述"这个词条叫什么、怎么显示"，不再新造数值。
@@ -127,6 +125,11 @@ function buildFacts() {
   const battle = readJson(SRC.battle);
   const affixReg = readJson(SRC.affixRegistry);
   const mechanics = readJson(SRC.mechanics);
+  const ratingCfg = readJson(SRC.rating);
+  const RAW = {
+    plugins, roles, skills, qualities, battle,
+    affixRegistry: affixReg, mechanics, rating: ratingCfg
+  };
 
   const B = battle.json;
   const Q = qualities.json.qualities;
@@ -165,9 +168,10 @@ function buildFacts() {
       signedValue = (neg ? MINUS : '+') + mag;
       text = fmt.key + ' ' + signedValue;
     }
-    /* 区间文本（绿一档 / 青三档）——按品质档位系数浮动，系数来自 qualities.json */
+    /* 区间文本（绿一档 / 青三档）——按品质档位系数浮动，系数来自 qualities.json。
+       `noRoll:true` 的词条恒等于定义值，不随品质浮动，不生成区间。 */
     let rangeText = '';
-    if (fmt.kind !== 'flag' && v !== null && v !== 0) {
+    if (!a.noRoll && fmt.kind !== 'flag' && v !== null && v !== 0) {
       const lo = v * qFirstLowTier[0];
       const hi = v * qFirstLowTier[1];
       const lo2 = v * qLastHighTier[0];
@@ -180,20 +184,42 @@ function buildFacts() {
     }
     const lowHp = num(B.lowHpThreshold * 100, 0);
     const key = fmt.key.replace('{lowHp}', lowHp);
-    return { id: a.id, key, kind: fmt.kind, v, value, signedValue, label: text.replace('{lowHp}', lowHp), rangeText };
+    const out = { id: a.id, key, kind: fmt.kind, v, value, signedValue, label: text.replace('{lowHp}', lowHp), rangeText };
+    if (a.noRoll) out.noRoll = true;
+    return out;
   }
 
-  /* 伤害压缩（engine.js 分段线性，机制已冻结） */
-  function compress(v) {
-    if (v <= 30) return v * 0.75;
-    if (v <= 60) return 30 * 0.75 + (v - 30) * 0.60;
-    if (v <= 100) return 30 * 0.75 + 30 * 0.60 + (v - 60) * 0.45;
-    return 30 * 0.75 + 30 * 0.60 + 40 * 0.45 + (v - 100) * 0.35;
-  }
-  const baseHp = B.bases.p1.hp;
-  const baseDef = B.bases.p1.def;
+  /* 减伤 → 受击倍率（伤害用）与减伤率（玩家看的百分比） */
+  /* 基地血防按段位取（battle-config.basesByTier，D-2026-11-23）；旧 bases.p1/p2 只是回退形状。 */
+  const BASE_TIER_IDS = Q.map((q) => q.id);
+  const baseTiers = BASE_TIER_IDS.map((id) => {
+    const spec = (B.basesByTier || {})[id] || B.bases.p1;
+    const q = qualityOf(id);
+    return { tier: id, tierCn: q ? q.name : id, hp: spec.hp, def: spec.def };
+  });
+  const baseCommon = baseTiers[0];
+  const baseHp = baseCommon.hp;
+  const baseDef = baseCommon.def;
   const takeMul = (def) => 1 - def / (def + B.defK);   /* 受击倍率（伤害用） */
   const migRate = (def) => def / (def + B.defK);       /* 减伤率（玩家看的百分比） */
+
+  /* 词条数值直接取插件表（减冷却 / 减耗），不用写死比例 */
+  const affixValue = (id) => {
+    for (const p of plugins.json.plugins) {
+      for (const a of p.affixes || []) if (a.id === id) return a.params.v;
+    }
+    return 0;
+  };
+  const cdCut = affixValue('cooldown_down');
+  const spCut = affixValue('cost_down_sp');
+  const mpCut = affixValue('cost_down_mp');
+  const minCooldown = mechanics.json.bounds.minCooldown;
+  /* 通用增伤 sk_mult 的 +8.5%（专属之后叠加，用于「装上后倍率」示例） */
+  const multUpPct = (() => {
+    const p = plugins.json.plugins.find((x) => x.id === 'sk_mult');
+    const a = p && (p.affixes || []).find((x) => x.id === 'mult_up');
+    return a ? a.params.v : 0;
+  })();
 
   /* ------------------------------------------------------------- 技能 */
   const skillOut = {};
@@ -204,8 +230,11 @@ function buildFacts() {
   }
   function skillFacts(s) {
     const cost = s.baseCost || { hp: 0, mp: 0, sp: 0 };
-    const assemblyCost = {};
-    for (const dim of ['mp', 'sp', 'hp']) assemblyCost[dim] = Math.ceil((cost[dim] || 0) * ASSEMBLY.costScale);
+    const costReduced = {
+      hp: cost.hp || 0,
+      mp: Math.ceil((cost.mp || 0) * (1 - mpCut)),
+      sp: Math.ceil((cost.sp || 0) * (1 - spCut))
+    };
     return {
       id: s.id,
       name: s.name,
@@ -224,23 +253,17 @@ function buildFacts() {
       falloff: s.falloff === undefined ? null : s.falloff,
       unlockTier: s.unlockTier || null,
       unlockTierCn: tierCn(s.unlockTier),
-      assembly: {
-        cooldown: s.cooldown + ASSEMBLY.cooldownAdd,
-        cost: assemblyCost,
-        costText: '法力 ' + num(assemblyCost.mp, 0) + ' / 体力 ' + num(assemblyCost.sp, 0)
+      /* 减冷却（sk_cd_down 的 −18%）落在模板冷却上：向下取整，下限取 mechanics.bounds.minCooldown */
+      cd: {
+        base: s.cooldown,
+        afterReduction: Math.max(minCooldown, Math.floor(s.cooldown * (1 - cdCut))),
+        reduction: cdCut,
+        floor: minCooldown
       },
-      /* 冷却缩减插件（−25%）落到四个模板上的实数（下限 1 / 装配期硬夹 ≥4） */
-      cd: (function () {
-        const afterReduction = Math.max(1, Math.floor(s.cooldown * (1 - 0.25)));
-        const assemblyCd = Math.max(ASSEMBLY.cooldownMin, afterReduction + ASSEMBLY.cooldownAdd);
-        return {
-          base: s.cooldown,
-          afterReduction,
-          assembly: assemblyCd,
-          without: s.cooldown + ASSEMBLY.cooldownAdd,
-          useful: assemblyCd < s.cooldown + 2
-        };
-      })()
+      /* 减耗（sk_sp_down / sk_mp_down 的 −20%）落在模板消耗上：向上取整 */
+      spMinus: Math.ceil((cost.sp || 0) * (1 - spCut)),
+      mpMinus: Math.ceil((cost.mp || 0) * (1 - mpCut)),
+      costReduced
     };
   }
   function tierCn(id) {
@@ -323,16 +346,11 @@ function buildFacts() {
         out.baseSkillName = base.name;
         out.merged = merged;
         out.mergedText = mergedLines(merged);
-        out.assembly = {
-          cooldown: Math.max(ASSEMBLY.cooldownMin, merged.cooldown + ASSEMBLY.cooldownAdd),
-          cost: {
-            mp: Math.ceil(merged.cost.mp * ASSEMBLY.costScale),
-            sp: Math.ceil(merged.cost.sp * ASSEMBLY.costScale),
-            hp: Math.ceil(merged.cost.hp * ASSEMBLY.costScale)
-          }
-        };
-        out.assembly.costText = '法力 ' + num(out.assembly.cost.mp, 0) + ' / 体力 ' + num(out.assembly.cost.sp, 0);
-        out.baseAssembly = base.assembly;
+        /* 减冷却（sk_cd_down）落在「装上专属插件后的冷却」上 */
+        out.mergedCdReduced = Math.max(minCooldown, Math.floor(merged.cooldown * (1 - cdCut)));
+        /* 再叠一道通用增伤（sk_mult）后的倍率 */
+        out.multiplierWithMultUp = Math.round(merged.multiplier * (1 + multUpPct) * 1e6) / 1e6;
+        out.multiplierWithMultUpText = num(out.multiplierWithMultUp, 3);
       }
     }
     /* 少量派生数（机制不变，只是把正文里已经在用的换算式落成数据）：
@@ -460,6 +478,7 @@ function buildFacts() {
 
   /* ------------------------------------------------------------- 角色 */
   const roleOut = {};
+  const hitMult = skillById.skill_straight ? skillById.skill_straight.baseMultiplier : 1;
   for (const r of roles.json.roleTemplates) {
     const q = qualityOf(r.unlockTier);
     const st = r.baseStats;
@@ -468,14 +487,24 @@ function buildFacts() {
     const reduce = migRate(st.def);
     const guardDef = st.def * B.defendDefMul;
     const guardReduce = migRate(guardDef);
-    const rawHit = st.atk * takeMul(8);              /* 例：打一个防御 8 的目标 */
-    const hitDmg = Math.max(1, Math.floor(compress(rawHit)));
-    const baseRaw = st.atk * B.collisionDmgMul * takeMul(baseDef);
-    const baseDmg = Math.max(1, Math.floor(baseRaw));
-    const baseHits = Math.ceil(baseHp / baseDmg);
+    const rawHit = st.atk * hitMult * takeMul(8);    /* 例：倍率 1 打一个防御 8 的目标 */
+    const hitDmg = Math.max(1, Math.floor(rawHit));
     const cut = Math.ceil(st.hp * B.overtimeRatio);
-    const asmRegen = Math.max(1, Math.floor(regenMp * 0.75));
-    const asmRegenSp = Math.max(1, Math.floor(regenSp * 0.75));
+
+    /* 撞基地按「被撞基地」的段位血防结算（basesByTier，五段） */
+    const baseByTier = {};
+    for (const bt of baseTiers) {
+      const raw = st.atk * B.baseHitMul * takeMul(bt.def);
+      const dmg = Math.max(1, Math.floor(raw));
+      const hits = Math.ceil(bt.hp / dmg);
+      baseByTier[bt.tier] = {
+        tier: bt.tier, tierCn: bt.tierCn, hp: bt.hp, def: bt.def,
+        raw: Math.round(raw * 1e6) / 1e6, dmg, hits,
+        text: '撞' + bt.tierCn + '段基地：' + num(st.atk, 0) + '×' + num(B.baseHitMul, 1) + '×' + num(takeMul(bt.def), 4) +
+          ' = ' + num(raw, 3) + ' → ' + num(dmg, 0) + ' 点／次，' + num(hits, 0) + ' 次破家。'
+      };
+    }
+    const greenBase = baseByTier[BASE_TIER_IDS[0]];
 
     roleOut[r.id] = {
       id: r.id,
@@ -502,31 +531,71 @@ function buildFacts() {
       reduceLine: 'DEF ' + num(st.def, 0) + ' → 减伤 ' + num(reduce * 100, 2) + '%（' +
         num(st.def, 0) + ' ÷ (' + num(st.def, 0) + '+' + num(B.defK, 0) + ')）；防御行动时防御 ×' +
         num(B.defendDefMul, 1) + ' = ' + num(guardDef, 1) + ' → ' + num(guardReduce * 100, 2) + '%。',
-      hitLine: '平砍：倍率 1、打一个防御 8 的目标：原始伤害 ' + num(rawHit, 3) + ' → 压缩后 ' + num(hitDmg, 0) + ' 点。',
-      baseLine: '撞基地：' + num(st.atk, 0) + '×' + num(B.collisionDmgMul, 1) + '×' + num(takeMul(baseDef), 4) +
-        ' = ' + num(baseRaw, 3) + ' → ' + num(baseDmg, 0) + ' 点／次，' + num(baseHits, 0) + ' 次破家。',
+      hitLine: '平砍：倍率 ' + num(hitMult, 2) + '、打一个防御 8 的目标：原始伤害 ' + num(rawHit, 3) + ' → ' + num(hitDmg, 0) + ' 点。',
+      baseLine: greenBase.text,
+      baseByTier,
+      baseDmg: greenBase.dmg,
+      baseHits: greenBase.hits,
       timeoutLine: '超时扣血：第 ' + num(B.overtimeStart, 0) + ' 帧起每帧向上取整(' + num(st.hp, 0) + '×' +
         num(B.overtimeRatio, 4) + ') = ' + num(cut, 0) + ' 点。',
-      regenLine: '每帧回复法力 ' + num(regenMp, 0) + '/体力 ' + num(regenSp, 0),
-      regenAssembly: regenMp === regenSp ? num(asmRegen, 0) : (num(asmRegen, 0) + ' / ' + num(asmRegenSp, 0)),
-      assemblyRegenMp: asmRegen,
-      assemblyRegenSp: asmRegenSp
+      regenLine: '每帧回复法力 ' + num(regenMp, 0) + '/体力 ' + num(regenSp, 0)
     };
   }
 
-  /* 减耗词条的系数直接取自插件表（不写死 0.2） */
-  (function attachCostDown() {
-    const spP = Object.values(pluginOut).find((p) => (p.affixes || []).some((a) => a.id === 'cost_down_sp'));
-    const mpP = Object.values(pluginOut).find((p) => (p.affixes || []).some((a) => a.id === 'cost_down_mp'));
-    const spCut = spP ? spP.affixes.find((a) => a.id === 'cost_down_sp').v : 0;
-    const mpCut = mpP ? mpP.affixes.find((a) => a.id === 'cost_down_mp').v : 0;
-    for (const sk of Object.values(skillOut)) {
-      sk.spMinus = Math.ceil(sk.cost.sp * (1 - spCut));
-      sk.spAssemblyMinus = Math.ceil(sk.assembly.cost.sp * (1 - spCut));
-      sk.mpMinus = Math.ceil(sk.cost.mp * (1 - mpCut));
-      sk.mpAssemblyMinus = Math.ceil(sk.assembly.cost.mp * (1 - mpCut));
-    }
-  })();
+  /* 概率类词条（dodgeChance / lifesteal）在 core/specials.js 里按**乘法**叠加 */
+  const stack = {};
+  {
+    const vals = (id) => plugins.json.plugins.flatMap((p) =>
+      (p.affixes || []).filter((a) => a.id === id).map((a) => a.params.v));
+    const combine = (list) => list.reduce((acc, v) => 1 - (1 - acc) * (1 - v), 0);
+    const r6 = (x) => Math.round(x * 1e6) / 1e6;
+    const dodgeValues = vals('dodge_chance');
+    const dodgeCombined = r6(combine(dodgeValues));
+    const dodgeWithAction = r6(Math.min(1, dodgeCombined + B.dodgeChanceBonus));
+    stack.dodge = {
+      rule: 'multiplicative',
+      values: dodgeValues,
+      combined: dodgeCombined,
+      combinedText: pct(dodgeCombined, 2),
+      withAction: dodgeWithAction,
+      withActionText: pct(dodgeWithAction, 2)
+    };
+    const lifestealValues = vals('lifesteal');
+    const lifestealCombined = r6(combine(lifestealValues));
+    stack.lifesteal = {
+      rule: 'multiplicative',
+      values: lifestealValues,
+      combined: lifestealCombined,
+      combinedText: pct(lifestealCombined, 2)
+    };
+  }
+
+  /* 积分：以 balance 为平衡点的倾斜 Elo + 连胜奖励（rating-config.json 为单一来源） */
+  const RG = ratingCfg.json;
+  const rating = {
+    base: RG.base,
+    cap: RG.cap,
+    scale: RG.scale,
+    balance: RG.balance,
+    slope: RG.slope,
+    kBase: RG.kBase,
+    drawFactor: RG.drawFactor,
+    streakStep: RG.streakStep,
+    streakMax: RG.streakMax,
+    matchWindowStart: RG.matchWindowStart,
+    matchWindowStep: RG.matchWindowStep,
+    matchWindowMax: RG.matchWindowMax,
+    opponentRecoveryHours: RG.opponentRecoveryHours,
+    dailyBattleLimit: RG.dailyBattleLimit,
+    promoteWins: RG.promoteWins,
+    batchSize: RG.batchSize,
+    rounding: RG.rounding,
+    kGainMax: RG.kBase * (1 + RG.slope),
+    kLossMax: RG.kBase * (1 + RG.slope),
+    text: '以 ' + num(RG.balance, 0) + ' 分为平衡点的倾斜 Elo（K_base=' + num(RG.kBase, 0) +
+      '、slope=' + num(RG.slope, 2) + '）；' +
+      '连胜第 1 场起每场 +' + num(RG.streakStep, 0) + '、封顶 +' + num(RG.streakMax, 0) + '。'
+  };
 
   /* ------------------------------------------------------------ 组装 */
   const facts = {
@@ -535,7 +604,7 @@ function buildFacts() {
     sources: Object.keys(SRC).map((k) => ({
       key: k,
       file: SRC[k],
-      sha1: [plugins, roles, skills, qualities, battle, affixReg, mechanics][Object.keys(SRC).indexOf(k)].sha1
+      sha1: RAW[k].sha1
     })),
     counts: {
       plugins: Object.keys(pluginOut).length,
@@ -553,9 +622,15 @@ function buildFacts() {
       lowHpThreshold: B.lowHpThreshold,
       baseHp: baseHp,
       baseDef: baseDef,
+      bases: baseTiers,
+      baseTierDefault: BASE_TIER_IDS[0],
       dodgeChanceBonus: B.dodgeChanceBonus,
-      minCooldown: mechanics.json.bounds.minCooldown,
-      assembly: ASSEMBLY
+      minCooldown: minCooldown,
+      cdReduction: cdCut,
+      spCostReduction: spCut,
+      mpCostReduction: mpCut,
+      stacking: stack,
+      rating: rating
     },
     enums: {
       slot: SLOT_CN,
@@ -577,7 +652,10 @@ function buildFacts() {
     roles: roles.json.roleTemplates,
     skills: skills.json.skillTemplates,
     qualities: Q,
-    registry: affixReg.json.affixes
+    registry: affixReg.json.affixes,
+    battle: B,
+    mechanics: mechanics.json,
+    rating: ratingCfg.json
   });
 
   return facts;
@@ -650,7 +728,51 @@ function assertFacts(facts, src) {
       if (f.cost[dim] !== (s.baseCost[dim] || 0)) bad.push(s.id + ' 消耗 ' + dim + ' 不一致');
     }
     if (!eq(f.range, s.range === undefined ? null : s.range)) bad.push(s.id + ' 射程不一致');
+    /* 冷却/减耗的派生值与「模板 + 词条比例 + 机制下限」逐项复算 */
+    const minCd = src.mechanics.bounds.minCooldown;
+    const expectCd = Math.max(minCd, Math.floor(s.cooldown * (1 - facts.consts.cdReduction)));
+    if (f.cd.base !== s.cooldown) bad.push(s.id + ' cd.base ≠ 模板冷却');
+    if (f.cd.afterReduction !== expectCd) bad.push(s.id + ' 减冷却后 ' + f.cd.afterReduction + ' ≠ ' + expectCd);
+    if (f.cd.floor !== minCd) bad.push(s.id + ' 冷却下限 ≠ ' + minCd);
+    if (f.spMinus !== Math.ceil((s.baseCost.sp || 0) * (1 - facts.consts.spCostReduction))) bad.push(s.id + ' spMinus 不一致');
+    if (f.mpMinus !== Math.ceil((s.baseCost.mp || 0) * (1 - facts.consts.mpCostReduction))) bad.push(s.id + ' mpMinus 不一致');
   }
+
+  /* 基地五段：逐段与 battle-config.basesByTier 比对 */
+  const tierIds = src.qualities.map((q) => q.id);
+  if (facts.consts.bases.length !== tierIds.length) bad.push('基地段数 ' + facts.consts.bases.length + ' ≠ ' + tierIds.length);
+  tierIds.forEach((id) => {
+    const got = facts.consts.bases.find((b) => b.tier === id);
+    const spec = (src.battle.basesByTier || {})[id];
+    if (!got) { bad.push('缺基地段 ' + id); return; }
+    if (!spec) { bad.push('battle-config.basesByTier 缺 ' + id); return; }
+    if (got.hp !== spec.hp || got.def !== spec.def) bad.push('基地 ' + id + ' ' + got.hp + '/' + got.def + ' ≠ ' + spec.hp + '/' + spec.def);
+  });
+
+  /* 积分：平衡点 / 倾斜 / 连胜奖励逐值比对（不再有 kMin/kMax） */
+  const RG = src.rating;
+  ['balance', 'slope', 'kBase', 'drawFactor', 'streakStep', 'streakMax', 'cap', 'scale',
+    'matchWindowStart', 'matchWindowStep', 'matchWindowMax', 'opponentRecoveryHours',
+    'promoteWins', 'batchSize'].forEach((k) => {
+    if (facts.consts.rating[k] !== RG[k]) bad.push('积分 ' + k + ' ' + facts.consts.rating[k] + ' ≠ ' + RG[k]);
+  });
+
+  /* noRoll 词条：值恒等于定义值，不能生成品质区间 */
+  for (const p of src.plugins) {
+    (p.affixes || []).forEach((a, i) => {
+      if (a.noRoll !== true) return;
+      const fa = facts.plugins[p.id].affixes[i];
+      if (!fa || fa.noRoll !== true) bad.push(p.id + ' 词条 ' + a.id + ' 未标记 noRoll');
+      if (fa && fa.rangeText) bad.push(p.id + ' 词条 ' + a.id + ' noRoll 仍有区间');
+    });
+  }
+
+  /* 概率类词条按乘法叠加（dodgeChance / lifesteal） */
+  const combineAll = (list) => list.reduce((acc, v) => 1 - (1 - acc) * (1 - v), 0);
+  const dodgeVals = src.plugins.flatMap((p) => (p.affixes || []).filter((a) => a.id === 'dodge_chance').map((a) => a.params.v));
+  const lsVals = src.plugins.flatMap((p) => (p.affixes || []).filter((a) => a.id === 'lifesteal').map((a) => a.params.v));
+  if (Math.abs(facts.consts.stacking.dodge.combined - combineAll(dodgeVals)) > 1e-9) bad.push('闪避乘法叠加不一致');
+  if (Math.abs(facts.consts.stacking.lifesteal.combined - combineAll(lsVals)) > 1e-9) bad.push('吸血乘法叠加不一致');
   if (bad.length) {
     const err = new Error('facts 与源表不一致（' + bad.length + ' 处）：\n  ' + bad.slice(0, 40).join('\n  '));
     err.details = bad;
@@ -663,8 +785,8 @@ function assertFacts(facts, src) {
 function render(facts) {
   const body = JSON.stringify(facts, null, 1);
   return '/* 自动生成，请勿手改正文外的值：node scripts/build-wiki-facts.cjs\n' +
-    '   来源：server/data/{plugins,role-templates,skill-templates,qualities,battle-config}.json\n' +
-    '   结构：window.WIKI_FACTS = { version, generatedAt, counts, plugins, roles, skills }\n' +
+    '   来源：server/data/{plugins,role-templates,skill-templates,skill-mechanics,qualities,battle-config,affix-registry,rating-config}.json\n' +
+    '   结构：window.WIKI_FACTS = { version, generatedAt, sources, counts, consts, enums, plugins, roles, skills }\n' +
     '   纯数据、无函数；百科的数值卡与 {{f:…}} 占位符都读这一份。 */\n' +
     'window.WIKI_FACTS = ' + body + ';\n';
 }
@@ -699,11 +821,16 @@ function main() {
   lines.push('    · 插件 ' + p1.name + '：点数 ' + p1.pointCost + '、' + p1.affixes[0].label + '、档位 ' + p1.tierShort);
   const p2 = facts.plugins['ex_longsword'];
   lines.push('    · 专属 ' + p2.name + '：装上后 射程 ' + p2.merged.rangeText + '、冷却 ' +
-    p2.merged.cooldown + '、' + p2.merged.costText + '；装配期 ' + p2.assembly.costText);
+    p2.merged.cooldown + '、' + p2.merged.costText);
   const r1 = facts.roles['role_bal'];
-  lines.push('    · 角色 ' + r1.name + '：五维 ' + r1.statsText + '、每帧 ' + r1.regenLine + '、减伤 ' + r1.reduceText);
+  lines.push('    · 角色 ' + r1.name + '：五维 ' + r1.statsText + '、' + r1.regenLine + '、减伤 ' + r1.reduceText);
   const s1 = facts.skills['skill_melee'];
-  lines.push('    · 技能 ' + s1.name + '：倍率 ' + s1.multiplier + '、冷却 ' + s1.cooldown + '、' + s1.costText + '、弹级 ' + s1.bulletLevel);
+  lines.push('    · 技能 ' + s1.name + '：倍率 ' + s1.multiplier + '、冷却 ' + s1.cooldown + '（减 18% 后 ' +
+    s1.cd.afterReduction + '）、' + s1.costText + '、弹级 ' + s1.bulletLevel);
+  lines.push('    · 基地五段：' + facts.consts.bases.map((b) => b.tierCn + ' ' + b.hp + '/' + b.def).join('、'));
+  lines.push('    · 积分：' + facts.consts.rating.text);
+  lines.push('    · 概率叠加：闪避 ' + facts.consts.stacking.dodge.combinedText +
+    '（带闪避动作 ' + facts.consts.stacking.dodge.withActionText + '）、吸血 ' + facts.consts.stacking.lifesteal.combinedText);
   lines.push('  自校验：与源表逐项一致（' + facts.sources.length + ' 张表已记录 sha1）');
   console.log(lines.join('\n'));
 }

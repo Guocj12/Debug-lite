@@ -263,8 +263,8 @@ function factCard(entry) {
         return '<span class="wf-kv-i"><span class="wf-k">' + esc(r.label) + '</span><b class="wf-v">' + esc(r.value) + '</b></span>';
       }).join('');
       h += '<div class="wf-ov"><div class="wf-ovh">装上后技能变成</div><div class="wf-kv wf-kv-ov">' + rows + '</div>' +
-        '<div class="wf-ovf">装配期 ' + esc(String(node.assembly ? node.assembly.cooldown : '—')) + ' 帧 · ' +
-        esc(node.assembly ? node.assembly.costText : '—') + '</div></div>';
+        '<div class="wf-ovf">装上后 ' + esc(String(node.merged ? node.merged.cooldown : '—')) + ' 帧 · ' +
+        esc(node.merged ? node.merged.costText : '—') + '</div></div>';
     }
     var fx = [];
     if (node.hitText) fx.push(node.hitText);
@@ -289,7 +289,6 @@ function factCard(entry) {
     kv += cardKv('射程', node.rangeText);
     kv += cardKv('冷却', node.cooldown + ' 帧');
     kv += cardKv('消耗', node.costText);
-    h += cardLine('装配期', node.assembly.cooldown + ' 帧 · ' + node.assembly.costText);
   }
 
   var title = node.name || entry.title;

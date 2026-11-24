@@ -1,25 +1,25 @@
 /* 自动生成，请勿手改正文外的值：node scripts/build-wiki-facts.cjs
-   来源：server/data/{plugins,role-templates,skill-templates,qualities,battle-config}.json
-   结构：window.WIKI_FACTS = { version, generatedAt, counts, plugins, roles, skills }
+   来源：server/data/{plugins,role-templates,skill-templates,skill-mechanics,qualities,battle-config,affix-registry,rating-config}.json
+   结构：window.WIKI_FACTS = { version, generatedAt, sources, counts, consts, enums, plugins, roles, skills }
    纯数据、无函数；百科的数值卡与 {{f:…}} 占位符都读这一份。 */
 window.WIKI_FACTS = {
  "version": 1,
- "generatedAt": "2026-11-22 11:24:19",
+ "generatedAt": "2026-11-24 20:52:27",
  "sources": [
   {
    "key": "plugins",
    "file": "server/data/plugins.json",
-   "sha1": "c430367d82a98994c7fa58b19fb34e48bed82b46"
+   "sha1": "efcf6c353704f32edef03b7ab3d2a330bec22214"
   },
   {
    "key": "roles",
    "file": "server/data/role-templates.json",
-   "sha1": "40c313e85510a8bf57509f27554c1f0576ffec13"
+   "sha1": "67302cd6b7632e964029a38adeb7034470137138"
   },
   {
    "key": "skills",
    "file": "server/data/skill-templates.json",
-   "sha1": "aa0dee21a57e02c2e025548b806a84a7e79a20a3"
+   "sha1": "b6cc333ff5faf9c39374d4ffda246318cafb32b0"
   },
   {
    "key": "qualities",
@@ -29,17 +29,22 @@ window.WIKI_FACTS = {
   {
    "key": "battle",
    "file": "server/data/battle-config.json",
-   "sha1": "05edcde75865e9adf3d41661e998ab2d3dc1ee8a"
+   "sha1": "246d582bf51b11806f93faed7bf082fb27948155"
   },
   {
    "key": "affixRegistry",
    "file": "server/data/affix-registry.json",
-   "sha1": "50eca11b8d9f2a82271f4b628d255a55f769ab4c"
+   "sha1": "526803d79f596a578824c44e3c2ab7c2a4624a98"
   },
   {
    "key": "mechanics",
    "file": "server/data/skill-mechanics.json",
-   "sha1": "0ed200304c26db711577c519da07366e40d5f514"
+   "sha1": "629b7f8db39d93fa98b945908e3f57fd8ced8a18"
+  },
+  {
+   "key": "rating",
+   "file": "server/data/rating-config.json",
+   "sha1": "8238e57584a7516b05ff85d23be9df46866b13b0"
   }
  ],
  "counts": {
@@ -58,13 +63,88 @@ window.WIKI_FACTS = {
   "lowHpThreshold": 0.5,
   "baseHp": 100,
   "baseDef": 64,
+  "bases": [
+   {
+    "tier": "common",
+    "tierCn": "绿",
+    "hp": 100,
+    "def": 64
+   },
+   {
+    "tier": "rare",
+    "tierCn": "蓝",
+    "hp": 130,
+    "def": 68
+   },
+   {
+    "tier": "epic",
+    "tierCn": "紫",
+    "hp": 165,
+    "def": 72
+   },
+   {
+    "tier": "legendary",
+    "tierCn": "橙",
+    "hp": 200,
+    "def": 76
+   },
+   {
+    "tier": "mythic",
+    "tierCn": "青",
+    "hp": 240,
+    "def": 80
+   }
+  ],
+  "baseTierDefault": "common",
   "dodgeChanceBonus": 0.2,
-  "assembly": {
-   "cooldownAdd": 2,
-   "cooldownMin": 4,
-   "costScale": 1.5
+  "minCooldown": 3,
+  "cdReduction": 0.18,
+  "spCostReduction": 0.2,
+  "mpCostReduction": 0.2,
+  "stacking": {
+   "dodge": {
+    "rule": "multiplicative",
+    "values": [
+     0.08,
+     0.1
+    ],
+    "combined": 0.172,
+    "combinedText": "17.2%",
+    "withAction": 0.372,
+    "withActionText": "37.2%"
+   },
+   "lifesteal": {
+    "rule": "multiplicative",
+    "values": [
+     0.08,
+     0.12
+    ],
+    "combined": 0.1904,
+    "combinedText": "19.04%"
+   }
   },
-  "minCooldown": 3
+  "rating": {
+   "base": 0,
+   "cap": 3000,
+   "scale": 400,
+   "balance": 1500,
+   "slope": 0.5,
+   "kBase": 32,
+   "drawFactor": 0.5,
+   "streakStep": 2,
+   "streakMax": 10,
+   "matchWindowStart": 100,
+   "matchWindowStep": 100,
+   "matchWindowMax": 600,
+   "opponentRecoveryHours": 4,
+   "dailyBattleLimit": 0,
+   "promoteWins": 6,
+   "batchSize": 10,
+   "rounding": "half_up",
+   "kGainMax": 48,
+   "kLossMax": 48,
+   "text": "以 1500 分为平衡点的倾斜 Elo（K_base=32、slope=0.5）；连胜第 1 场起每场 +2、封顶 +10。"
+  }
  },
  "enums": {
   "slot": {
@@ -234,7 +314,7 @@ window.WIKI_FACTS = {
    ],
    "tiersText": "一档 / 二档 / 三档",
    "tierShort": "一档–三档",
-   "tierLine": "一档 / 二档 / 三档 — 绿一档 1.02–1.122 · 青三档 2.38–2.55",
+   "tierLine": "一档 / 二档 / 三档 — 绿一档 0.712–0.783 · 青三档 1.661–1.78",
    "unlockTier": "common",
    "unlockTierCn": "绿",
    "affixes": [
@@ -242,11 +322,11 @@ window.WIKI_FACTS = {
      "id": "atk_flat",
      "key": "攻击",
      "kind": "num",
-     "v": 1.275,
-     "value": "1.275",
-     "signedValue": "+1.275",
-     "label": "攻击 +1.275",
-     "rangeText": "绿一档 1.02–1.122 · 青三档 2.38–2.55"
+     "v": 0.89,
+     "value": "0.89",
+     "signedValue": "+0.89",
+     "label": "攻击 +0.89",
+     "rangeText": "绿一档 0.712–0.783 · 青三档 1.661–1.78"
     }
    ],
    "forTypes": [],
@@ -270,7 +350,7 @@ window.WIKI_FACTS = {
    ],
    "tiersText": "一档 / 二档 / 三档",
    "tierShort": "一档–三档",
-   "tierLine": "一档 / 二档 / 三档 — 绿一档 2.04–2.244 · 青三档 4.76–5.1",
+   "tierLine": "一档 / 二档 / 三档 — 绿一档 1.424–1.566 · 青三档 3.323–3.56",
    "unlockTier": "common",
    "unlockTierCn": "绿",
    "affixes": [
@@ -278,11 +358,11 @@ window.WIKI_FACTS = {
      "id": "atk_flat",
      "key": "攻击",
      "kind": "num",
-     "v": 2.55,
-     "value": "2.55",
-     "signedValue": "+2.55",
-     "label": "攻击 +2.55",
-     "rangeText": "绿一档 2.04–2.244 · 青三档 4.76–5.1"
+     "v": 1.78,
+     "value": "1.78",
+     "signedValue": "+1.78",
+     "label": "攻击 +1.78",
+     "rangeText": "绿一档 1.424–1.566 · 青三档 3.323–3.56"
     }
    ],
    "forTypes": [],
@@ -306,7 +386,7 @@ window.WIKI_FACTS = {
    ],
    "tiersText": "一档 / 二档 / 三档",
    "tierShort": "一档–三档",
-   "tierLine": "一档 / 二档 / 三档 — 绿一档 3.06–3.366 · 青三档 7.14–7.65",
+   "tierLine": "一档 / 二档 / 三档 — 绿一档 2.144–2.358 · 青三档 5.003–5.36",
    "unlockTier": "common",
    "unlockTierCn": "绿",
    "affixes": [
@@ -314,11 +394,11 @@ window.WIKI_FACTS = {
      "id": "atk_flat",
      "key": "攻击",
      "kind": "num",
-     "v": 3.825,
-     "value": "3.825",
-     "signedValue": "+3.825",
-     "label": "攻击 +3.825",
-     "rangeText": "绿一档 3.06–3.366 · 青三档 7.14–7.65"
+     "v": 2.68,
+     "value": "2.68",
+     "signedValue": "+2.68",
+     "label": "攻击 +2.68",
+     "rangeText": "绿一档 2.144–2.358 · 青三档 5.003–5.36"
     }
    ],
    "forTypes": [],
@@ -1788,7 +1868,7 @@ window.WIKI_FACTS = {
    ],
    "tiersText": "一档 / 二档 / 三档",
    "tierShort": "一档–三档",
-   "tierLine": "一档 / 二档 / 三档 — 所有品质恒为 −30%",
+   "tierLine": "一档 / 二档 / 三档",
    "unlockTier": "epic",
    "unlockTierCn": "紫",
    "affixes": [
@@ -1800,7 +1880,8 @@ window.WIKI_FACTS = {
      "value": "30%",
      "signedValue": "−30%",
      "label": "技能倍率 −30%",
-     "rangeText": "所有品质恒为 −30%"
+     "rangeText": "",
+     "noRoll": true
     },
     {
      "id": "true_convert",
@@ -1850,10 +1931,10 @@ window.WIKI_FACTS = {
     ],
     "cost": {
      "hp": 0,
-     "mp": 8,
-     "sp": 25
+     "mp": 12,
+     "sp": 38
     },
-    "cooldown": 5
+    "cooldown": 7
    },
    "overrideList": [
     {
@@ -1864,12 +1945,12 @@ window.WIKI_FACTS = {
     {
      "key": "cooldown",
      "label": "冷却",
-     "value": "5 帧"
+     "value": "7 帧"
     },
     {
      "key": "cost",
      "label": "消耗",
-     "value": "法力 8 / 体力 25"
+     "value": "法力 12 / 体力 38"
     }
    ],
    "specials": null,
@@ -1885,10 +1966,10 @@ window.WIKI_FACTS = {
     ],
     "cost": {
      "hp": 0,
-     "mp": 8,
-     "sp": 25
+     "mp": 12,
+     "sp": 38
     },
-    "cooldown": 5,
+    "cooldown": 7,
     "multiplier": 2,
     "bulletLevel": 2,
     "bulletCount": null,
@@ -1896,14 +1977,14 @@ window.WIKI_FACTS = {
     "distance": null,
     "falloff": 0,
     "rangeText": "0~3",
-    "costText": "法力 8 / 体力 25",
+    "costText": "法力 12 / 体力 38",
     "areaText": null
    },
    "mergedText": [
     {
      "key": "multiplier",
      "label": "倍率",
-     "value": "2.6"
+     "value": "2"
     },
     {
      "key": "bulletLevel",
@@ -1923,32 +2004,17 @@ window.WIKI_FACTS = {
     {
      "key": "cooldown",
      "label": "冷却",
-     "value": "5 帧"
+     "value": "7 帧"
     },
     {
      "key": "cost",
      "label": "消耗",
-     "value": "法力 8 / 体力 25"
+     "value": "法力 12 / 体力 38"
     }
    ],
-   "assembly": {
-    "cooldown": 7,
-    "cost": {
-     "mp": 12,
-     "sp": 38,
-     "hp": 0
-    },
-    "costText": "法力 12 / 体力 38"
-   },
-   "baseAssembly": {
-    "cooldown": 6,
-    "cost": {
-     "mp": 6,
-     "sp": 17,
-     "hp": 0
-    },
-    "costText": "法力 6 / 体力 17"
-   }
+   "mergedCdReduced": 5,
+   "multiplierWithMultUp": 2.17,
+   "multiplierWithMultUpText": "2.17"
   },
   "ex_dagger": {
    "id": "ex_dagger",
@@ -1986,10 +2052,10 @@ window.WIKI_FACTS = {
     "multiplier": 2.34,
     "cost": {
      "hp": 0,
-     "mp": 3,
-     "sp": 10
+     "mp": 5,
+     "sp": 15
     },
-    "cooldown": 2
+    "cooldown": 4
    },
    "overrideList": [
     {
@@ -2005,12 +2071,12 @@ window.WIKI_FACTS = {
     {
      "key": "cooldown",
      "label": "冷却",
-     "value": "2 帧"
+     "value": "4 帧"
     },
     {
      "key": "cost",
      "label": "消耗",
-     "value": "法力 3 / 体力 10"
+     "value": "法力 5 / 体力 15"
     }
    ],
    "specials": {
@@ -2029,10 +2095,10 @@ window.WIKI_FACTS = {
     ],
     "cost": {
      "hp": 0,
-     "mp": 3,
-     "sp": 10
+     "mp": 5,
+     "sp": 15
     },
-    "cooldown": 2,
+    "cooldown": 4,
     "multiplier": 2.34,
     "bulletLevel": 2,
     "bulletCount": null,
@@ -2040,7 +2106,7 @@ window.WIKI_FACTS = {
     "distance": null,
     "falloff": 0,
     "rangeText": "0~1",
-    "costText": "法力 3 / 体力 10",
+    "costText": "法力 5 / 体力 15",
     "areaText": null
    },
    "mergedText": [
@@ -2067,32 +2133,17 @@ window.WIKI_FACTS = {
     {
      "key": "cooldown",
      "label": "冷却",
-     "value": "2 帧"
+     "value": "4 帧"
     },
     {
      "key": "cost",
      "label": "消耗",
-     "value": "法力 3 / 体力 10"
+     "value": "法力 5 / 体力 15"
     }
    ],
-   "assembly": {
-    "cooldown": 4,
-    "cost": {
-     "mp": 5,
-     "sp": 15,
-     "hp": 0
-    },
-    "costText": "法力 5 / 体力 15"
-   },
-   "baseAssembly": {
-    "cooldown": 6,
-    "cost": {
-     "mp": 6,
-     "sp": 17,
-     "hp": 0
-    },
-    "costText": "法力 6 / 体力 17"
-   }
+   "mergedCdReduced": 3,
+   "multiplierWithMultUp": 2.5389,
+   "multiplierWithMultUpText": "2.539"
   },
   "ex_whirl": {
    "id": "ex_whirl",
@@ -2129,10 +2180,10 @@ window.WIKI_FACTS = {
     ],
     "cost": {
      "hp": 0,
-     "mp": 4,
-     "sp": 13
+     "mp": 6,
+     "sp": 20
     },
-    "cooldown": 3
+    "cooldown": 5
    },
    "overrideList": [
     {
@@ -2143,12 +2194,12 @@ window.WIKI_FACTS = {
     {
      "key": "cooldown",
      "label": "冷却",
-     "value": "3 帧"
+     "value": "5 帧"
     },
     {
      "key": "cost",
      "label": "消耗",
-     "value": "法力 4 / 体力 13"
+     "value": "法力 6 / 体力 20"
     }
    ],
    "specials": null,
@@ -2164,10 +2215,10 @@ window.WIKI_FACTS = {
     ],
     "cost": {
      "hp": 0,
-     "mp": 4,
-     "sp": 13
+     "mp": 6,
+     "sp": 20
     },
-    "cooldown": 3,
+    "cooldown": 5,
     "multiplier": 2,
     "bulletLevel": 2,
     "bulletCount": null,
@@ -2175,14 +2226,14 @@ window.WIKI_FACTS = {
     "distance": null,
     "falloff": 0,
     "rangeText": "-1~1",
-    "costText": "法力 4 / 体力 13",
+    "costText": "法力 6 / 体力 20",
     "areaText": null
    },
    "mergedText": [
     {
      "key": "multiplier",
      "label": "倍率",
-     "value": "2.6"
+     "value": "2"
     },
     {
      "key": "bulletLevel",
@@ -2202,32 +2253,17 @@ window.WIKI_FACTS = {
     {
      "key": "cooldown",
      "label": "冷却",
-     "value": "3 帧"
+     "value": "5 帧"
     },
     {
      "key": "cost",
      "label": "消耗",
-     "value": "法力 4 / 体力 13"
+     "value": "法力 6 / 体力 20"
     }
    ],
-   "assembly": {
-    "cooldown": 5,
-    "cost": {
-     "mp": 6,
-     "sp": 20,
-     "hp": 0
-    },
-    "costText": "法力 6 / 体力 20"
-   },
-   "baseAssembly": {
-    "cooldown": 6,
-    "cost": {
-     "mp": 6,
-     "sp": 17,
-     "hp": 0
-    },
-    "costText": "法力 6 / 体力 17"
-   }
+   "mergedCdReduced": 4,
+   "multiplierWithMultUp": 2.17,
+   "multiplierWithMultUpText": "2.17"
   },
   "ex_hammer": {
    "id": "ex_hammer",
@@ -2264,10 +2300,10 @@ window.WIKI_FACTS = {
     ],
     "cost": {
      "hp": 0,
-     "mp": 10,
-     "sp": 29
+     "mp": 15,
+     "sp": 44
     },
-    "cooldown": 5
+    "cooldown": 7
    },
    "overrideList": [
     {
@@ -2278,12 +2314,12 @@ window.WIKI_FACTS = {
     {
      "key": "cooldown",
      "label": "冷却",
-     "value": "5 帧"
+     "value": "7 帧"
     },
     {
      "key": "cost",
      "label": "消耗",
-     "value": "法力 10 / 体力 29"
+     "value": "法力 15 / 体力 44"
     }
    ],
    "specials": null,
@@ -2299,10 +2335,10 @@ window.WIKI_FACTS = {
     ],
     "cost": {
      "hp": 0,
-     "mp": 10,
-     "sp": 29
+     "mp": 15,
+     "sp": 44
     },
-    "cooldown": 5,
+    "cooldown": 7,
     "multiplier": 2,
     "bulletLevel": 2,
     "bulletCount": null,
@@ -2310,14 +2346,14 @@ window.WIKI_FACTS = {
     "distance": null,
     "falloff": 0,
     "rangeText": "0~2",
-    "costText": "法力 10 / 体力 29",
+    "costText": "法力 15 / 体力 44",
     "areaText": null
    },
    "mergedText": [
     {
      "key": "multiplier",
      "label": "倍率",
-     "value": "2.6"
+     "value": "2"
     },
     {
      "key": "bulletLevel",
@@ -2337,32 +2373,17 @@ window.WIKI_FACTS = {
     {
      "key": "cooldown",
      "label": "冷却",
-     "value": "5 帧"
+     "value": "7 帧"
     },
     {
      "key": "cost",
      "label": "消耗",
-     "value": "法力 10 / 体力 29"
+     "value": "法力 15 / 体力 44"
     }
    ],
-   "assembly": {
-    "cooldown": 7,
-    "cost": {
-     "mp": 15,
-     "sp": 44,
-     "hp": 0
-    },
-    "costText": "法力 15 / 体力 44"
-   },
-   "baseAssembly": {
-    "cooldown": 6,
-    "cost": {
-     "mp": 6,
-     "sp": 17,
-     "hp": 0
-    },
-    "costText": "法力 6 / 体力 17"
-   }
+   "mergedCdReduced": 5,
+   "multiplierWithMultUp": 2.17,
+   "multiplierWithMultUpText": "2.17"
   },
   "ex_pierce": {
    "id": "ex_pierce",
@@ -2394,19 +2415,19 @@ window.WIKI_FACTS = {
    ],
    "overrides": {
     "bulletLevel": 1,
-    "multiplier": 1.1,
+    "multiplier": 1.4,
     "cost": {
      "hp": 0,
-     "mp": 14,
-     "sp": 4
+     "mp": 21,
+     "sp": 6
     },
-    "cooldown": 5
+    "cooldown": 7
    },
    "overrideList": [
     {
      "key": "multiplier",
      "label": "倍率",
-     "value": "1.1"
+     "value": "1.4"
     },
     {
      "key": "bulletLevel",
@@ -2416,12 +2437,12 @@ window.WIKI_FACTS = {
     {
      "key": "cooldown",
      "label": "冷却",
-     "value": "5 帧"
+     "value": "7 帧"
     },
     {
      "key": "cost",
      "label": "消耗",
-     "value": "法力 14 / 体力 4"
+     "value": "法力 21 / 体力 6"
     }
    ],
    "specials": null,
@@ -2434,25 +2455,25 @@ window.WIKI_FACTS = {
     "range": 5,
     "cost": {
      "hp": 0,
-     "mp": 14,
-     "sp": 4
+     "mp": 21,
+     "sp": 6
     },
-    "cooldown": 5,
-    "multiplier": 1.1,
+    "cooldown": 7,
+    "multiplier": 1.4,
     "bulletLevel": 1,
     "bulletCount": 1,
     "area": null,
     "distance": null,
     "falloff": 0,
     "rangeText": "5",
-    "costText": "法力 14 / 体力 4",
+    "costText": "法力 21 / 体力 6",
     "areaText": null
    },
    "mergedText": [
     {
      "key": "multiplier",
      "label": "倍率",
-     "value": "1.1"
+     "value": "1.4"
     },
     {
      "key": "bulletLevel",
@@ -2477,32 +2498,17 @@ window.WIKI_FACTS = {
     {
      "key": "cooldown",
      "label": "冷却",
-     "value": "5 帧"
+     "value": "7 帧"
     },
     {
      "key": "cost",
      "label": "消耗",
-     "value": "法力 14 / 体力 4"
+     "value": "法力 21 / 体力 6"
     }
    ],
-   "assembly": {
-    "cooldown": 7,
-    "cost": {
-     "mp": 21,
-     "sp": 6,
-     "hp": 0
-    },
-    "costText": "法力 21 / 体力 6"
-   },
-   "baseAssembly": {
-    "cooldown": 4,
-    "cost": {
-     "mp": 11,
-     "sp": 3,
-     "hp": 0
-    },
-    "costText": "法力 11 / 体力 3"
-   }
+   "mergedCdReduced": 5,
+   "multiplierWithMultUp": 1.519,
+   "multiplierWithMultUpText": "1.519"
   },
   "ex_rapid": {
    "id": "ex_rapid",
@@ -2538,10 +2544,10 @@ window.WIKI_FACTS = {
     "multiplier": 0.45,
     "cost": {
      "hp": 0,
-     "mp": 11,
-     "sp": 3
+     "mp": 17,
+     "sp": 5
     },
-    "cooldown": 2
+    "cooldown": 4
    },
    "overrideList": [
     {
@@ -2562,12 +2568,12 @@ window.WIKI_FACTS = {
     {
      "key": "cooldown",
      "label": "冷却",
-     "value": "2 帧"
+     "value": "4 帧"
     },
     {
      "key": "cost",
      "label": "消耗",
-     "value": "法力 11 / 体力 3"
+     "value": "法力 17 / 体力 5"
     }
    ],
    "specials": null,
@@ -2598,10 +2604,10 @@ window.WIKI_FACTS = {
     "range": 5,
     "cost": {
      "hp": 0,
-     "mp": 11,
-     "sp": 3
+     "mp": 17,
+     "sp": 5
     },
-    "cooldown": 2,
+    "cooldown": 4,
     "multiplier": 0.45,
     "bulletLevel": 4,
     "bulletCount": 3,
@@ -2609,7 +2615,7 @@ window.WIKI_FACTS = {
     "distance": null,
     "falloff": 0,
     "rangeText": "5",
-    "costText": "法力 11 / 体力 3",
+    "costText": "法力 17 / 体力 5",
     "areaText": null
    },
    "mergedText": [
@@ -2641,32 +2647,17 @@ window.WIKI_FACTS = {
     {
      "key": "cooldown",
      "label": "冷却",
-     "value": "2 帧"
+     "value": "4 帧"
     },
     {
      "key": "cost",
      "label": "消耗",
-     "value": "法力 11 / 体力 3"
+     "value": "法力 17 / 体力 5"
     }
    ],
-   "assembly": {
-    "cooldown": 4,
-    "cost": {
-     "mp": 17,
-     "sp": 5,
-     "hp": 0
-    },
-    "costText": "法力 17 / 体力 5"
-   },
-   "baseAssembly": {
-    "cooldown": 4,
-    "cost": {
-     "mp": 11,
-     "sp": 3,
-     "hp": 0
-    },
-    "costText": "法力 11 / 体力 3"
-   }
+   "mergedCdReduced": 3,
+   "multiplierWithMultUp": 0.48825,
+   "multiplierWithMultUpText": "0.488"
   },
   "ex_scatter": {
    "id": "ex_scatter",
@@ -2703,10 +2694,10 @@ window.WIKI_FACTS = {
     "multiplier": 0.5,
     "cost": {
      "hp": 0,
-     "mp": 21,
-     "sp": 7
+     "mp": 32,
+     "sp": 11
     },
-    "cooldown": 5
+    "cooldown": 7
    },
    "overrideList": [
     {
@@ -2732,12 +2723,12 @@ window.WIKI_FACTS = {
     {
      "key": "cooldown",
      "label": "冷却",
-     "value": "5 帧"
+     "value": "7 帧"
     },
     {
      "key": "cost",
      "label": "消耗",
-     "value": "法力 21 / 体力 7"
+     "value": "法力 32 / 体力 11"
     }
    ],
    "specials": null,
@@ -2750,10 +2741,10 @@ window.WIKI_FACTS = {
     "range": 2,
     "cost": {
      "hp": 0,
-     "mp": 21,
-     "sp": 7
+     "mp": 32,
+     "sp": 11
     },
-    "cooldown": 5,
+    "cooldown": 7,
     "multiplier": 0.5,
     "bulletLevel": 4,
     "bulletCount": 5,
@@ -2761,7 +2752,7 @@ window.WIKI_FACTS = {
     "distance": null,
     "falloff": 0,
     "rangeText": "2",
-    "costText": "法力 21 / 体力 7",
+    "costText": "法力 32 / 体力 11",
     "areaText": null
    },
    "mergedText": [
@@ -2793,32 +2784,17 @@ window.WIKI_FACTS = {
     {
      "key": "cooldown",
      "label": "冷却",
-     "value": "5 帧"
+     "value": "7 帧"
     },
     {
      "key": "cost",
      "label": "消耗",
-     "value": "法力 21 / 体力 7"
+     "value": "法力 32 / 体力 11"
     }
    ],
-   "assembly": {
-    "cooldown": 7,
-    "cost": {
-     "mp": 32,
-     "sp": 11,
-     "hp": 0
-    },
-    "costText": "法力 32 / 体力 11"
-   },
-   "baseAssembly": {
-    "cooldown": 4,
-    "cost": {
-     "mp": 11,
-     "sp": 3,
-     "hp": 0
-    },
-    "costText": "法力 11 / 体力 3"
-   }
+   "mergedCdReduced": 5,
+   "multiplierWithMultUp": 0.5425,
+   "multiplierWithMultUpText": "0.542"
   },
   "ex_snipe": {
    "id": "ex_snipe",
@@ -2854,10 +2830,10 @@ window.WIKI_FACTS = {
     "multiplier": 1,
     "cost": {
      "hp": 0,
-     "mp": 17,
-     "sp": 5
+     "mp": 26,
+     "sp": 8
     },
-    "cooldown": 3
+    "cooldown": 5
    },
    "overrideList": [
     {
@@ -2878,12 +2854,12 @@ window.WIKI_FACTS = {
     {
      "key": "cooldown",
      "label": "冷却",
-     "value": "3 帧"
+     "value": "5 帧"
     },
     {
      "key": "cost",
      "label": "消耗",
-     "value": "法力 17 / 体力 5"
+     "value": "法力 26 / 体力 8"
     }
    ],
    "specials": {
@@ -2899,10 +2875,10 @@ window.WIKI_FACTS = {
     "range": 8,
     "cost": {
      "hp": 0,
-     "mp": 17,
-     "sp": 5
+     "mp": 26,
+     "sp": 8
     },
-    "cooldown": 3,
+    "cooldown": 5,
     "multiplier": 1,
     "bulletLevel": 2,
     "bulletCount": 1,
@@ -2910,7 +2886,7 @@ window.WIKI_FACTS = {
     "distance": null,
     "falloff": 0,
     "rangeText": "8",
-    "costText": "法力 17 / 体力 5",
+    "costText": "法力 26 / 体力 8",
     "areaText": null
    },
    "mergedText": [
@@ -2942,32 +2918,17 @@ window.WIKI_FACTS = {
     {
      "key": "cooldown",
      "label": "冷却",
-     "value": "3 帧"
+     "value": "5 帧"
     },
     {
      "key": "cost",
      "label": "消耗",
-     "value": "法力 17 / 体力 5"
+     "value": "法力 26 / 体力 8"
     }
    ],
-   "assembly": {
-    "cooldown": 5,
-    "cost": {
-     "mp": 26,
-     "sp": 8,
-     "hp": 0
-    },
-    "costText": "法力 26 / 体力 8"
-   },
-   "baseAssembly": {
-    "cooldown": 4,
-    "cost": {
-     "mp": 11,
-     "sp": 3,
-     "hp": 0
-    },
-    "costText": "法力 11 / 体力 3"
-   }
+   "mergedCdReduced": 4,
+   "multiplierWithMultUp": 1.085,
+   "multiplierWithMultUpText": "1.085"
   },
   "ex_fireball": {
    "id": "ex_fireball",
@@ -3007,10 +2968,10 @@ window.WIKI_FACTS = {
     "multiplier": 1,
     "cost": {
      "hp": 0,
-     "mp": 29,
-     "sp": 10
+     "mp": 44,
+     "sp": 15
     },
-    "cooldown": 6
+    "cooldown": 8
    },
    "overrideList": [
     {
@@ -3036,12 +2997,12 @@ window.WIKI_FACTS = {
     {
      "key": "cooldown",
      "label": "冷却",
-     "value": "6 帧"
+     "value": "8 帧"
     },
     {
      "key": "cost",
      "label": "消耗",
-     "value": "法力 29 / 体力 10"
+     "value": "法力 44 / 体力 15"
     }
    ],
    "specials": null,
@@ -3054,10 +3015,10 @@ window.WIKI_FACTS = {
     "range": 5,
     "cost": {
      "hp": 0,
-     "mp": 29,
-     "sp": 10
+     "mp": 44,
+     "sp": 15
     },
-    "cooldown": 6,
+    "cooldown": 8,
     "multiplier": 1,
     "bulletLevel": 1,
     "bulletCount": null,
@@ -3068,7 +3029,7 @@ window.WIKI_FACTS = {
     "distance": null,
     "falloff": 0.2,
     "rangeText": "5",
-    "costText": "法力 29 / 体力 10",
+    "costText": "法力 44 / 体力 15",
     "areaText": "-1~1"
    },
    "mergedText": [
@@ -3100,32 +3061,17 @@ window.WIKI_FACTS = {
     {
      "key": "cooldown",
      "label": "冷却",
-     "value": "6 帧"
+     "value": "8 帧"
     },
     {
      "key": "cost",
      "label": "消耗",
-     "value": "法力 29 / 体力 10"
+     "value": "法力 44 / 体力 15"
     }
    ],
-   "assembly": {
-    "cooldown": 8,
-    "cost": {
-     "mp": 44,
-     "sp": 15,
-     "hp": 0
-    },
-    "costText": "法力 44 / 体力 15"
-   },
-   "baseAssembly": {
-    "cooldown": 4,
-    "cost": {
-     "mp": 3,
-     "sp": 0,
-     "hp": 0
-    },
-    "costText": "法力 3 / 体力 0"
-   }
+   "mergedCdReduced": 6,
+   "multiplierWithMultUp": 1.085,
+   "multiplierWithMultUpText": "1.085"
   },
   "ex_rain": {
    "id": "ex_rain",
@@ -3165,10 +3111,10 @@ window.WIKI_FACTS = {
     "multiplier": 0.5,
     "cost": {
      "hp": 0,
-     "mp": 25,
-     "sp": 8
+     "mp": 38,
+     "sp": 12
     },
-    "cooldown": 5
+    "cooldown": 7
    },
    "overrideList": [
     {
@@ -3194,12 +3140,12 @@ window.WIKI_FACTS = {
     {
      "key": "cooldown",
      "label": "冷却",
-     "value": "5 帧"
+     "value": "7 帧"
     },
     {
      "key": "cost",
      "label": "消耗",
-     "value": "法力 25 / 体力 8"
+     "value": "法力 38 / 体力 12"
     }
    ],
    "specials": null,
@@ -3212,10 +3158,10 @@ window.WIKI_FACTS = {
     "range": 7,
     "cost": {
      "hp": 0,
-     "mp": 25,
-     "sp": 8
+     "mp": 38,
+     "sp": 12
     },
-    "cooldown": 5,
+    "cooldown": 7,
     "multiplier": 0.5,
     "bulletLevel": 1,
     "bulletCount": null,
@@ -3226,7 +3172,7 @@ window.WIKI_FACTS = {
     "distance": null,
     "falloff": 0,
     "rangeText": "7",
-    "costText": "法力 25 / 体力 8",
+    "costText": "法力 38 / 体力 12",
     "areaText": "-2~2"
    },
    "mergedText": [
@@ -3258,32 +3204,17 @@ window.WIKI_FACTS = {
     {
      "key": "cooldown",
      "label": "冷却",
-     "value": "5 帧"
+     "value": "7 帧"
     },
     {
      "key": "cost",
      "label": "消耗",
-     "value": "法力 25 / 体力 8"
+     "value": "法力 38 / 体力 12"
     }
    ],
-   "assembly": {
-    "cooldown": 7,
-    "cost": {
-     "mp": 38,
-     "sp": 12,
-     "hp": 0
-    },
-    "costText": "法力 38 / 体力 12"
-   },
-   "baseAssembly": {
-    "cooldown": 4,
-    "cost": {
-     "mp": 3,
-     "sp": 0,
-     "hp": 0
-    },
-    "costText": "法力 3 / 体力 0"
-   }
+   "mergedCdReduced": 5,
+   "multiplierWithMultUp": 0.5425,
+   "multiplierWithMultUpText": "0.542"
   },
   "ex_vine": {
    "id": "ex_vine",
@@ -3323,8 +3254,8 @@ window.WIKI_FACTS = {
     "multiplier": 1,
     "cost": {
      "hp": 0,
-     "mp": 27,
-     "sp": 9
+     "mp": 18,
+     "sp": 6
     },
     "cooldown": 6
    },
@@ -3357,7 +3288,7 @@ window.WIKI_FACTS = {
     {
      "key": "cost",
      "label": "消耗",
-     "value": "法力 27 / 体力 9"
+     "value": "法力 18 / 体力 6"
     }
    ],
    "specials": null,
@@ -3370,8 +3301,8 @@ window.WIKI_FACTS = {
     "range": 3,
     "cost": {
      "hp": 0,
-     "mp": 27,
-     "sp": 9
+     "mp": 18,
+     "sp": 6
     },
     "cooldown": 6,
     "multiplier": 1,
@@ -3384,7 +3315,7 @@ window.WIKI_FACTS = {
     "distance": null,
     "falloff": 0.2,
     "rangeText": "3",
-    "costText": "法力 27 / 体力 9",
+    "costText": "法力 18 / 体力 6",
     "areaText": "0~0"
    },
    "mergedText": [
@@ -3421,27 +3352,12 @@ window.WIKI_FACTS = {
     {
      "key": "cost",
      "label": "消耗",
-     "value": "法力 27 / 体力 9"
+     "value": "法力 18 / 体力 6"
     }
    ],
-   "assembly": {
-    "cooldown": 8,
-    "cost": {
-     "mp": 41,
-     "sp": 14,
-     "hp": 0
-    },
-    "costText": "法力 41 / 体力 14"
-   },
-   "baseAssembly": {
-    "cooldown": 4,
-    "cost": {
-     "mp": 3,
-     "sp": 0,
-     "hp": 0
-    },
-    "costText": "法力 3 / 体力 0"
-   }
+   "mergedCdReduced": 4,
+   "multiplierWithMultUp": 1.085,
+   "multiplierWithMultUpText": "1.085"
   },
   "ex_curse": {
    "id": "ex_curse",
@@ -3481,10 +3397,10 @@ window.WIKI_FACTS = {
     "multiplier": 1,
     "cost": {
      "hp": 0,
-     "mp": 25,
-     "sp": 8
+     "mp": 38,
+     "sp": 12
     },
-    "cooldown": 5
+    "cooldown": 7
    },
    "overrideList": [
     {
@@ -3510,12 +3426,12 @@ window.WIKI_FACTS = {
     {
      "key": "cooldown",
      "label": "冷却",
-     "value": "5 帧"
+     "value": "7 帧"
     },
     {
      "key": "cost",
      "label": "消耗",
-     "value": "法力 25 / 体力 8"
+     "value": "法力 38 / 体力 12"
     }
    ],
    "specials": null,
@@ -3528,10 +3444,10 @@ window.WIKI_FACTS = {
     "range": 5,
     "cost": {
      "hp": 0,
-     "mp": 25,
-     "sp": 8
+     "mp": 38,
+     "sp": 12
     },
-    "cooldown": 5,
+    "cooldown": 7,
     "multiplier": 1,
     "bulletLevel": 1,
     "bulletCount": null,
@@ -3542,7 +3458,7 @@ window.WIKI_FACTS = {
     "distance": null,
     "falloff": 0.2,
     "rangeText": "5",
-    "costText": "法力 25 / 体力 8",
+    "costText": "法力 38 / 体力 12",
     "areaText": "-1~1"
    },
    "mergedText": [
@@ -3574,32 +3490,17 @@ window.WIKI_FACTS = {
     {
      "key": "cooldown",
      "label": "冷却",
-     "value": "5 帧"
+     "value": "7 帧"
     },
     {
      "key": "cost",
      "label": "消耗",
-     "value": "法力 25 / 体力 8"
+     "value": "法力 38 / 体力 12"
     }
    ],
-   "assembly": {
-    "cooldown": 7,
-    "cost": {
-     "mp": 38,
-     "sp": 12,
-     "hp": 0
-    },
-    "costText": "法力 38 / 体力 12"
-   },
-   "baseAssembly": {
-    "cooldown": 4,
-    "cost": {
-     "mp": 3,
-     "sp": 0,
-     "hp": 0
-    },
-    "costText": "法力 3 / 体力 0"
-   }
+   "mergedCdReduced": 5,
+   "multiplierWithMultUp": 1.085,
+   "multiplierWithMultUpText": "1.085"
   },
   "ex_bash": {
    "id": "ex_bash",
@@ -3635,10 +3536,10 @@ window.WIKI_FACTS = {
     "multiplier": 0.8,
     "cost": {
      "hp": 0,
-     "mp": 10,
-     "sp": 30
+     "mp": 15,
+     "sp": 45
     },
-    "cooldown": 5
+    "cooldown": 7
    },
    "overrideList": [
     {
@@ -3654,12 +3555,12 @@ window.WIKI_FACTS = {
     {
      "key": "cooldown",
      "label": "冷却",
-     "value": "5 帧"
+     "value": "7 帧"
     },
     {
      "key": "cost",
      "label": "消耗",
-     "value": "法力 10 / 体力 30"
+     "value": "法力 15 / 体力 45"
     },
     {
      "key": "dealDamage",
@@ -3677,10 +3578,10 @@ window.WIKI_FACTS = {
     "range": null,
     "cost": {
      "hp": 0,
-     "mp": 10,
-     "sp": 30
+     "mp": 15,
+     "sp": 45
     },
-    "cooldown": 5,
+    "cooldown": 7,
     "multiplier": 0.8,
     "bulletLevel": 1,
     "bulletCount": null,
@@ -3689,7 +3590,7 @@ window.WIKI_FACTS = {
     "falloff": 0,
     "dealDamage": true,
     "rangeText": "—",
-    "costText": "法力 10 / 体力 30",
+    "costText": "法力 15 / 体力 45",
     "areaText": null
    },
    "mergedText": [
@@ -3701,32 +3602,17 @@ window.WIKI_FACTS = {
     {
      "key": "cooldown",
      "label": "冷却",
-     "value": "5 帧"
+     "value": "7 帧"
     },
     {
      "key": "cost",
      "label": "消耗",
-     "value": "法力 10 / 体力 30"
+     "value": "法力 15 / 体力 45"
     }
    ],
-   "assembly": {
-    "cooldown": 7,
-    "cost": {
-     "mp": 15,
-     "sp": 45,
-     "hp": 0
-    },
-    "costText": "法力 15 / 体力 45"
-   },
-   "baseAssembly": {
-    "cooldown": 5,
-    "cost": {
-     "mp": 6,
-     "sp": 20,
-     "hp": 0
-    },
-    "costText": "法力 6 / 体力 20"
-   }
+   "mergedCdReduced": 5,
+   "multiplierWithMultUp": 0.868,
+   "multiplierWithMultUpText": "0.868"
   },
   "ex_blink": {
    "id": "ex_blink",
@@ -3762,10 +3648,10 @@ window.WIKI_FACTS = {
     "fullDodgeDuring": true,
     "cost": {
      "hp": 0,
-     "mp": 11,
-     "sp": 31
+     "mp": 17,
+     "sp": 47
     },
-    "cooldown": 8
+    "cooldown": 10
    },
    "overrideList": [
     {
@@ -3776,12 +3662,12 @@ window.WIKI_FACTS = {
     {
      "key": "cooldown",
      "label": "冷却",
-     "value": "8 帧"
+     "value": "10 帧"
     },
     {
      "key": "cost",
      "label": "消耗",
-     "value": "法力 11 / 体力 31"
+     "value": "法力 17 / 体力 47"
     },
     {
      "key": "passThroughEnemy",
@@ -3804,10 +3690,10 @@ window.WIKI_FACTS = {
     "range": null,
     "cost": {
      "hp": 0,
-     "mp": 11,
-     "sp": 31
+     "mp": 17,
+     "sp": 47
     },
-    "cooldown": 8,
+    "cooldown": 10,
     "multiplier": 0,
     "bulletLevel": 1,
     "bulletCount": null,
@@ -3817,7 +3703,7 @@ window.WIKI_FACTS = {
     "passThroughEnemy": true,
     "fullDodgeDuring": true,
     "rangeText": "—",
-    "costText": "法力 11 / 体力 31",
+    "costText": "法力 17 / 体力 47",
     "areaText": null
    },
    "mergedText": [
@@ -3829,32 +3715,17 @@ window.WIKI_FACTS = {
     {
      "key": "cooldown",
      "label": "冷却",
-     "value": "8 帧"
+     "value": "10 帧"
     },
     {
      "key": "cost",
      "label": "消耗",
-     "value": "法力 11 / 体力 31"
+     "value": "法力 17 / 体力 47"
     }
    ],
-   "assembly": {
-    "cooldown": 10,
-    "cost": {
-     "mp": 17,
-     "sp": 47,
-     "hp": 0
-    },
-    "costText": "法力 17 / 体力 47"
-   },
-   "baseAssembly": {
-    "cooldown": 5,
-    "cost": {
-     "mp": 6,
-     "sp": 20,
-     "hp": 0
-    },
-    "costText": "法力 6 / 体力 20"
-   }
+   "mergedCdReduced": 8,
+   "multiplierWithMultUp": 0,
+   "multiplierWithMultUpText": "0"
   },
   "ex_thrust": {
    "id": "ex_thrust",
@@ -3891,10 +3762,10 @@ window.WIKI_FACTS = {
     "passThroughEnemy": true,
     "cost": {
      "hp": 0,
-     "mp": 7,
-     "sp": 19
+     "mp": 11,
+     "sp": 29
     },
-    "cooldown": 5
+    "cooldown": 7
    },
    "overrideList": [
     {
@@ -3910,12 +3781,12 @@ window.WIKI_FACTS = {
     {
      "key": "cooldown",
      "label": "冷却",
-     "value": "5 帧"
+     "value": "7 帧"
     },
     {
      "key": "cost",
      "label": "消耗",
-     "value": "法力 7 / 体力 19"
+     "value": "法力 11 / 体力 29"
     },
     {
      "key": "dealDamage",
@@ -3941,10 +3812,10 @@ window.WIKI_FACTS = {
     "range": null,
     "cost": {
      "hp": 0,
-     "mp": 7,
-     "sp": 19
+     "mp": 11,
+     "sp": 29
     },
-    "cooldown": 5,
+    "cooldown": 7,
     "multiplier": 0.8,
     "bulletLevel": 1,
     "bulletCount": null,
@@ -3954,7 +3825,7 @@ window.WIKI_FACTS = {
     "dealDamage": true,
     "passThroughEnemy": true,
     "rangeText": "—",
-    "costText": "法力 7 / 体力 19",
+    "costText": "法力 11 / 体力 29",
     "areaText": null
    },
    "mergedText": [
@@ -3966,32 +3837,17 @@ window.WIKI_FACTS = {
     {
      "key": "cooldown",
      "label": "冷却",
-     "value": "5 帧"
+     "value": "7 帧"
     },
     {
      "key": "cost",
      "label": "消耗",
-     "value": "法力 7 / 体力 19"
+     "value": "法力 11 / 体力 29"
     }
    ],
-   "assembly": {
-    "cooldown": 7,
-    "cost": {
-     "mp": 11,
-     "sp": 29,
-     "hp": 0
-    },
-    "costText": "法力 11 / 体力 29"
-   },
-   "baseAssembly": {
-    "cooldown": 5,
-    "cost": {
-     "mp": 6,
-     "sp": 20,
-     "hp": 0
-    },
-    "costText": "法力 6 / 体力 20"
-   }
+   "mergedCdReduced": 5,
+   "multiplierWithMultUp": 0.868,
+   "multiplierWithMultUpText": "0.868"
   },
   "ex_retreat": {
    "id": "ex_retreat",
@@ -4026,10 +3882,10 @@ window.WIKI_FACTS = {
     "moveDir": "backward",
     "cost": {
      "hp": 0,
-     "mp": 4,
-     "sp": 11
+     "mp": 6,
+     "sp": 17
     },
-    "cooldown": 4
+    "cooldown": 6
    },
    "overrideList": [
     {
@@ -4040,12 +3896,12 @@ window.WIKI_FACTS = {
     {
      "key": "cooldown",
      "label": "冷却",
-     "value": "4 帧"
+     "value": "6 帧"
     },
     {
      "key": "cost",
      "label": "消耗",
-     "value": "法力 4 / 体力 11"
+     "value": "法力 6 / 体力 17"
     },
     {
      "key": "moveDir",
@@ -4063,10 +3919,10 @@ window.WIKI_FACTS = {
     "range": null,
     "cost": {
      "hp": 0,
-     "mp": 4,
-     "sp": 11
+     "mp": 6,
+     "sp": 17
     },
-    "cooldown": 4,
+    "cooldown": 6,
     "multiplier": 0,
     "bulletLevel": 1,
     "bulletCount": null,
@@ -4075,7 +3931,7 @@ window.WIKI_FACTS = {
     "falloff": 0,
     "moveDir": "backward",
     "rangeText": "—",
-    "costText": "法力 4 / 体力 11",
+    "costText": "法力 6 / 体力 17",
     "areaText": null
    },
    "mergedText": [
@@ -4092,32 +3948,17 @@ window.WIKI_FACTS = {
     {
      "key": "cooldown",
      "label": "冷却",
-     "value": "4 帧"
+     "value": "6 帧"
     },
     {
      "key": "cost",
      "label": "消耗",
-     "value": "法力 4 / 体力 11"
+     "value": "法力 6 / 体力 17"
     }
    ],
-   "assembly": {
-    "cooldown": 6,
-    "cost": {
-     "mp": 6,
-     "sp": 17,
-     "hp": 0
-    },
-    "costText": "法力 6 / 体力 17"
-   },
-   "baseAssembly": {
-    "cooldown": 5,
-    "cost": {
-     "mp": 6,
-     "sp": 20,
-     "hp": 0
-    },
-    "costText": "法力 6 / 体力 20"
-   }
+   "mergedCdReduced": 4,
+   "multiplierWithMultUp": 0,
+   "multiplierWithMultUpText": "0"
   }
  },
  "roles": {
@@ -4129,12 +3970,12 @@ window.WIKI_FACTS = {
    "highStat": null,
    "highStatCn": "",
    "hp": 192,
-   "atk": 19,
+   "atk": 13,
    "def": 15,
    "sp": 90,
    "mp": 80,
-   "regenMp": 2,
-   "regenSp": 2,
+   "regenMp": 1,
+   "regenSp": 1,
    "slotCount": null,
    "pluginPoints": null,
    "unlockTier": "common",
@@ -4149,19 +3990,70 @@ window.WIKI_FACTS = {
     3
    ],
    "pointsRangeText": "2~3",
-   "statsText": "192/19/15/90/80",
+   "statsText": "192/13/15/90/80",
    "reducePct": "27.27",
    "reduceText": "27.27%",
    "guardPct": "37.5",
    "guardText": "37.5%",
    "reduceLine": "DEF 15 → 减伤 27.27%（15 ÷ (15+40)）；防御行动时防御 ×1.6 = 24 → 37.5%。",
-   "hitLine": "平砍：倍率 1、打一个防御 8 的目标：原始伤害 15.833 → 压缩后 11 点。",
-   "baseLine": "撞绿段基地：19×0.8×0.3846 = 5.846 → 5 点／次，20 次破家。",
+   "hitLine": "平砍：倍率 1、打一个防御 8 的目标：原始伤害 10.833 → 10 点。",
+   "baseLine": "撞绿段基地：13×0.8×0.3846 = 4 → 4 点／次，25 次破家。",
+   "baseByTier": {
+    "common": {
+     "tier": "common",
+     "tierCn": "绿",
+     "hp": 100,
+     "def": 64,
+     "raw": 4,
+     "dmg": 4,
+     "hits": 25,
+     "text": "撞绿段基地：13×0.8×0.3846 = 4 → 4 点／次，25 次破家。"
+    },
+    "rare": {
+     "tier": "rare",
+     "tierCn": "蓝",
+     "hp": 130,
+     "def": 68,
+     "raw": 3.851852,
+     "dmg": 3,
+     "hits": 44,
+     "text": "撞蓝段基地：13×0.8×0.3704 = 3.852 → 3 点／次，44 次破家。"
+    },
+    "epic": {
+     "tier": "epic",
+     "tierCn": "紫",
+     "hp": 165,
+     "def": 72,
+     "raw": 3.714286,
+     "dmg": 3,
+     "hits": 55,
+     "text": "撞紫段基地：13×0.8×0.3571 = 3.714 → 3 点／次，55 次破家。"
+    },
+    "legendary": {
+     "tier": "legendary",
+     "tierCn": "橙",
+     "hp": 200,
+     "def": 76,
+     "raw": 3.586207,
+     "dmg": 3,
+     "hits": 67,
+     "text": "撞橙段基地：13×0.8×0.3448 = 3.586 → 3 点／次，67 次破家。"
+    },
+    "mythic": {
+     "tier": "mythic",
+     "tierCn": "青",
+     "hp": 240,
+     "def": 80,
+     "raw": 3.466667,
+     "dmg": 3,
+     "hits": 80,
+     "text": "撞青段基地：13×0.8×0.3333 = 3.467 → 3 点／次，80 次破家。"
+    }
+   },
+   "baseDmg": 4,
+   "baseHits": 25,
    "timeoutLine": "超时扣血：第 48 帧起每帧向上取整(192×0.0625) = 12 点。",
-   "regenLine": "每帧回复法力 2/体力 2",
-   "regenAssembly": "1",
-   "assemblyRegenMp": 1,
-   "assemblyRegenSp": 1
+   "regenLine": "每帧回复法力 1/体力 1"
   },
   "role_spc_hp": {
    "id": "role_spc_hp",
@@ -4171,12 +4063,12 @@ window.WIKI_FACTS = {
    "highStat": "hp",
    "highStatCn": "生命",
    "hp": 288,
-   "atk": 12,
+   "atk": 8,
    "def": 10,
    "sp": 62,
    "mp": 50,
-   "regenMp": 2,
-   "regenSp": 2,
+   "regenMp": 1,
+   "regenSp": 1,
    "slotCount": null,
    "pluginPoints": null,
    "unlockTier": "rare",
@@ -4191,19 +4083,70 @@ window.WIKI_FACTS = {
     6
    ],
    "pointsRangeText": "4~6",
-   "statsText": "288/12/10/62/50",
+   "statsText": "288/8/10/62/50",
    "reducePct": "20",
    "reduceText": "20%",
    "guardPct": "28.57",
    "guardText": "28.57%",
    "reduceLine": "DEF 10 → 减伤 20%（10 ÷ (10+40)）；防御行动时防御 ×1.6 = 16 → 28.57%。",
-   "hitLine": "平砍：倍率 1、打一个防御 8 的目标：原始伤害 10 → 压缩后 7 点。",
-   "baseLine": "撞绿段基地：12×0.8×0.3846 = 3.692 → 3 点／次，34 次破家。",
+   "hitLine": "平砍：倍率 1、打一个防御 8 的目标：原始伤害 6.667 → 6 点。",
+   "baseLine": "撞绿段基地：8×0.8×0.3846 = 2.462 → 2 点／次，50 次破家。",
+   "baseByTier": {
+    "common": {
+     "tier": "common",
+     "tierCn": "绿",
+     "hp": 100,
+     "def": 64,
+     "raw": 2.461538,
+     "dmg": 2,
+     "hits": 50,
+     "text": "撞绿段基地：8×0.8×0.3846 = 2.462 → 2 点／次，50 次破家。"
+    },
+    "rare": {
+     "tier": "rare",
+     "tierCn": "蓝",
+     "hp": 130,
+     "def": 68,
+     "raw": 2.37037,
+     "dmg": 2,
+     "hits": 65,
+     "text": "撞蓝段基地：8×0.8×0.3704 = 2.37 → 2 点／次，65 次破家。"
+    },
+    "epic": {
+     "tier": "epic",
+     "tierCn": "紫",
+     "hp": 165,
+     "def": 72,
+     "raw": 2.285714,
+     "dmg": 2,
+     "hits": 83,
+     "text": "撞紫段基地：8×0.8×0.3571 = 2.286 → 2 点／次，83 次破家。"
+    },
+    "legendary": {
+     "tier": "legendary",
+     "tierCn": "橙",
+     "hp": 200,
+     "def": 76,
+     "raw": 2.206897,
+     "dmg": 2,
+     "hits": 100,
+     "text": "撞橙段基地：8×0.8×0.3448 = 2.207 → 2 点／次，100 次破家。"
+    },
+    "mythic": {
+     "tier": "mythic",
+     "tierCn": "青",
+     "hp": 240,
+     "def": 80,
+     "raw": 2.133333,
+     "dmg": 2,
+     "hits": 120,
+     "text": "撞青段基地：8×0.8×0.3333 = 2.133 → 2 点／次，120 次破家。"
+    }
+   },
+   "baseDmg": 2,
+   "baseHits": 50,
    "timeoutLine": "超时扣血：第 48 帧起每帧向上取整(288×0.0625) = 18 点。",
-   "regenLine": "每帧回复法力 2/体力 2",
-   "regenAssembly": "1",
-   "assemblyRegenMp": 1,
-   "assemblyRegenSp": 1
+   "regenLine": "每帧回复法力 1/体力 1"
   },
   "role_spc_atk": {
    "id": "role_spc_atk",
@@ -4213,12 +4156,12 @@ window.WIKI_FACTS = {
    "highStat": "atk",
    "highStatCn": "攻击",
    "hp": 136,
-   "atk": 28,
+   "atk": 20,
    "def": 8,
    "sp": 60,
    "mp": 48,
-   "regenMp": 2,
-   "regenSp": 2,
+   "regenMp": 1,
+   "regenSp": 1,
    "slotCount": null,
    "pluginPoints": null,
    "unlockTier": "rare",
@@ -4233,19 +4176,70 @@ window.WIKI_FACTS = {
     6
    ],
    "pointsRangeText": "4~6",
-   "statsText": "136/28/8/60/48",
+   "statsText": "136/20/8/60/48",
    "reducePct": "16.67",
    "reduceText": "16.67%",
    "guardPct": "24.24",
    "guardText": "24.24%",
    "reduceLine": "DEF 8 → 减伤 16.67%（8 ÷ (8+40)）；防御行动时防御 ×1.6 = 12.8 → 24.24%。",
-   "hitLine": "平砍：倍率 1、打一个防御 8 的目标：原始伤害 23.333 → 压缩后 17 点。",
-   "baseLine": "撞绿段基地：28×0.8×0.3846 = 8.615 → 8 点／次，13 次破家。",
+   "hitLine": "平砍：倍率 1、打一个防御 8 的目标：原始伤害 16.667 → 16 点。",
+   "baseLine": "撞绿段基地：20×0.8×0.3846 = 6.154 → 6 点／次，17 次破家。",
+   "baseByTier": {
+    "common": {
+     "tier": "common",
+     "tierCn": "绿",
+     "hp": 100,
+     "def": 64,
+     "raw": 6.153846,
+     "dmg": 6,
+     "hits": 17,
+     "text": "撞绿段基地：20×0.8×0.3846 = 6.154 → 6 点／次，17 次破家。"
+    },
+    "rare": {
+     "tier": "rare",
+     "tierCn": "蓝",
+     "hp": 130,
+     "def": 68,
+     "raw": 5.925926,
+     "dmg": 5,
+     "hits": 26,
+     "text": "撞蓝段基地：20×0.8×0.3704 = 5.926 → 5 点／次，26 次破家。"
+    },
+    "epic": {
+     "tier": "epic",
+     "tierCn": "紫",
+     "hp": 165,
+     "def": 72,
+     "raw": 5.714286,
+     "dmg": 5,
+     "hits": 33,
+     "text": "撞紫段基地：20×0.8×0.3571 = 5.714 → 5 点／次，33 次破家。"
+    },
+    "legendary": {
+     "tier": "legendary",
+     "tierCn": "橙",
+     "hp": 200,
+     "def": 76,
+     "raw": 5.517241,
+     "dmg": 5,
+     "hits": 40,
+     "text": "撞橙段基地：20×0.8×0.3448 = 5.517 → 5 点／次，40 次破家。"
+    },
+    "mythic": {
+     "tier": "mythic",
+     "tierCn": "青",
+     "hp": 240,
+     "def": 80,
+     "raw": 5.333333,
+     "dmg": 5,
+     "hits": 48,
+     "text": "撞青段基地：20×0.8×0.3333 = 5.333 → 5 点／次，48 次破家。"
+    }
+   },
+   "baseDmg": 6,
+   "baseHits": 17,
    "timeoutLine": "超时扣血：第 48 帧起每帧向上取整(136×0.0625) = 9 点。",
-   "regenLine": "每帧回复法力 2/体力 2",
-   "regenAssembly": "1",
-   "assemblyRegenMp": 1,
-   "assemblyRegenSp": 1
+   "regenLine": "每帧回复法力 1/体力 1"
   },
   "role_spc_def": {
    "id": "role_spc_def",
@@ -4255,12 +4249,12 @@ window.WIKI_FACTS = {
    "highStat": "def",
    "highStatCn": "防御",
    "hp": 152,
-   "atk": 13,
+   "atk": 9,
    "def": 27,
    "sp": 60,
    "mp": 48,
-   "regenMp": 2,
-   "regenSp": 2,
+   "regenMp": 1,
+   "regenSp": 1,
    "slotCount": null,
    "pluginPoints": null,
    "unlockTier": "rare",
@@ -4275,19 +4269,70 @@ window.WIKI_FACTS = {
     6
    ],
    "pointsRangeText": "4~6",
-   "statsText": "152/13/27/60/48",
+   "statsText": "152/9/27/60/48",
    "reducePct": "40.3",
    "reduceText": "40.3%",
    "guardPct": "51.92",
    "guardText": "51.92%",
    "reduceLine": "DEF 27 → 减伤 40.3%（27 ÷ (27+40)）；防御行动时防御 ×1.6 = 43.2 → 51.92%。",
-   "hitLine": "平砍：倍率 1、打一个防御 8 的目标：原始伤害 10.833 → 压缩后 8 点。",
-   "baseLine": "撞绿段基地：13×0.8×0.3846 = 4 → 4 点／次，25 次破家。",
+   "hitLine": "平砍：倍率 1、打一个防御 8 的目标：原始伤害 7.5 → 7 点。",
+   "baseLine": "撞绿段基地：9×0.8×0.3846 = 2.769 → 2 点／次，50 次破家。",
+   "baseByTier": {
+    "common": {
+     "tier": "common",
+     "tierCn": "绿",
+     "hp": 100,
+     "def": 64,
+     "raw": 2.769231,
+     "dmg": 2,
+     "hits": 50,
+     "text": "撞绿段基地：9×0.8×0.3846 = 2.769 → 2 点／次，50 次破家。"
+    },
+    "rare": {
+     "tier": "rare",
+     "tierCn": "蓝",
+     "hp": 130,
+     "def": 68,
+     "raw": 2.666667,
+     "dmg": 2,
+     "hits": 65,
+     "text": "撞蓝段基地：9×0.8×0.3704 = 2.667 → 2 点／次，65 次破家。"
+    },
+    "epic": {
+     "tier": "epic",
+     "tierCn": "紫",
+     "hp": 165,
+     "def": 72,
+     "raw": 2.571429,
+     "dmg": 2,
+     "hits": 83,
+     "text": "撞紫段基地：9×0.8×0.3571 = 2.571 → 2 点／次，83 次破家。"
+    },
+    "legendary": {
+     "tier": "legendary",
+     "tierCn": "橙",
+     "hp": 200,
+     "def": 76,
+     "raw": 2.482759,
+     "dmg": 2,
+     "hits": 100,
+     "text": "撞橙段基地：9×0.8×0.3448 = 2.483 → 2 点／次，100 次破家。"
+    },
+    "mythic": {
+     "tier": "mythic",
+     "tierCn": "青",
+     "hp": 240,
+     "def": 80,
+     "raw": 2.4,
+     "dmg": 2,
+     "hits": 120,
+     "text": "撞青段基地：9×0.8×0.3333 = 2.4 → 2 点／次，120 次破家。"
+    }
+   },
+   "baseDmg": 2,
+   "baseHits": 50,
    "timeoutLine": "超时扣血：第 48 帧起每帧向上取整(152×0.0625) = 10 点。",
-   "regenLine": "每帧回复法力 2/体力 2",
-   "regenAssembly": "1",
-   "assemblyRegenMp": 1,
-   "assemblyRegenSp": 1
+   "regenLine": "每帧回复法力 1/体力 1"
   },
   "role_spc_sp": {
    "id": "role_spc_sp",
@@ -4297,12 +4342,12 @@ window.WIKI_FACTS = {
    "highStat": "sp",
    "highStatCn": "体力",
    "hp": 136,
-   "atk": 13,
+   "atk": 9,
    "def": 8,
    "sp": 115,
    "mp": 48,
-   "regenMp": 2,
-   "regenSp": 2,
+   "regenMp": 1,
+   "regenSp": 1,
    "slotCount": null,
    "pluginPoints": null,
    "unlockTier": "rare",
@@ -4317,19 +4362,70 @@ window.WIKI_FACTS = {
     6
    ],
    "pointsRangeText": "4~6",
-   "statsText": "136/13/8/115/48",
+   "statsText": "136/9/8/115/48",
    "reducePct": "16.67",
    "reduceText": "16.67%",
    "guardPct": "24.24",
    "guardText": "24.24%",
    "reduceLine": "DEF 8 → 减伤 16.67%（8 ÷ (8+40)）；防御行动时防御 ×1.6 = 12.8 → 24.24%。",
-   "hitLine": "平砍：倍率 1、打一个防御 8 的目标：原始伤害 10.833 → 压缩后 8 点。",
-   "baseLine": "撞绿段基地：13×0.8×0.3846 = 4 → 4 点／次，25 次破家。",
+   "hitLine": "平砍：倍率 1、打一个防御 8 的目标：原始伤害 7.5 → 7 点。",
+   "baseLine": "撞绿段基地：9×0.8×0.3846 = 2.769 → 2 点／次，50 次破家。",
+   "baseByTier": {
+    "common": {
+     "tier": "common",
+     "tierCn": "绿",
+     "hp": 100,
+     "def": 64,
+     "raw": 2.769231,
+     "dmg": 2,
+     "hits": 50,
+     "text": "撞绿段基地：9×0.8×0.3846 = 2.769 → 2 点／次，50 次破家。"
+    },
+    "rare": {
+     "tier": "rare",
+     "tierCn": "蓝",
+     "hp": 130,
+     "def": 68,
+     "raw": 2.666667,
+     "dmg": 2,
+     "hits": 65,
+     "text": "撞蓝段基地：9×0.8×0.3704 = 2.667 → 2 点／次，65 次破家。"
+    },
+    "epic": {
+     "tier": "epic",
+     "tierCn": "紫",
+     "hp": 165,
+     "def": 72,
+     "raw": 2.571429,
+     "dmg": 2,
+     "hits": 83,
+     "text": "撞紫段基地：9×0.8×0.3571 = 2.571 → 2 点／次，83 次破家。"
+    },
+    "legendary": {
+     "tier": "legendary",
+     "tierCn": "橙",
+     "hp": 200,
+     "def": 76,
+     "raw": 2.482759,
+     "dmg": 2,
+     "hits": 100,
+     "text": "撞橙段基地：9×0.8×0.3448 = 2.483 → 2 点／次，100 次破家。"
+    },
+    "mythic": {
+     "tier": "mythic",
+     "tierCn": "青",
+     "hp": 240,
+     "def": 80,
+     "raw": 2.4,
+     "dmg": 2,
+     "hits": 120,
+     "text": "撞青段基地：9×0.8×0.3333 = 2.4 → 2 点／次，120 次破家。"
+    }
+   },
+   "baseDmg": 2,
+   "baseHits": 50,
    "timeoutLine": "超时扣血：第 48 帧起每帧向上取整(136×0.0625) = 9 点。",
-   "regenLine": "每帧回复法力 2/体力 2",
-   "regenAssembly": "1",
-   "assemblyRegenMp": 1,
-   "assemblyRegenSp": 1
+   "regenLine": "每帧回复法力 1/体力 1"
   },
   "role_spc_mp": {
    "id": "role_spc_mp",
@@ -4339,12 +4435,12 @@ window.WIKI_FACTS = {
    "highStat": "mp",
    "highStatCn": "法力",
    "hp": 136,
-   "atk": 13,
+   "atk": 9,
    "def": 8,
    "sp": 60,
    "mp": 105,
-   "regenMp": 2,
-   "regenSp": 2,
+   "regenMp": 1,
+   "regenSp": 1,
    "slotCount": null,
    "pluginPoints": null,
    "unlockTier": "rare",
@@ -4359,19 +4455,70 @@ window.WIKI_FACTS = {
     6
    ],
    "pointsRangeText": "4~6",
-   "statsText": "136/13/8/60/105",
+   "statsText": "136/9/8/60/105",
    "reducePct": "16.67",
    "reduceText": "16.67%",
    "guardPct": "24.24",
    "guardText": "24.24%",
    "reduceLine": "DEF 8 → 减伤 16.67%（8 ÷ (8+40)）；防御行动时防御 ×1.6 = 12.8 → 24.24%。",
-   "hitLine": "平砍：倍率 1、打一个防御 8 的目标：原始伤害 10.833 → 压缩后 8 点。",
-   "baseLine": "撞绿段基地：13×0.8×0.3846 = 4 → 4 点／次，25 次破家。",
+   "hitLine": "平砍：倍率 1、打一个防御 8 的目标：原始伤害 7.5 → 7 点。",
+   "baseLine": "撞绿段基地：9×0.8×0.3846 = 2.769 → 2 点／次，50 次破家。",
+   "baseByTier": {
+    "common": {
+     "tier": "common",
+     "tierCn": "绿",
+     "hp": 100,
+     "def": 64,
+     "raw": 2.769231,
+     "dmg": 2,
+     "hits": 50,
+     "text": "撞绿段基地：9×0.8×0.3846 = 2.769 → 2 点／次，50 次破家。"
+    },
+    "rare": {
+     "tier": "rare",
+     "tierCn": "蓝",
+     "hp": 130,
+     "def": 68,
+     "raw": 2.666667,
+     "dmg": 2,
+     "hits": 65,
+     "text": "撞蓝段基地：9×0.8×0.3704 = 2.667 → 2 点／次，65 次破家。"
+    },
+    "epic": {
+     "tier": "epic",
+     "tierCn": "紫",
+     "hp": 165,
+     "def": 72,
+     "raw": 2.571429,
+     "dmg": 2,
+     "hits": 83,
+     "text": "撞紫段基地：9×0.8×0.3571 = 2.571 → 2 点／次，83 次破家。"
+    },
+    "legendary": {
+     "tier": "legendary",
+     "tierCn": "橙",
+     "hp": 200,
+     "def": 76,
+     "raw": 2.482759,
+     "dmg": 2,
+     "hits": 100,
+     "text": "撞橙段基地：9×0.8×0.3448 = 2.483 → 2 点／次，100 次破家。"
+    },
+    "mythic": {
+     "tier": "mythic",
+     "tierCn": "青",
+     "hp": 240,
+     "def": 80,
+     "raw": 2.4,
+     "dmg": 2,
+     "hits": 120,
+     "text": "撞青段基地：9×0.8×0.3333 = 2.4 → 2 点／次，120 次破家。"
+    }
+   },
+   "baseDmg": 2,
+   "baseHits": 50,
    "timeoutLine": "超时扣血：第 48 帧起每帧向上取整(136×0.0625) = 9 点。",
-   "regenLine": "每帧回复法力 2/体力 2",
-   "regenAssembly": "1",
-   "assemblyRegenMp": 1,
-   "assemblyRegenSp": 1
+   "regenLine": "每帧回复法力 1/体力 1"
   },
   "role_exp_hp": {
    "id": "role_exp_hp",
@@ -4381,12 +4528,12 @@ window.WIKI_FACTS = {
    "highStat": "hp",
    "highStatCn": "生命",
    "hp": 384,
-   "atk": 11,
+   "atk": 8,
    "def": 8,
    "sp": 55,
    "mp": 45,
-   "regenMp": 2,
-   "regenSp": 2,
+   "regenMp": 1,
+   "regenSp": 1,
    "slotCount": null,
    "pluginPoints": null,
    "unlockTier": "legendary",
@@ -4401,19 +4548,70 @@ window.WIKI_FACTS = {
     12
    ],
    "pointsRangeText": "8~12",
-   "statsText": "384/11/8/55/45",
+   "statsText": "384/8/8/55/45",
    "reducePct": "16.67",
    "reduceText": "16.67%",
    "guardPct": "24.24",
    "guardText": "24.24%",
    "reduceLine": "DEF 8 → 减伤 16.67%（8 ÷ (8+40)）；防御行动时防御 ×1.6 = 12.8 → 24.24%。",
-   "hitLine": "平砍：倍率 1、打一个防御 8 的目标：原始伤害 9.167 → 压缩后 6 点。",
-   "baseLine": "撞绿段基地：11×0.8×0.3846 = 3.385 → 3 点／次，34 次破家。",
+   "hitLine": "平砍：倍率 1、打一个防御 8 的目标：原始伤害 6.667 → 6 点。",
+   "baseLine": "撞绿段基地：8×0.8×0.3846 = 2.462 → 2 点／次，50 次破家。",
+   "baseByTier": {
+    "common": {
+     "tier": "common",
+     "tierCn": "绿",
+     "hp": 100,
+     "def": 64,
+     "raw": 2.461538,
+     "dmg": 2,
+     "hits": 50,
+     "text": "撞绿段基地：8×0.8×0.3846 = 2.462 → 2 点／次，50 次破家。"
+    },
+    "rare": {
+     "tier": "rare",
+     "tierCn": "蓝",
+     "hp": 130,
+     "def": 68,
+     "raw": 2.37037,
+     "dmg": 2,
+     "hits": 65,
+     "text": "撞蓝段基地：8×0.8×0.3704 = 2.37 → 2 点／次，65 次破家。"
+    },
+    "epic": {
+     "tier": "epic",
+     "tierCn": "紫",
+     "hp": 165,
+     "def": 72,
+     "raw": 2.285714,
+     "dmg": 2,
+     "hits": 83,
+     "text": "撞紫段基地：8×0.8×0.3571 = 2.286 → 2 点／次，83 次破家。"
+    },
+    "legendary": {
+     "tier": "legendary",
+     "tierCn": "橙",
+     "hp": 200,
+     "def": 76,
+     "raw": 2.206897,
+     "dmg": 2,
+     "hits": 100,
+     "text": "撞橙段基地：8×0.8×0.3448 = 2.207 → 2 点／次，100 次破家。"
+    },
+    "mythic": {
+     "tier": "mythic",
+     "tierCn": "青",
+     "hp": 240,
+     "def": 80,
+     "raw": 2.133333,
+     "dmg": 2,
+     "hits": 120,
+     "text": "撞青段基地：8×0.8×0.3333 = 2.133 → 2 点／次，120 次破家。"
+    }
+   },
+   "baseDmg": 2,
+   "baseHits": 50,
    "timeoutLine": "超时扣血：第 48 帧起每帧向上取整(384×0.0625) = 24 点。",
-   "regenLine": "每帧回复法力 2/体力 2",
-   "regenAssembly": "1",
-   "assemblyRegenMp": 1,
-   "assemblyRegenSp": 1
+   "regenLine": "每帧回复法力 1/体力 1"
   },
   "role_exp_atk": {
    "id": "role_exp_atk",
@@ -4423,12 +4621,12 @@ window.WIKI_FACTS = {
    "highStat": "atk",
    "highStatCn": "攻击",
    "hp": 112,
-   "atk": 36,
+   "atk": 25,
    "def": 7,
    "sp": 52,
    "mp": 42,
-   "regenMp": 2,
-   "regenSp": 2,
+   "regenMp": 1,
+   "regenSp": 1,
    "slotCount": null,
    "pluginPoints": null,
    "unlockTier": "legendary",
@@ -4443,19 +4641,70 @@ window.WIKI_FACTS = {
     12
    ],
    "pointsRangeText": "8~12",
-   "statsText": "112/36/7/52/42",
+   "statsText": "112/25/7/52/42",
    "reducePct": "14.89",
    "reduceText": "14.89%",
    "guardPct": "21.88",
    "guardText": "21.88%",
    "reduceLine": "DEF 7 → 减伤 14.89%（7 ÷ (7+40)）；防御行动时防御 ×1.6 = 11.2 → 21.88%。",
-   "hitLine": "平砍：倍率 1、打一个防御 8 的目标：原始伤害 30 → 压缩后 22 点。",
-   "baseLine": "撞绿段基地：36×0.8×0.3846 = 11.077 → 11 点／次，10 次破家。",
+   "hitLine": "平砍：倍率 1、打一个防御 8 的目标：原始伤害 20.833 → 20 点。",
+   "baseLine": "撞绿段基地：25×0.8×0.3846 = 7.692 → 7 点／次，15 次破家。",
+   "baseByTier": {
+    "common": {
+     "tier": "common",
+     "tierCn": "绿",
+     "hp": 100,
+     "def": 64,
+     "raw": 7.692308,
+     "dmg": 7,
+     "hits": 15,
+     "text": "撞绿段基地：25×0.8×0.3846 = 7.692 → 7 点／次，15 次破家。"
+    },
+    "rare": {
+     "tier": "rare",
+     "tierCn": "蓝",
+     "hp": 130,
+     "def": 68,
+     "raw": 7.407407,
+     "dmg": 7,
+     "hits": 19,
+     "text": "撞蓝段基地：25×0.8×0.3704 = 7.407 → 7 点／次，19 次破家。"
+    },
+    "epic": {
+     "tier": "epic",
+     "tierCn": "紫",
+     "hp": 165,
+     "def": 72,
+     "raw": 7.142857,
+     "dmg": 7,
+     "hits": 24,
+     "text": "撞紫段基地：25×0.8×0.3571 = 7.143 → 7 点／次，24 次破家。"
+    },
+    "legendary": {
+     "tier": "legendary",
+     "tierCn": "橙",
+     "hp": 200,
+     "def": 76,
+     "raw": 6.896552,
+     "dmg": 6,
+     "hits": 34,
+     "text": "撞橙段基地：25×0.8×0.3448 = 6.897 → 6 点／次，34 次破家。"
+    },
+    "mythic": {
+     "tier": "mythic",
+     "tierCn": "青",
+     "hp": 240,
+     "def": 80,
+     "raw": 6.666667,
+     "dmg": 6,
+     "hits": 40,
+     "text": "撞青段基地：25×0.8×0.3333 = 6.667 → 6 点／次，40 次破家。"
+    }
+   },
+   "baseDmg": 7,
+   "baseHits": 15,
    "timeoutLine": "超时扣血：第 48 帧起每帧向上取整(112×0.0625) = 7 点。",
-   "regenLine": "每帧回复法力 2/体力 2",
-   "regenAssembly": "1",
-   "assemblyRegenMp": 1,
-   "assemblyRegenSp": 1
+   "regenLine": "每帧回复法力 1/体力 1"
   },
   "role_exp_def": {
    "id": "role_exp_def",
@@ -4465,12 +4714,12 @@ window.WIKI_FACTS = {
    "highStat": "def",
    "highStatCn": "防御",
    "hp": 136,
-   "atk": 11,
+   "atk": 8,
    "def": 36,
    "sp": 52,
    "mp": 42,
-   "regenMp": 2,
-   "regenSp": 2,
+   "regenMp": 1,
+   "regenSp": 1,
    "slotCount": null,
    "pluginPoints": null,
    "unlockTier": "legendary",
@@ -4485,19 +4734,70 @@ window.WIKI_FACTS = {
     12
    ],
    "pointsRangeText": "8~12",
-   "statsText": "136/11/36/52/42",
+   "statsText": "136/8/36/52/42",
    "reducePct": "47.37",
    "reduceText": "47.37%",
    "guardPct": "59.02",
    "guardText": "59.02%",
    "reduceLine": "DEF 36 → 减伤 47.37%（36 ÷ (36+40)）；防御行动时防御 ×1.6 = 57.6 → 59.02%。",
-   "hitLine": "平砍：倍率 1、打一个防御 8 的目标：原始伤害 9.167 → 压缩后 6 点。",
-   "baseLine": "撞绿段基地：11×0.8×0.3846 = 3.385 → 3 点／次，34 次破家。",
+   "hitLine": "平砍：倍率 1、打一个防御 8 的目标：原始伤害 6.667 → 6 点。",
+   "baseLine": "撞绿段基地：8×0.8×0.3846 = 2.462 → 2 点／次，50 次破家。",
+   "baseByTier": {
+    "common": {
+     "tier": "common",
+     "tierCn": "绿",
+     "hp": 100,
+     "def": 64,
+     "raw": 2.461538,
+     "dmg": 2,
+     "hits": 50,
+     "text": "撞绿段基地：8×0.8×0.3846 = 2.462 → 2 点／次，50 次破家。"
+    },
+    "rare": {
+     "tier": "rare",
+     "tierCn": "蓝",
+     "hp": 130,
+     "def": 68,
+     "raw": 2.37037,
+     "dmg": 2,
+     "hits": 65,
+     "text": "撞蓝段基地：8×0.8×0.3704 = 2.37 → 2 点／次，65 次破家。"
+    },
+    "epic": {
+     "tier": "epic",
+     "tierCn": "紫",
+     "hp": 165,
+     "def": 72,
+     "raw": 2.285714,
+     "dmg": 2,
+     "hits": 83,
+     "text": "撞紫段基地：8×0.8×0.3571 = 2.286 → 2 点／次，83 次破家。"
+    },
+    "legendary": {
+     "tier": "legendary",
+     "tierCn": "橙",
+     "hp": 200,
+     "def": 76,
+     "raw": 2.206897,
+     "dmg": 2,
+     "hits": 100,
+     "text": "撞橙段基地：8×0.8×0.3448 = 2.207 → 2 点／次，100 次破家。"
+    },
+    "mythic": {
+     "tier": "mythic",
+     "tierCn": "青",
+     "hp": 240,
+     "def": 80,
+     "raw": 2.133333,
+     "dmg": 2,
+     "hits": 120,
+     "text": "撞青段基地：8×0.8×0.3333 = 2.133 → 2 点／次，120 次破家。"
+    }
+   },
+   "baseDmg": 2,
+   "baseHits": 50,
    "timeoutLine": "超时扣血：第 48 帧起每帧向上取整(136×0.0625) = 9 点。",
-   "regenLine": "每帧回复法力 2/体力 2",
-   "regenAssembly": "1",
-   "assemblyRegenMp": 1,
-   "assemblyRegenSp": 1
+   "regenLine": "每帧回复法力 1/体力 1"
   },
   "role_exp_sp": {
    "id": "role_exp_sp",
@@ -4507,12 +4807,12 @@ window.WIKI_FACTS = {
    "highStat": "sp",
    "highStatCn": "体力",
    "hp": 112,
-   "atk": 11,
+   "atk": 8,
    "def": 7,
    "sp": 150,
    "mp": 42,
-   "regenMp": 2,
-   "regenSp": 2,
+   "regenMp": 1,
+   "regenSp": 1,
    "slotCount": null,
    "pluginPoints": null,
    "unlockTier": "legendary",
@@ -4527,19 +4827,70 @@ window.WIKI_FACTS = {
     12
    ],
    "pointsRangeText": "8~12",
-   "statsText": "112/11/7/150/42",
+   "statsText": "112/8/7/150/42",
    "reducePct": "14.89",
    "reduceText": "14.89%",
    "guardPct": "21.88",
    "guardText": "21.88%",
    "reduceLine": "DEF 7 → 减伤 14.89%（7 ÷ (7+40)）；防御行动时防御 ×1.6 = 11.2 → 21.88%。",
-   "hitLine": "平砍：倍率 1、打一个防御 8 的目标：原始伤害 9.167 → 压缩后 6 点。",
-   "baseLine": "撞绿段基地：11×0.8×0.3846 = 3.385 → 3 点／次，34 次破家。",
+   "hitLine": "平砍：倍率 1、打一个防御 8 的目标：原始伤害 6.667 → 6 点。",
+   "baseLine": "撞绿段基地：8×0.8×0.3846 = 2.462 → 2 点／次，50 次破家。",
+   "baseByTier": {
+    "common": {
+     "tier": "common",
+     "tierCn": "绿",
+     "hp": 100,
+     "def": 64,
+     "raw": 2.461538,
+     "dmg": 2,
+     "hits": 50,
+     "text": "撞绿段基地：8×0.8×0.3846 = 2.462 → 2 点／次，50 次破家。"
+    },
+    "rare": {
+     "tier": "rare",
+     "tierCn": "蓝",
+     "hp": 130,
+     "def": 68,
+     "raw": 2.37037,
+     "dmg": 2,
+     "hits": 65,
+     "text": "撞蓝段基地：8×0.8×0.3704 = 2.37 → 2 点／次，65 次破家。"
+    },
+    "epic": {
+     "tier": "epic",
+     "tierCn": "紫",
+     "hp": 165,
+     "def": 72,
+     "raw": 2.285714,
+     "dmg": 2,
+     "hits": 83,
+     "text": "撞紫段基地：8×0.8×0.3571 = 2.286 → 2 点／次，83 次破家。"
+    },
+    "legendary": {
+     "tier": "legendary",
+     "tierCn": "橙",
+     "hp": 200,
+     "def": 76,
+     "raw": 2.206897,
+     "dmg": 2,
+     "hits": 100,
+     "text": "撞橙段基地：8×0.8×0.3448 = 2.207 → 2 点／次，100 次破家。"
+    },
+    "mythic": {
+     "tier": "mythic",
+     "tierCn": "青",
+     "hp": 240,
+     "def": 80,
+     "raw": 2.133333,
+     "dmg": 2,
+     "hits": 120,
+     "text": "撞青段基地：8×0.8×0.3333 = 2.133 → 2 点／次，120 次破家。"
+    }
+   },
+   "baseDmg": 2,
+   "baseHits": 50,
    "timeoutLine": "超时扣血：第 48 帧起每帧向上取整(112×0.0625) = 7 点。",
-   "regenLine": "每帧回复法力 2/体力 2",
-   "regenAssembly": "1",
-   "assemblyRegenMp": 1,
-   "assemblyRegenSp": 1
+   "regenLine": "每帧回复法力 1/体力 1"
   },
   "role_exp_mp": {
    "id": "role_exp_mp",
@@ -4549,12 +4900,12 @@ window.WIKI_FACTS = {
    "highStat": "mp",
    "highStatCn": "法力",
    "hp": 112,
-   "atk": 11,
+   "atk": 8,
    "def": 7,
    "sp": 52,
    "mp": 135,
-   "regenMp": 2,
-   "regenSp": 2,
+   "regenMp": 1,
+   "regenSp": 1,
    "slotCount": null,
    "pluginPoints": null,
    "unlockTier": "legendary",
@@ -4569,19 +4920,70 @@ window.WIKI_FACTS = {
     12
    ],
    "pointsRangeText": "8~12",
-   "statsText": "112/11/7/52/135",
+   "statsText": "112/8/7/52/135",
    "reducePct": "14.89",
    "reduceText": "14.89%",
    "guardPct": "21.88",
    "guardText": "21.88%",
    "reduceLine": "DEF 7 → 减伤 14.89%（7 ÷ (7+40)）；防御行动时防御 ×1.6 = 11.2 → 21.88%。",
-   "hitLine": "平砍：倍率 1、打一个防御 8 的目标：原始伤害 9.167 → 压缩后 6 点。",
-   "baseLine": "撞绿段基地：11×0.8×0.3846 = 3.385 → 3 点／次，34 次破家。",
+   "hitLine": "平砍：倍率 1、打一个防御 8 的目标：原始伤害 6.667 → 6 点。",
+   "baseLine": "撞绿段基地：8×0.8×0.3846 = 2.462 → 2 点／次，50 次破家。",
+   "baseByTier": {
+    "common": {
+     "tier": "common",
+     "tierCn": "绿",
+     "hp": 100,
+     "def": 64,
+     "raw": 2.461538,
+     "dmg": 2,
+     "hits": 50,
+     "text": "撞绿段基地：8×0.8×0.3846 = 2.462 → 2 点／次，50 次破家。"
+    },
+    "rare": {
+     "tier": "rare",
+     "tierCn": "蓝",
+     "hp": 130,
+     "def": 68,
+     "raw": 2.37037,
+     "dmg": 2,
+     "hits": 65,
+     "text": "撞蓝段基地：8×0.8×0.3704 = 2.37 → 2 点／次，65 次破家。"
+    },
+    "epic": {
+     "tier": "epic",
+     "tierCn": "紫",
+     "hp": 165,
+     "def": 72,
+     "raw": 2.285714,
+     "dmg": 2,
+     "hits": 83,
+     "text": "撞紫段基地：8×0.8×0.3571 = 2.286 → 2 点／次，83 次破家。"
+    },
+    "legendary": {
+     "tier": "legendary",
+     "tierCn": "橙",
+     "hp": 200,
+     "def": 76,
+     "raw": 2.206897,
+     "dmg": 2,
+     "hits": 100,
+     "text": "撞橙段基地：8×0.8×0.3448 = 2.207 → 2 点／次，100 次破家。"
+    },
+    "mythic": {
+     "tier": "mythic",
+     "tierCn": "青",
+     "hp": 240,
+     "def": 80,
+     "raw": 2.133333,
+     "dmg": 2,
+     "hits": 120,
+     "text": "撞青段基地：8×0.8×0.3333 = 2.133 → 2 点／次，120 次破家。"
+    }
+   },
+   "baseDmg": 2,
+   "baseHits": 50,
    "timeoutLine": "超时扣血：第 48 帧起每帧向上取整(112×0.0625) = 7 点。",
-   "regenLine": "每帧回复法力 2/体力 2",
-   "regenAssembly": "1",
-   "assemblyRegenMp": 1,
-   "assemblyRegenSp": 1
+   "regenLine": "每帧回复法力 1/体力 1"
   }
  },
  "skills": {
@@ -4591,13 +4993,13 @@ window.WIKI_FACTS = {
    "type": "melee",
    "typeCn": "近战",
    "multiplier": 2,
-   "cooldown": 4,
+   "cooldown": 6,
    "cost": {
     "hp": 0,
-    "mp": 4,
-    "sp": 11
+    "mp": 6,
+    "sp": 17
    },
-   "costText": "法力 4 / 体力 11",
+   "costText": "法力 6 / 体力 17",
    "range": [
     0,
     2
@@ -4610,26 +5012,19 @@ window.WIKI_FACTS = {
    "falloff": 0,
    "unlockTier": "common",
    "unlockTierCn": "绿",
-   "assembly": {
-    "cooldown": 6,
-    "cost": {
-     "mp": 6,
-     "sp": 17,
-     "hp": 0
-    },
-    "costText": "法力 6 / 体力 17"
-   },
    "cd": {
-    "base": 4,
+    "base": 6,
     "afterReduction": 4,
-    "assembly": 6,
-    "without": 6,
-    "useful": true
+    "reduction": 0.18,
+    "floor": 3
    },
-   "spMinus": 9,
-   "spAssemblyMinus": 14,
-   "mpMinus": 4,
-   "mpAssemblyMinus": 5
+   "spMinus": 14,
+   "mpMinus": 5,
+   "costReduced": {
+    "hp": 0,
+    "mp": 5,
+    "sp": 14
+   }
   },
   "skill_straight": {
    "id": "skill_straight",
@@ -4637,13 +5032,13 @@ window.WIKI_FACTS = {
    "type": "straight",
    "typeCn": "平射",
    "multiplier": 1,
-   "cooldown": 2,
+   "cooldown": 4,
    "cost": {
     "hp": 0,
-    "mp": 7,
-    "sp": 2
+    "mp": 11,
+    "sp": 3
    },
-   "costText": "法力 7 / 体力 2",
+   "costText": "法力 11 / 体力 3",
    "range": 5,
    "rangeText": "5",
    "bulletLevel": 3,
@@ -4653,26 +5048,19 @@ window.WIKI_FACTS = {
    "falloff": 0,
    "unlockTier": "common",
    "unlockTierCn": "绿",
-   "assembly": {
-    "cooldown": 4,
-    "cost": {
-     "mp": 11,
-     "sp": 3,
-     "hp": 0
-    },
-    "costText": "法力 11 / 体力 3"
-   },
    "cd": {
-    "base": 2,
+    "base": 4,
     "afterReduction": 3,
-    "assembly": 4,
-    "without": 4,
-    "useful": true
+    "reduction": 0.18,
+    "floor": 3
    },
-   "spMinus": 2,
-   "spAssemblyMinus": 3,
-   "mpMinus": 6,
-   "mpAssemblyMinus": 9
+   "spMinus": 3,
+   "mpMinus": 9,
+   "costReduced": {
+    "hp": 0,
+    "mp": 9,
+    "sp": 3
+   }
   },
   "skill_vertical": {
    "id": "skill_vertical",
@@ -4680,13 +5068,13 @@ window.WIKI_FACTS = {
    "type": "vertical",
    "typeCn": "定点",
    "multiplier": 0.85,
-   "cooldown": 2,
+   "cooldown": 4,
    "cost": {
     "hp": 0,
-    "mp": 2,
+    "mp": 3,
     "sp": 0
    },
-   "costText": "法力 2 / 体力 0",
+   "costText": "法力 3 / 体力 0",
    "range": 5,
    "rangeText": "5",
    "bulletLevel": 1,
@@ -4699,26 +5087,19 @@ window.WIKI_FACTS = {
    "falloff": 0.2,
    "unlockTier": "common",
    "unlockTierCn": "绿",
-   "assembly": {
-    "cooldown": 4,
-    "cost": {
-     "mp": 3,
-     "sp": 0,
-     "hp": 0
-    },
-    "costText": "法力 3 / 体力 0"
-   },
    "cd": {
-    "base": 2,
+    "base": 4,
     "afterReduction": 3,
-    "assembly": 4,
-    "without": 4,
-    "useful": true
+    "reduction": 0.18,
+    "floor": 3
    },
    "spMinus": 0,
-   "spAssemblyMinus": 0,
-   "mpMinus": 2,
-   "mpAssemblyMinus": 3
+   "mpMinus": 3,
+   "costReduced": {
+    "hp": 0,
+    "mp": 3,
+    "sp": 0
+   }
   },
   "skill_displace": {
    "id": "skill_displace",
@@ -4726,13 +5107,13 @@ window.WIKI_FACTS = {
    "type": "displacement",
    "typeCn": "位移",
    "multiplier": 0,
-   "cooldown": 3,
+   "cooldown": 5,
    "cost": {
     "hp": 0,
-    "mp": 4,
-    "sp": 13
+    "mp": 6,
+    "sp": 20
    },
-   "costText": "法力 4 / 体力 13",
+   "costText": "法力 6 / 体力 20",
    "range": null,
    "rangeText": "—",
    "bulletLevel": 1,
@@ -4742,26 +5123,19 @@ window.WIKI_FACTS = {
    "falloff": 0,
    "unlockTier": "common",
    "unlockTierCn": "绿",
-   "assembly": {
-    "cooldown": 5,
-    "cost": {
-     "mp": 6,
-     "sp": 20,
-     "hp": 0
-    },
-    "costText": "法力 6 / 体力 20"
-   },
    "cd": {
-    "base": 3,
+    "base": 5,
     "afterReduction": 4,
-    "assembly": 5,
-    "without": 5,
-    "useful": true
+    "reduction": 0.18,
+    "floor": 3
    },
-   "spMinus": 11,
-   "spAssemblyMinus": 16,
-   "mpMinus": 4,
-   "mpAssemblyMinus": 5
+   "spMinus": 16,
+   "mpMinus": 5,
+   "costReduced": {
+    "hp": 0,
+    "mp": 5,
+    "sp": 16
+   }
   }
  }
 };
