@@ -879,9 +879,14 @@ function mapServerErrors(map, details) {
      }
    注：服务端硬规则「循环里 if 的 then/else 都必须含 action」，
    所以"释放技能"这一整段必须放在"否则"分支里。 */
-function defaultTree() {
-  var loop = newNode('loop');
-  loop.p.mode = 'forever';
+var TIER_ORDER = ['common', 'rare', 'epic', 'legendary', 'mythic'];
+function tierAtLeast(tier, want) {
+  var i = TIER_ORDER.indexOf(String(tier || 'common'));
+  var j = TIER_ORDER.indexOf(want);
+  return i >= 0 && i >= j;
+}
+/* 默认 AI 的公共主体：背向对方 → 转身，否则 → 释放技能（射程外推进 / 无法释放等待） */
+function defaultIfBlock() {
   var iff = newNode('if');
   iff.cond = { items: [{ op: 'and', node: Object.assign(newNode('facing'), { p: { dir: 'back' } }) }] };
   var turn = newNode('move'); turn.p.dir = 'turn';
@@ -892,7 +897,19 @@ function defaultTree() {
   sk.slots.fail = [wt];
   iff.slots.then = [turn];
   iff.slots.else = [sk];
-  loop.slots.body = [iff];
+  return iff;
+}
+/* 2026-11-24 段位门控修复：`loop` 是 **rare 段位积木**，绿段（common）新号用它当
+   默认程序 → 服务端 400 node_locked（「节点 loop 需 rare 段位」），而根循环在 UI 上
+   锁定不可删 → 绿段存不了任何 AI。口径（A）：默认程序按段位给 ——
+     · common：**纯 seq**，只用一个 `if`（转身 / 释放技能），不含 loop；
+     · rare 及以上：仍用「无限循环」外壳（根 loop = 入口，锁定不可删）。
+   服务端隐式主循环（body 每 tick 重跑）保证两种形状语义一致。 */
+function defaultTree(tier) {
+  if (!tierAtLeast(tier, 'rare')) return [defaultIfBlock()];
+  var loop = newNode('loop');
+  loop.p.mode = 'forever';
+  loop.slots.body = [defaultIfBlock()];
   return [loop];
 }
 

@@ -1445,7 +1445,20 @@ const AI_NODE_CLASS = {
   s_my_cd: 'sense', s_tick: 'sense', s_gap: 'sense', s_foe_hp_pct: 'sense',
   a_advance: 'act', a_retreat: 'act', a_dodge_back: 'act', a_defend: 'act',
   a_wait: 'act', a_skill: 'act',
-  v_number: 'val'
+  v_number: 'val',
+  /* 2026-11-24：16 个可拥有积木（nodeId 与 server/data/ai-node-catalog.json、编辑器调色板一一对应）。
+     此前只登记了旧的 54 原语 id → ai_move / ai_if … 全部落「未登记」占位并刷 console.warn。 */
+  if: 'flow', ifloop: 'flow', loop: 'flow', brk: 'flow', mark: 'flow', jump: 'flow',
+  facing: 'cond', gap: 'cond', random: 'cond',
+  hp_self: 'sense', hp_foe: 'sense',
+  move: 'act', defend: 'act', wait: 'act', dodge: 'act', skill: 'act'
+};
+/* 新 nodeId → 既有母题（画同一个形，不再各写一套） */
+const AI_ALIAS = {
+  if: 'f_if', ifloop: 'f_ifloop', loop: 'f_loop', brk: 'f_brk', mark: 'f_mark', jump: 'f_jump',
+  facing: 'c_facing', gap: 'c_gap_less', random: 'c_random',
+  hp_self: 's_my_hp', hp_foe: 's_foe_hp_pct',
+  move: 'a_advance', defend: 'a_defend', wait: 'a_wait', dodge: 'a_dodge_back', skill: 'a_skill'
 };
 /* 切角节点框（20×20 单位，四角切 4） */
 function aiFrame(c, a) {
@@ -1460,9 +1473,32 @@ function aiFrame(c, a) {
   IL(s - 1, s - 1 - k, s - k, s - 1, A(c, a), 1);
 }
 function aiArrow(x0, x1, c, a) { IP([[x0, -4.0], [x1, 0], [x0, 4.0]], A(c, a)); }
-/* 流程：顺序 / 分支 */
+/* 任意方向的箭头头部（循环/转向母题用） */
+function aiArrowHead(x, y, ang, c, a, s) {
+  const k = s || 2.4;
+  IP([
+    [x + Math.cos(ang) * k, y + Math.sin(ang) * k],
+    [x + Math.cos(ang + 2.3) * k, y + Math.sin(ang + 2.3) * k],
+    [x + Math.cos(ang - 2.3) * k, y + Math.sin(ang - 2.3) * k]
+  ], A(c, a));
+}
+/* 循环：断续圆环 + 沿环走的箭头（与「转向」的弧线区分：闭环 vs 单向弧） */
+function aiLoopRing(col, t) {
+  const rot = t * 1.2;
+  const n = 18;
+  for (let i = 0; i < n; i++) {
+    const a = -Math.PI / 2 + (i / n) * PI2 + rot;
+    const on = i >= 6;                       /* 缺口处留出箭头头部 */
+    IR(Math.cos(a) * 7.2 - 0.7, Math.sin(a) * 7.2 - 0.7, 1.4, 1.4,
+      A(on ? col : '#ffffff', on ? 0.42 + 0.4 * (i / n) : 0.55));
+  }
+  const aEnd = -Math.PI / 2 + (6 / n) * PI2 + rot;
+  aiArrowHead(Math.cos(aEnd) * 7.2, Math.sin(aEnd) * 7.2, aEnd + Math.PI / 2, '#ffffff', 0.95);
+  ID(0, 0, 1.5, A('#ffffff', 0.85));
+}
+/* 流程：顺序 / 分支 / 循环 / 如果…则循环 / 跳出 / 标记 / 跳转 */
 function aiFlow(col, t, id) {
-  if (id === 'f_if') {
+  if (id === 'f_if' || id === 'f_ifloop') {
     /* 如果…否则：上块 → 左右两条分支轮流点亮 */
     IP([[-4.4, -7], [4.4, -7], [4.4, -2.6], [-4.4, -2.6]], A(col, 0.88));
     IL(0, -2.6, -5, 0.6, A(col, 0.55), 1);
@@ -1472,6 +1508,33 @@ function aiFlow(col, t, id) {
     IP([[3.6, 0.6], [8.6, 0.6], [8.6, 5.6], [3.6, 5.6]], A(col, k >= 0.5 ? 0.92 : 0.28));
     IR(-6.1, 4.9, 2.5, 0.8, A('#ffffff', 0.55));
     IR(6.1, 4.9, 2.5, 0.8, A('#ffffff', 0.55));
+    /* 如果…则循环：在分支母题右下补一圈小循环箭头，和普通「如果」区分 */
+    if (id === 'f_ifloop') {
+      IRing(5.4, 8.4, 2.6, A('#ffffff', 0.55));
+      aiArrowHead(5.4 + 2.6, 8.4, 0, col, 0.9, 1.8);
+    }
+  } else if (id === 'f_loop') {
+    aiLoopRing(col, t);
+  } else if (id === 'f_brk') {
+    /* 跳出逻辑块：一堵墙中间断开 + 箭头穿出 */
+    const k = 0.5 + 0.5 * Math.sin(t * 2.2);
+    IR(-1.4, -8.6, 2, 6.4, A(col, 0.85));
+    IR(-1.4, 2.2, 2, 6.4, A(col, 0.85));
+    IR(-1.4, -8.6, 2, 17.2, A(col, 0.22));
+    aiArrow(-8, 7.4, '#ffffff', 0.8 + 0.15 * k);
+  } else if (id === 'f_mark') {
+    /* 标记：旗杆 + 飘动的旗面 */
+    IL(-4.6, -9, -4.6, 9, A(col, 0.9), 1);
+    const w = 8.6 + 1.2 * Math.sin(t * 2.4);
+    IP([[-4.6, -8.4], [-4.6 + w, -6.2], [-4.6, -3.4]], A(col, 0.9));
+    IR(-4.6, 8.2, 10.4, 1.4, A('#ffffff', 0.45));
+  } else if (id === 'f_jump') {
+    /* 跳转到标记：小旗 + 指向旗子的箭头 */
+    IL(4.6, -8.6, 4.6, 2.2, A(col, 0.9), 1);
+    IP([[4.6, -8.2], [8.4, -6.4], [4.6, -4.6]], A(col, 0.9));
+    IL(-8, 6.6, -2.2, 2.4, A('#ffffff', 0.55), 1);
+    aiArrowHead(-1.2, 1.8, -0.72, '#ffffff', 0.95, 2.6);
+    IR(-8, 7.6, 4, 1.2, A(col, 0.35));
   } else {
     /* 按顺序：三节竖排 + 沿脊下滑的脉冲 */
     for (let i = 0; i < 3; i++) {
@@ -1504,6 +1567,19 @@ function aiCond(col, t, id) {
     const p = (t * 1.2) % 1;
     IR(-5.2 - p * 1.4, 0.9, 1.4, 1.4, A('#ffffff', 0.85));
     IR(4.2 + p * 1.4, 0.9, 1.4, 1.4, A('#ffffff', 0.85));
+  } else if (id === 'c_facing') {
+    /* 自身朝向：单向弧形箭头（转向） + 主体圆点 —— 与「循环」的闭环区分 */
+    const sweep = Math.PI * 1.25;
+    const a0 = -Math.PI * 0.15;
+    for (let i = 0; i < 15; i++) {
+      const a = a0 + (i / 14) * sweep;
+      IR(Math.cos(a) * 7 - 0.7, Math.sin(a) * 7 - 0.7, 1.4, 1.4,
+        A(i === 14 ? '#ffffff' : col, i === 14 ? 0.95 : 0.5 + 0.3 * (i / 14)));
+    }
+    const ae = a0 + sweep;
+    aiArrowHead(Math.cos(ae) * 7, Math.sin(ae) * 7, ae + Math.PI / 2, '#ffffff', 0.95);
+    ID(0, 0, 1.6, A('#ffffff', 0.85));
+    IRing(0, 0, 3.2, A(col, 0.35));
   } else if (id === 'c_gap_less' || id === 'c_gap_greater') {
     /* 距离阈值：两条站位竖线 + 中间测距；收拢=小于 / 张开=大于 */
     const less = id === 'c_gap_less';
@@ -1672,16 +1748,17 @@ function aiVal(col, t) {
 function gAiNode(col, t, id) {
   const cls = AI_NODE_CLASS[id] || '';
   const hue = AI_HUE[cls] || Pal.steel;
+  const shape = AI_ALIAS[id] || id;   /* 新 nodeId → 既有母题；旧 54 原语 id 原样 */
   const pu = 0.5 + 0.5 * Math.sin(t * 1.7);
   /* 底板 + 切角框 = "逻辑模块" 的统一外形 */
   IP([[-8, -8], [8, -8], [8, 8], [-8, 8]], A(col, 0.06 + 0.05 * pu));
   aiFrame(hue, 0.5 + 0.22 * pu);
   IR(-7, -10.4, 14, 1.4, A(hue, 0.85));          /* 顶部类别色条：一眼分出 流程/条件/感知/动作/取值 */
   glow(ICX, ICY, 12 * ICS, hue, 0.08 + 0.06 * pu);
-  if (cls === 'flow') aiFlow(col, t, id);
-  else if (cls === 'cond') aiCond(col, t, id);
-  else if (cls === 'sense') aiSense(col, t, id);
-  else if (cls === 'act') aiAct(col, t, id);
+  if (cls === 'flow') aiFlow(col, t, shape);
+  else if (cls === 'cond') aiCond(col, t, shape);
+  else if (cls === 'sense') aiSense(col, t, shape);
+  else if (cls === 'act') aiAct(col, t, shape);
   else aiVal(col, t);
 }
 

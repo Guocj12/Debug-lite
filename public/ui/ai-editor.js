@@ -731,9 +731,11 @@ function onUp(e) {
     return;
   }
 
-  /* 语句槽：需求 2 —— 最外层的循环是**唯一入口**，根层不再接受任何节点 */
+  /* 语句槽：rare+ 的锁定根循环是**唯一入口**，根层不接受任何节点；
+     common 的默认程序是纯 seq（没有锁定根）→ 根层就是普通语句列表，必须允许拖放，
+     否则玩家删掉默认的那一块后就没法再往空程序里加东西。 */
   if (d.cond) { DL.toast('条件要放进「如果」里', 'warn'); return; }
-  if (hit.key === 'root') {
+  if (hit.key === 'root' && S.lockedUid) {
     DL.toast('要放进循环里面', 'warn', 2400);
     renderProgram();
     scheduleValidate();
@@ -813,8 +815,8 @@ function showIndicator(hit) {
     S.hotEl = hit.el;
     return;
   }
-  /* 根层不接受节点（需求 2）→ 也不画插入横线，免得看起来"能放" */
-  if (hit.key === 'root') return;
+  /* rare+ 锁定根层不接受节点（也不画插入横线）；common 纯 seq 的根层正常显示 */
+  if (hit.key === 'root' && S.lockedUid) return;
   var line = el('div', 'drop-line');
   var kids = Array.prototype.filter.call(hit.el.children, function (c) { return c.classList.contains('blk'); });
   if (hit.index < kids.length) hit.el.insertBefore(line, kids[hit.index]);
@@ -962,7 +964,9 @@ function problemRow(uid, msg, tag) {
 
 /* ============================================================ 8. 存取 */
 function newAi() {
-  S.root = M.defaultTree();
+  /* 2026-11-24：默认程序按段位给 —— common 无 loop（纯 seq），rare+ 用根 loop 外壳。
+     段位由 mount 时 GET /me 填入（S.tier，缺省 common：与服务端「段位缺失按最低算」同口径）。 */
+  S.root = M.defaultTree(S.tier);
   S.lockedUid = M.lockedRootUid ? M.lockedRootUid(S.root) : (S.root[0] ? S.root[0].id : null);
   S.name = '新 AI';
   S.aiId = null;
@@ -1233,9 +1237,12 @@ function mount(host) {
     host.innerHTML = '<div class="ai-page"><div class="ai-fatal">编辑器没加载出来</div></div>';
     return;
   }
-  /* 顺序要紧：先建骨架（S.els 才有值），再灌默认程序 → 否则渲染会读到 null */
-  S.root = M.defaultTree();
-  S.lockedUid = M.lockedRootUid ? M.lockedRootUid(S.root) : (S.root[0] ? S.root[0].id : null);
+  /* 顺序要紧：先建骨架（S.els 才有值），再灌默认程序 → 否则渲染会读到 null。
+     2026-11-24：默认程序依赖段位（common 不能带 loop），故先取 /me 再 newAi()。
+     GET /me 在 hub 已经拉过（DL.memo 缓存），通常同步命中；失败也照常落 common。 */
+  S.root = [];
+  S.lockedUid = null;
+  S.tier = 'common';
   S.name = '新 AI';
   S.aiId = null;
   S.server = null;
@@ -1252,9 +1259,15 @@ function mount(host) {
   renderShell();
   renderProgram();
   renderList();
-  scheduleValidate(true);
-  refresh();
-  fetchWarehouse();
+  DL.fetchMe().then(function (r) {
+    if (!S.active) return;
+    var me = (r.ok && r.data && (r.data.me || r.data)) || null;
+    var tier = me && me.progress && me.progress.tier ? me.progress.tier : 'common';
+    S.tier = tier;
+    newAi();
+    fetchWarehouse();
+    refresh();
+  });
 }
 
 function unmount() {
@@ -1317,6 +1330,7 @@ function _state() {
   }
   return {
     name: S.name, aiId: S.aiId, local: S.local, server: S.server,
+    tier: S.tier,
     problems: totalProblems(),
     tree: JSON.parse(JSON.stringify(S.root)),
     saveBlocked: saveBlockedReason(),
