@@ -23,6 +23,9 @@ const STATUS_BY_CODE = Object.freeze({
   slot_limit: 409,
   slot_locked: 409,
   slot_not_found: 404,
+  // 2026-11-24：战绩收藏
+  battle_not_found: 404,              // 要收藏的 battleId 不存在（或不属于该玩家）
+  favorites_full: 409,                // 收藏已满（上限 30 条）
   config_conflict: 409,
   loadout_invalid: 409,
   no_active_config: 409,

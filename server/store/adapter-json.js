@@ -932,29 +932,87 @@ function createJsonAdapter(options) {
     };
   }
 
-  // 战绩查询（§7.5）：since 缺省 = 档案未读游标；完整历史来自 journal（recent 只是环形缓存）
+  // 战绩查询（§7.5；2026-11-24 起 = **档案保留窗口**，不再回放 journal 全史）：
+  //   每账号只保留最近 `record.recentLimit`（50）条；收藏是独立快照，不受这里影响。
+  //   since 缺省 = 档案未读游标；完整历史仍可从 journal 供审计，但 /me/records 只承诺这 50 条。
   async function listRecords(playerId, query) {
-    const q = query || {};
     const archive = readArchiveRaw(playerId);
     if (!archive) throw new StoreError('store_not_found', `档案 ${playerId} 不存在`);
-    const since = Number.isInteger(q.since) ? q.since : archive.record.unread.fromSeq;
-    const limit = Number.isInteger(q.limit) && q.limit > 0 ? q.limit : 20;
-    const role = q.role === 'attack' || q.role === 'defense' ? q.role : null;
-    const buf = [];
-    const seenBattles = new Set();
-    await journal.replay({ fromSeq: since, includeCheckpoints: false }, (record) => {
-      if (record.type !== 'battle.recorded') return;
-      if (record.p1.playerId !== playerId && record.p2.playerId !== playerId) return;
-      if (record.battleId && seenBattles.has(record.battleId)) return; // 历史遗留重复记录防御
-      const entry = recordEntryFor(record, playerId);
-      if (role === 'attack' && entry.role !== 'attacker') return;
-      if (role === 'defense' && entry.role !== 'defender') return;
-      if (record.battleId) seenBattles.add(record.battleId);
-      buf.push(entry);
-      if (buf.length > limit) buf.shift();
+    const view = archiveMod.recentView(archive, query);
+    // 旧档案的 recent 没有 opponentNickname（写入时补的字段只覆盖新记录）→ 按 publicId 从索引补一次。
+    const byPublicId = nicknameByPublicId();
+    for (const entry of view) {
+      if (!entry.opponentNickname && entry.opponentPublicId) {
+        entry.opponentNickname = byPublicId.get(entry.opponentPublicId) || null;
+      }
+    }
+    return view;
+  }
+
+  // 收藏列表（2026-11-24）：行结构与 /me/records 相同（快照副本；recent 滚动删除后仍可读）
+  async function listFavorites(playerId) {
+    const archive = readArchiveRaw(playerId);
+    if (!archive) throw new StoreError('store_not_found', `档案 ${playerId} 不存在`);
+    const view = archiveMod.favoritesView(archive);
+    const byPublicId = nicknameByPublicId();
+    for (const entry of view) {
+      if (!entry.opponentNickname && entry.opponentPublicId) {
+        entry.opponentNickname = byPublicId.get(entry.opponentPublicId) || null;
+      }
+    }
+    return view;
+  }
+
+  // 收藏 / 取消收藏（A 类单玩家写，不入 journal）。
+  //   · on=true  → 首次收藏时把该场记录**快照**进 record.favorites（recent 里没有则回落到 journal，
+  //     但必须是该玩家的对局）；已收藏则幂等返回。
+  //   · on=false → 按 battleId 删除；不存在则幂等返回。
+  //   · 超 30 条 → StoreError('favorites_full') → 409；找不到对局 → StoreError('battle_not_found') → 404。
+  function favoriteEntryOf(archive, playerId, battleId) {
+    const hit = (archive.record.recent || []).find((e) => e && e.battleId === battleId);
+    if (hit) return deepClone(hit);
+    const record = journal.findBattle(battleId);
+    if (!record || record.type !== 'battle.recorded') return null;
+    const isP1 = record.p1 && record.p1.playerId === playerId;
+    const isP2 = record.p2 && record.p2.playerId === playerId;
+    if (!isP1 && !isP2) return null;
+    return recordEntryFor(record, playerId);
+  }
+
+  async function setFavorite(input) {
+    const o = input || {};
+    if (typeof o.playerId !== 'string' || o.playerId === '') throw new StoreError('bad_request', 'setFavorite 需要 playerId');
+    if (typeof o.battleId !== 'string' || o.battleId === '') throw new StoreError('bad_request', 'setFavorite 需要 battleId');
+    const on = o.on === true;
+    return queueFor(o.playerId, async () => {
+      const archive = readArchiveForUpdate(o.playerId);
+      if (!archive) throw new StoreError('store_not_found', `档案 ${o.playerId} 不存在`);
+      if (!Array.isArray(archive.record.favorites)) archive.record.favorites = [];
+      const favs = archive.record.favorites;
+      const at = favs.findIndex((f) => f && f.battleId === o.battleId);
+      if (on) {
+        if (at >= 0) return { count: favs.length, added: false, removed: false };
+        // 先判"这场是否存在"（404）再判"收藏是否已满"（409）：即使收藏已满，不存在的 battleId 也返回 404。
+        const entry = favoriteEntryOf(archive, o.playerId, o.battleId);
+        if (!entry) throw new StoreError('battle_not_found', `战绩 ${o.battleId} 不存在`);
+        if (favs.length >= archiveMod.FAVORITES_LIMIT) {
+          throw new StoreError('favorites_full', `收藏已满（最多 ${archiveMod.FAVORITES_LIMIT} 条）`, [
+            { path: 'favorites', code: 'favorites_full', message: `收藏上限 ${archiveMod.FAVORITES_LIMIT} 条` },
+          ]);
+        }
+        // 快照冻结：seen 恒 true（收藏不是未读）；favoritedAt 只用于列表倒序。
+        entry.seen = true;
+        entry.favoritedAt = nowFn();
+        favs.push(entry);
+      } else {
+        if (at < 0) return { count: favs.length, added: false, removed: false };
+        favs.splice(at, 1);
+      }
+      archiveMod.assertArchiveInvariants(archive, { config: serviceConfig });
+      writeArchiveRaw(archive);
+      saveIndex();
+      return { count: favs.length, added: on, removed: !on };
     });
-    for (const entry of buf) entry.seen = entry.seq <= archive.record.unread.fromSeq;
-    return buf;
   }
 
   async function defenseSummary(playerId, query) {
@@ -1591,8 +1649,10 @@ function createJsonAdapter(options) {
       at: nowFn(),
       ...(compactOpts || {}),
     }),
-    // 战绩视图
+    // 战绩视图 / 收藏（2026-11-24）
     records: listRecords,
+    favorites: listFavorites,
+    setFavorite,
     defenseSummary,
     opponentWindow,
     // 索引

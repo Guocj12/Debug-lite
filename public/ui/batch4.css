@@ -114,6 +114,14 @@
 .rec-row .op .md { flex:0 0 auto; font-style:normal; color:var(--dim); letter-spacing:1px; font-size:11px; }
 .rec-row .op .nd { flex:0 0 auto; width:5px; height:5px; display:block;
   background:var(--red); box-shadow:0 0 6px rgba(255,59,84,.75); }
+/* 收藏星标（2026-11-24）：贴在对手名字前；点它不触发行展开（stopPropagation） */
+.rec-row .op .star {
+  flex:0 0 auto; width:16px; height:16px; padding:0; margin:0; line-height:16px;
+  background:none; border:0; font-family:inherit; font-size:12px; text-align:center;
+  color:var(--dim); cursor:pointer; letter-spacing:0;
+}
+.rec-row .op .star:hover { color:#ffe6a8; }
+.rec-row .op .star.on { color:#ffd070; text-shadow:0 0 6px rgba(255,208,112,.65); }
 .rec-row .dl { text-align:right; font-variant-numeric:tabular-nums; }
 .rec-row .dl.up { color:#8dffbe; }
 .rec-row .dl.down { color:#ff8ea2; }

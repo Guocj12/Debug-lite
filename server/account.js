@@ -35,8 +35,8 @@ const DEFAULT_SLOT_NAME = '默认配置';                 // §5.3 注册下发�
 const AI_NAME_MAX = 24;                               // AI 库条目名长度上限（本地校验常量，同 RECORDS_LIMIT_MAX 口径）
 const DEFAULT_TIER_FOR_VALIDATION = 'mythic';         // 与 server/loadout.js 的缺省口径一致（门控关闭时无影响）
 const MIRROR_CACHE_MAX = 200;                         // 仓库镜像缓存条数（非权威、不落盘，见 saveWarehouseMirror）
-const RECORDS_LIMIT_DEFAULT = 20;
-const RECORDS_LIMIT_MAX = 100;                        // record.recent 环形上限同量级（§5.2）
+const RECORDS_LIMIT_DEFAULT = 50;                     // 2026-11-24：保留窗口 50 条 → 默认一次读满
+const RECORDS_LIMIT_MAX = 100;                        // 参数上限（实际结果仍受 record.recent 50 条限制）
 const DEFENSE_LIMIT_DEFAULT = 20;
 const DEFENSE_LIMIT_MAX = 100;
 
@@ -1582,6 +1582,52 @@ function createAccount(options) {
     }
   }
 
+  // POST /me/records/:battleId/favorite { on: boolean } —— 收藏 / 取消收藏（2026-11-24）
+  //   · 收藏时服务端把该场记录**快照**进 record.favorites（recent 滚动删除后仍永久可读）
+  //   · 上限 30 条 → 409 favorites_full；battleId 不存在 → 404 battle_not_found
+  //   · 返回最新收藏数（count）
+  async function favoriteRecord(input) {
+    const o = input || {};
+    try {
+      if (typeof o.battleId !== 'string' || o.battleId === '') {
+        return fail('bad_request', 'battleId 必须是非空字符串', [detailOf('bad_request', '非法 battleId', 'battleId')]);
+      }
+      if (typeof o.on !== 'boolean') {
+        return fail('bad_request', 'on 必须是布尔值 true|false', [detailOf('bad_request', '非法 on', 'on')]);
+      }
+      await requireArchive(o.playerId);
+      const res = await store.setFavorite({ playerId: o.playerId, battleId: o.battleId, on: o.on });
+      logWrite('favoriteRecord', { playerId: o.playerId, battleId: o.battleId, on: o.on, count: res.count });
+      return ok({
+        battleId: o.battleId,
+        on: o.on,
+        count: res.count,
+        limit: archiveMod.FAVORITES_LIMIT,
+      });
+    } catch (err) {
+      return toFailure(err, log, 'favoriteRecord');
+    }
+  }
+
+  // GET /me/favorites —— 收藏列表（行结构与 /me/records 相同；最近收藏的在前）
+  async function favorites(input) {
+    const o = input || {};
+    try {
+      await requireArchive(o.playerId);
+      const list = await store.favorites(o.playerId);
+      log.trace('store', 'store.read', 'account.favorites', { playerId: o.playerId, count: list.length });
+      return ok({
+        favorites: list,
+        // 与 /me/records 同名的别名：两者行结构一致，调用方可按同一套渲染
+        records: list,
+        count: list.length,
+        limit: archiveMod.FAVORITES_LIMIT,
+      });
+    } catch (err) {
+      return toFailure(err, log, 'favorites');
+    }
+  }
+
   // GET /me/defense：防守战绩汇总（被抽场次 / 胜负 / 最近列表 / 未读）
   async function defenseSummary(input) {
     const o = input || {};
@@ -1654,6 +1700,9 @@ function createAccount(options) {
     // 战绩
     records,
     markSeen,
+    // 2026-11-24：收藏
+    favoriteRecord,
+    favorites,
     defenseSummary,
     // 昵称
     setNickname,

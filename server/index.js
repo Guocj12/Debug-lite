@@ -1386,6 +1386,12 @@ function createHandler(logger, extraRoutes, runtime) {
         role: ctx.query.role,
       })),
     },
+    // 2026-11-24：收藏列表（行结构与 /me/records 相同；最多 30 条，永久保存）
+    '/api/v1/me/favorites': {
+      auth: true,
+      redact: true,
+      handler: async (ctx) => respond(await rt.account.favorites({ playerId: ctx.player.playerId })),
+    },
     '/api/v1/me/defense': {
       auth: true,
       redact: true,
@@ -2079,6 +2085,38 @@ function createHandler(logger, extraRoutes, runtime) {
       const op = urlPath.slice('/api/v1/admin/'.length);
       // F2：tolerant → 无/坏 token 不 401，仅按匿名处理；管理员账号身份经 Bearer 解析（adminOp 内判定）
       return runEntry({ admin: true, store: false, tolerant: true, handler: async (c) => adminOp(c, op) }, ctx);
+    }
+
+    // 2026-11-24：战绩收藏动态路由 POST /me/records/:battleId/favorite
+    //   注意：必须放在静态路由表之前（`/me/records/seen` 不是这个形状，会继续走静态表）。
+    const favPrefix = '/api/v1/me/records/';
+    if (req.method === 'POST' && urlPath.startsWith(favPrefix)) {
+      const rest = urlPath.slice(favPrefix.length);
+      const parts = rest.split('/');
+      if (parts.length === 2 && parts[1] === 'favorite') {
+        let battleId = null;
+        try {
+          battleId = decodeURIComponent(parts[0]);
+        } catch (e) {
+          return failStatus(400, 'bad_request', `非法 battleId ${parts[0]}`);
+        }
+        if (battleId === '' || battleId.length > 128 || battleId.includes('/') || battleId.includes('..')) {
+          return failStatus(400, 'bad_request', `非法 battleId ${parts[0]}`);
+        }
+        return runEntry({
+          auth: true,
+          handler: async (c) => {
+            const body = bodyOf(c);
+            if (body === null) return failStatus(400, 'bad_json', '请求体不是合法 JSON');
+            // body {on:true|false}；缺省按 true（收藏）——显式给了非法值仍 400
+            const on = body.on === undefined ? true : body.on;
+            if (typeof on !== 'boolean') return failStatus(400, 'bad_request', 'on 必须是布尔值 true|false');
+            return respond(await rt.account.favoriteRecord({
+              playerId: c.player.playerId, battleId, on,
+            }));
+          },
+        }, ctx);
+      }
     }
 
     // 配置槽动态路由：PUT|DELETE /me/configs/:slotId、POST /me/configs/:slotId/activate

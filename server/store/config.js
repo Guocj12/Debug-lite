@@ -32,7 +32,7 @@ const DEFAULT_SERVICE_CONFIG = Object.freeze({
   global: { rateLimitPerMinute: 1000000 },
   session: { ttlDays: 7, maxPerPlayer: 5, maxTotalDays: 30 },
   config: { maxSlots: 3, slotIdPrefix: 'slot' },
-  record: { recentLimit: 100 },
+  record: { recentLimit: 50 },
   store: { archiveCacheSize: 200, snapshotCacheSize: 500 },
   journal: { fsyncMode: 'batch', compactAfterDays: 30, bufferBytes: 1048576 },
   snapshot: { retentionDays: 90 },

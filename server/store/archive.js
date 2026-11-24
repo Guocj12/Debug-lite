@@ -14,7 +14,11 @@ const ARCHIVE_VERSION = 3;
 const RECORD_VERSION = 1;
 const TIERS = Object.freeze(['common', 'rare', 'epic', 'legendary', 'mythic']);
 const DEFAULT_MAX_SLOTS = 3;
-const DEFAULT_RECENT_LIMIT = 100;
+// 2026-11-24：对战记录每账号最多保留 50 条（原 100）。收藏是**独立存储**（record.favorites），
+//   不占这 50 条的名额，也不随 recent 滚动删除。
+const DEFAULT_RECENT_LIMIT = 50;
+// 收藏上限（永久保存；超限 → 409 favorites_full）
+const FAVORITES_LIMIT = 30;
 const PLAYER_ID_RE = /^pl_[0-9a-f]{16}$/;
 /* 对外展示 id：`player` + 6 位数字（用户 2026-11-18 口径：新账号默认 id 一律 player+随机数字）。
    旧格式 u_xxxxxxxx 仍判为合法，历史档案/导入数据不至于在加载时被判非法。 */
@@ -355,6 +359,8 @@ function createArchiveShell(playerId, at) {
     record: {
       appliedSeq: 0,
       recent: [],
+      // 收藏 = 独立快照数组（最多 FAVORITES_LIMIT 条；不占 recent 的 50 条名额）
+      favorites: [],
       stats: { attack: { wins: 0, losses: 0, draws: 0 }, defense: { wins: 0, losses: 0, draws: 0 } },
       unread: { attack: 0, defense: 0, fromSeq: 0 },
     },
@@ -563,6 +569,29 @@ function validateArchive(archive, options) {
   if (!Array.isArray(rec.recent)) pushError(errors, 'store_inconsistent', 'record.recent 必须是数组', 'record.recent');
   else if (rec.recent.length > defaultRecentLimit(config)) {
     pushError(errors, 'store_inconsistent', `record.recent 长度 ${rec.recent.length} 超过上限`, 'record.recent');
+  }
+  // 收藏（可选字段：老档案没有 → 读取端按 [] 处理，不强制迁移写盘）
+  if (rec.favorites !== undefined) {
+    if (!Array.isArray(rec.favorites)) {
+      pushError(errors, 'store_inconsistent', 'record.favorites 必须是数组', 'record.favorites');
+    } else if (rec.favorites.length > FAVORITES_LIMIT) {
+      pushError(errors, 'store_inconsistent', `record.favorites 长度 ${rec.favorites.length} 超过上限 ${FAVORITES_LIMIT}`, 'record.favorites');
+    } else {
+      const seenFav = new Set();
+      for (const fav of rec.favorites) {
+        if (!fav || typeof fav !== 'object' || typeof fav.battleId !== 'string' || fav.battleId === '') {
+          pushError(errors, 'store_inconsistent', 'record.favorites 含非法条目（缺 battleId）', 'record.favorites');
+          continue;
+        }
+        if (seenFav.has(fav.battleId)) pushError(errors, 'store_inconsistent', `收藏 battleId 重复 ${fav.battleId}`, 'record.favorites');
+        seenFav.add(fav.battleId);
+      }
+    }
+  }
+  // 2026-11-24：历史清空墓碑水位。set 之后该 seq 及更早的 battle.recorded 视为"已应用"，
+  //   避免重启恢复把被主动清空的历史战绩按 journal 重新补回（见 isRecordApplied）。
+  if (rec.historyResetSeq !== undefined && (!Number.isInteger(rec.historyResetSeq) || rec.historyResetSeq < 0)) {
+    pushError(errors, 'store_inconsistent', 'record.historyResetSeq 非法', 'record.historyResetSeq');
   }
   for (const bucket of ['attack', 'defense']) {
     const stats = rec.stats && rec.stats[bucket];
@@ -849,6 +878,9 @@ function isRecordApplied(archive, record) {
   if (!archive || !record) return false;
   switch (record.type) {
     case 'battle.recorded': {
+      // 历史清空（2026-11-24）：record.historyResetSeq 及更早的对战记录是**主动丢弃**的历史，
+      //   即使 recent 已被清空也视为"已应用"——否则启动恢复会按 journal 把它们补回来。
+      if (Number.isInteger(archive.record.historyResetSeq) && record.seq <= archive.record.historyResetSeq) return true;
       const ring = archive.record.recent || [];
       if (ring.some((e) => e.battleId === record.battleId)) return true;
       const windowFrom = ring.length > 0 ? ring[0].seq : null;
@@ -1764,7 +1796,9 @@ function unreadOf(archive) {
 
 function recentView(archive, query) {
   const q = query || {};
-  const since = Number.isInteger(q.since) ? q.since : 0;
+  // 与 GET /me/records 的既有契约一致：since 缺省 = 档案未读游标 fromSeq
+  const since = Number.isInteger(q.since) ? q.since
+    : (archive.record.unread && Number.isInteger(archive.record.unread.fromSeq) ? archive.record.unread.fromSeq : 0);
   const limit = Number.isInteger(q.limit) && q.limit > 0 ? q.limit : 20;
   const role = q.role === 'attack' || q.role === 'defense' ? q.role : null;
   return archive.record.recent
@@ -1778,6 +1812,20 @@ function recentView(archive, query) {
       tierBefore: e.tierBefore, tierAfter: e.tierAfter, seed: e.seed, at: e.at,
       seen: e.seq <= archive.record.unread.fromSeq,
     }));
+}
+
+// 收藏列表（2026-11-24）：行结构与 /me/records 完全一致；按收藏时间倒序（最近收藏的在前）。
+// 收藏是**开打时快照**的副本 —— recent 滚动删除后仍可查看/回放；`seen` 恒 true（收藏不是未读消息）。
+function favoritesView(archive) {
+  const list = Array.isArray(archive.record.favorites) ? archive.record.favorites : [];
+  return list.slice().reverse().map((e) => ({
+    battleId: e.battleId, seq: e.seq, mode: e.mode, role: e.role, opponentPublicId: e.opponentPublicId,
+    opponentNickname: e.opponentNickname === undefined ? null : e.opponentNickname,
+    mySide: e.mySide, result: e.result, reason: e.reason, ticks: e.ticks, pointsDelta: e.pointsDelta,
+    tierBefore: e.tierBefore, tierAfter: e.tierAfter, seed: e.seed, at: e.at,
+    seen: true,
+    favoritedAt: Number.isInteger(e.favoritedAt) ? e.favoritedAt : null,
+  }));
 }
 
 // 推进未读游标（A 类写，不入 journal）：重算游标之后的未读计数（环形容量内精确）
@@ -1889,6 +1937,8 @@ module.exports = {
   WAREHOUSE_BUCKETS,
   BUCKET_OF_KIND,
   bucketOfKind,
+  DEFAULT_RECENT_LIMIT,
+  FAVORITES_LIMIT,
   DISMANTLABLE_KINDS,
   isDismantlableKind,
   GRANT_WINDOW,
@@ -1929,6 +1979,7 @@ module.exports = {
   syncViewedSlot,
   defaultRecentLimit,
   defenseSummaryOf,
+  favoritesView,
   findSlot,
   isTier,
   isRecordApplied,
