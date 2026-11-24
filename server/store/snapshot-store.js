@@ -191,11 +191,13 @@ function createSnapshotStore(options) {
   }
 
   // 启动时按 journal 重建引用计数（§9.2）
-  function rebuildRefs(records) {
+  //   source 可以是记录数组，也可以是"喂数据"函数 `(visit) => { ... visit(rec) ... }`——
+  //   B1：启动路径传入 journal.forEachRecord 的流式遍历，避免先把 6.8 万条记录堆成数组。
+  function rebuildRefs(source) {
     refs.clear();
     let counted = 0;
-    for (const rec of records || []) {
-      if (!rec || rec.type !== 'battle.recorded') continue;
+    const visit = (rec) => {
+      if (!rec || rec.type !== 'battle.recorded') return;
       for (const side of ['p1', 'p2']) {
         const part = rec[side];
         if (part && isHash(part.snapshotHash)) {
@@ -203,7 +205,9 @@ function createSnapshotStore(options) {
           counted += 1;
         }
       }
-    }
+    };
+    if (typeof source === 'function') source(visit);
+    else for (const rec of source || []) visit(rec);
     return { hashes: refs.size, refs: counted };
   }
 

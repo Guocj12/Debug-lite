@@ -341,15 +341,18 @@ function createJsonAdapter(options) {
   }
 
   // 重建"派生内存状态"：快照引用计数 + 墓碑水位（都只依赖 journal，§9.2/D-134）
+  //   B1：改为 journal.forEachRecord **流式**单遍（旧实现 readAll 把 6.8 万条记录先堆成数组再遍历）
   function rebuildDerivedState() {
-    const records = journal.readAll({ includeCheckpoints: false });
-    for (const record of records) {
-      if (record.type === 'player.removed' && typeof record.playerId === 'string' && Number.isInteger(record.seq)) {
-        const prev = removedAt.get(record.playerId);
-        if (prev === undefined || record.seq > prev) removedAt.set(record.playerId, record.seq);
-      }
-    }
-    return { ...snapshots.rebuildRefs(records), removed: removedAt.size };
+    const summary = snapshots.rebuildRefs((visit) => {
+      journal.forEachRecord({ includeCheckpoints: false }, (record) => {
+        if (record.type === 'player.removed' && typeof record.playerId === 'string' && Number.isInteger(record.seq)) {
+          const prev = removedAt.get(record.playerId);
+          if (prev === undefined || record.seq > prev) removedAt.set(record.playerId, record.seq);
+        }
+        visit(record);
+      });
+    });
+    return { ...summary, removed: removedAt.size };
   }
 
   // ---------- journal apply（§6.3 幂等） ----------
@@ -384,6 +387,15 @@ function createJsonAdapter(options) {
         `档案已删除（墓碑 seq=${record.seq}${record.reason ? `，原因 ${record.reason}` : ''}）`,
         { playerId, seq: record.seq, reason: record.reason || null, fileRemoved: removed, indexRemoved: inIndex });
       return 'applied';
+    }
+    // B1 启动性能：重放"已应用"的绝大多数记录时**不必深拷贝档案**。
+    //   旧实现每条记录先 `readArchiveForUpdate`（structuredClone 整份档案，含 recent 50 条），
+    //   崩溃后 1.3 万条滞后重放 = 2.6 万次深拷贝，实测占启动 60s+（profile: structuredClone 60.5s）。
+    //   这里先用缓存/磁盘本体做纯读幂等判定（isRecordApplied 只读），确认要 apply 才 clone。
+    const current = readArchiveRaw(playerId);
+    if (current && current.record.appliedSeq >= record.seq && archiveMod.isRecordApplied(current, record)) {
+      stats.skipped += 1;
+      return 'skipped';
     }
     let archive = readArchiveForUpdate(playerId); // 深拷贝：不变量校验失败时不污染缓存
     if (!archive) {

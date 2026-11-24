@@ -92,7 +92,9 @@ const SERVICE_CONFIG_FROZEN = Object.freeze({
   config: { maxSlots: 3, slotIdPrefix: 'slot' },
   record: { recentLimit: 50 },
   store: { archiveCacheSize: 200, snapshotCacheSize: 500 },
-  journal: { fsyncMode: 'batch', compactAfterDays: 30, bufferBytes: 1048576 },
+  journal: { fsyncMode: 'batch', compactAfterDays: 30, bufferBytes: 1048576, battleIndexSize: 5000 },
+  // B2 日志策略：mode='prod' 只写 warn/error 且不记 access log；dir 相对 dataDir（=> runtime/logs）
+  log: { level: 'debug', mode: 'dev', dir: 'logs', maxBytes: 10485760, maxFiles: 5, retainDays: 3 },
   snapshot: { retentionDays: 90 },
   replayCacheSize: 64,
   pool: { ttlDays: 0, opponentRecoveryHours: 4 },
@@ -881,6 +883,14 @@ function validateStructure(dataDir, assetsDir) {
     if (!['batch', 'sync'].includes(jr.fsyncMode)) problems.push(`service-config.journal.fsyncMode 应为 batch|sync（实际 ${jr.fsyncMode}）`);
     if (!isNum(jr.compactAfterDays) || jr.compactAfterDays < 0) problems.push('service-config.journal.compactAfterDays 应为 ≥0 的数');
     if (!isInt(jr.bufferBytes) || jr.bufferBytes < 1024) problems.push('service-config.journal.bufferBytes 应为 ≥1024 的整数（group commit 阈值）');
+    if (!isInt(jr.battleIndexSize) || jr.battleIndexSize < 1) problems.push('service-config.journal.battleIndexSize 应为正整数（battles 内存索引上限，B1）');
+    const lg = sc.log || {};
+    if (!['silent', 'fatal', 'error', 'warn', 'info', 'debug', 'trace', 'all'].includes(lg.level)) problems.push(`service-config.log.level 应为日志级别名（actual ${lg.level}）`);
+    if (!['dev', 'prod'].includes(lg.mode)) problems.push(`service-config.log.mode 应为 dev|prod（actual ${lg.mode}）`);
+    if (typeof lg.dir !== 'string' || lg.dir === '') problems.push('service-config.log.dir 应为非空字符串（相对 dataDir 或绝对路径）');
+    if (!isInt(lg.maxBytes) || lg.maxBytes < 1024) problems.push('service-config.log.maxBytes 应为 ≥1024 的整数（单文件滚动阈值）');
+    if (!isInt(lg.maxFiles) || lg.maxFiles < 1) problems.push('service-config.log.maxFiles 应为正整数（保留文件份数）');
+    if (!isNum(lg.retainDays) || lg.retainDays < 0) problems.push('service-config.log.retainDays 应为 ≥0 的数（保留天数）');
     if (!isNum(sc.snapshot && sc.snapshot.retentionDays) || sc.snapshot.retentionDays < 0) problems.push('service-config.snapshot.retentionDays 应为 ≥0 的数');
     if (!isInt(sc.replayCacheSize) || sc.replayCacheSize < 1) problems.push('service-config.replayCacheSize 应为正整数（帧 LRU 上限）');
     const pl = sc.pool || {};

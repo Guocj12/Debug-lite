@@ -34,7 +34,11 @@ const DEFAULT_SERVICE_CONFIG = Object.freeze({
   config: { maxSlots: 3, slotIdPrefix: 'slot' },
   record: { recentLimit: 50 },
   store: { archiveCacheSize: 200, snapshotCacheSize: 500 },
-  journal: { fsyncMode: 'batch', compactAfterDays: 30, bufferBytes: 1048576 },
+  journal: { fsyncMode: 'batch', compactAfterDays: 30, bufferBytes: 1048576, battleIndexSize: 5000 },
+  // 日志策略（B2）：mode='prod' 只写 warn/error 且不记每请求 access log；level 为显式级别；
+  //   dir 相对 dataDir（默认 => runtime/logs）；maxBytes/maxFiles/retainDays 供内置滚动与
+  //   tools/log-rotate.cjs 共用。解析优先级：环境变量（DL_LOG_MODE / DL_LOG_LEVEL）> 本表 > 代码默认。
+  log: { level: 'debug', mode: 'dev', dir: 'logs', maxBytes: 10485760, maxFiles: 5, retainDays: 3 },
   snapshot: { retentionDays: 90 },
   replayCacheSize: 64,
   // P2-8：`pool.ttlDays` 当前**零消费方**（对局/抽池路径均不读它）——按 §7.2 的"参数已留、未启用"口径登记，

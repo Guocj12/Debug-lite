@@ -29,6 +29,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const { createLogger, parseLevel } = require('../shared/log.js');
+const loggingMod = require('./logging.js');
 const accountMod = require('./account.js');
 const authMod = require('./auth.js');
 const storeMod = require('./store/index.js');
@@ -354,9 +355,19 @@ function makeBoxSeedFactory(base) {
 async function createRuntime(logger, options) {
   const opts = options || {};
   const env = envOf(opts);
+  // B2 日志策略：显式 opts.logPolicy（main 已解析）优先；否则按 env + service-config.log 解析。
+  //   accessLog=false（prod）时 createHandler 不写每请求的 api.req/api.res。
+  const logPolicy = opts.logPolicy || loggingMod.resolveLogPolicy({
+    env,
+    config: opts.log,
+    dataDir: storeMod.resolveDataDir(opts.dataDir, opts.env),
+    configDir: opts.configDir,
+  });
   const rt = {
     logger,
     env,
+    logPolicy,
+    accessLog: logPolicy.accessLog !== false,
     legacyStateless: legacyStatelessOf(opts, env),
     corsOrigin: typeof env.DL_CORS_ORIGIN === 'string' ? env.DL_CORS_ORIGIN : '',
     // P6/F1（FR-4）：静态根。缺省 <repo>/public；start({publicDir}) 可覆盖（测试缝）
@@ -556,6 +567,8 @@ async function createRuntime(logger, options) {
 //   （F2 起：**管理员账号（DL_ADMIN_USERS）或 DL_ADMIN_TOKEN 二者之一**，见 docs/frontend/02-accounts.md §2.2）
 function createHandler(logger, extraRoutes, runtime) {
   const rt = runtime;
+  // B2：prod 模式不记录每请求 access log（api.req/api.res）。日志策略由 createRuntime 解析。
+  const accessLog = rt.accessLog !== false;
   const routes = {
     GET: {
     // 2026-11-15：开发者阵容名单（技能巡演用）。只在 DL_DEV_ROSTER=1 时挂载，默认 404。
@@ -2243,8 +2256,10 @@ function createHandler(logger, extraRoutes, runtime) {
     if (req.method === 'OPTIONS' && hasCors) {
       res.writeHead(204);
       res.end();
-      logger.info('api', 'api.req', `OPTIONS ${req.url}`, { method: 'OPTIONS', path: urlPath, preflight: true });
-      logger.info('api', 'api.res', `OPTIONS ${urlPath} -> 204`, { method: 'OPTIONS', path: urlPath, status: 204, durationMs: Date.now() - started, bytes: 0 });
+      if (accessLog) {
+        logger.info('api', 'api.req', `OPTIONS ${req.url}`, { method: 'OPTIONS', path: urlPath, preflight: true });
+        logger.info('api', 'api.res', `OPTIONS ${urlPath} -> 204`, { method: 'OPTIONS', path: urlPath, status: 204, durationMs: Date.now() - started, bytes: 0 });
+      }
       return;
     }
     let status = 404;
@@ -2270,11 +2285,15 @@ function createHandler(logger, extraRoutes, runtime) {
       }
     }
     // §4.6 日志脱敏：只记路径与玩家 publicId（不记 token/密码/载荷全文）
-    logger.info('api', 'api.req', `${req.method} ${req.url}`, {
-      method: req.method, path: urlPath, query: req.url.includes('?') ? req.url.split('?')[1] : null, publicId,
-    });
+    if (accessLog) {
+      logger.info('api', 'api.req', `${req.method} ${req.url}`, {
+        method: req.method, path: urlPath, query: req.url.includes('?') ? req.url.split('?')[1] : null, publicId,
+      });
+    }
     const bytes = staticAsset === null ? send(res, status, payload) : sendStatic(res, status, staticAsset);
-    logger.info('api', 'api.res', `${req.method} ${urlPath} -> ${status}`, { method: req.method, path: urlPath, status, durationMs: Date.now() - started, bytes, publicId });
+    if (accessLog) {
+      logger.info('api', 'api.res', `${req.method} ${urlPath} -> ${status}`, { method: req.method, path: urlPath, status, durationMs: Date.now() - started, bytes, publicId });
+    }
   };
 }
 
@@ -2284,8 +2303,16 @@ function createHandler(logger, extraRoutes, runtime) {
 // 缺省不装配档案存储（沿用无状态基线）；传 dataDir/store/enableStore 或设 DL_DATA_DIR 才落盘（D-129）。
 async function start(options) {
   const opts = options || {};
-  const logger = opts.logger || createLogger();
-  const runtime = await createRuntime(logger, opts); // 失败（锁占用/版本拒绝）原样冒泡 → 调用方 exit 1
+  // B2：logger 缺省按日志策略创建（级别随 mode/level；文件 sink 只由 main() 挂载，
+  //   start() 作为库被测试/CLI 调用时不产生日志文件）。
+  const logPolicy = opts.logPolicy || loggingMod.resolveLogPolicy({
+    env: envOf(opts),
+    config: opts.log,
+    dataDir: storeMod.resolveDataDir(opts.dataDir, opts.env),
+    configDir: opts.configDir,
+  });
+  const logger = opts.logger || createLogger({ level: logPolicy.level });
+  const runtime = await createRuntime(logger, { ...opts, logPolicy }); // 失败（锁占用/版本拒绝）原样冒泡 → 调用方 exit 1
   const server = http.createServer(createHandler(logger, opts.routes, runtime));
   // D-179：HTTP **解析层**错误（畸形请求行、坏的 chunk 框架、方法不合法…）此前由 Node 直接回
   //   "空 400"（无 content-type、无信封），违反"每个响应都是 JSON 信封"的既有契约 ——
@@ -2340,9 +2367,26 @@ async function start(options) {
 }
 
 async function main() {
+  // B2：日志策略来自 service-config.log + 环境变量覆盖（DL_LOG_MODE / DL_LOG_LEVEL / DL_LOG_DIR）。
+  //   prod：级别下限 warn（只写 warn/error）+ 不记 access log；文件写入 <dataDir>/logs/server.log，
+  //   按 maxBytes/maxFiles 滚动、retainDays 保留（与 tools/log-rotate.cjs 同一套规则）。
+  const logPolicy = loggingMod.resolveLogPolicy({
+    env: process.env,
+    dataDir: storeMod.resolveDataDir(undefined, process.env),
+  });
+  let sink = null;
+  try {
+    sink = loggingMod.createLogSink(logPolicy);
+  } catch (err) {
+    // 日志目录不可写不能阻断服务：退回纯 console
+    console.error(`[log-sink] 初始化日志文件失败（仅 console）：${err && err.message}`);
+  }
   const logger = createLogger({
+    level: logPolicy.level,
     onRecord: (r) => {
-      if (r.levelValue >= 3) console.log(`[${r.level}] ${r.channel} ${r.event} ${r.msg}${Object.keys(r.data).length ? ' ' + JSON.stringify(r.data) : ''}`);
+      if (sink) sink.write(r);
+      const consoleOn = logPolicy.mode === 'prod' ? r.levelValue >= 2 : r.levelValue >= 3;
+      if (consoleOn) console.log(`[${r.level}] ${r.channel} ${r.event} ${r.msg}${Object.keys(r.data).length ? ' ' + JSON.stringify(r.data) : ''}`);
     },
   });
   const port = resolvePort(process.env);
@@ -2354,6 +2398,7 @@ async function main() {
   // 生产入口：显式装配档案存储（DL_DATA_DIR 或默认 <repo>/runtime），失败则拒绝启动（§3.4，退出码 1）
   const s = await start({
     logger,
+    logPolicy,
     port,
     host: process.env.DL_HOST || DEFAULT_HOST,
     enableStore: true,
@@ -2361,6 +2406,7 @@ async function main() {
   });
   // 启动信息用普通 stdout（不属于日志矩阵事件，P0-8 审查 P3：避免占用 battle.create/api.req 语义）
   console.log(`[server] Debug-Lite v${VERSION} listening http://${s.server.address().address}:${port}`);
+  console.log(`[log] mode=${logPolicy.mode} level=${logPolicy.level} accessLog=${logPolicy.accessLog} dir=${logPolicy.dir}`);
   if (s.store) {
     console.log(`[store] archive=${s.store.index.size()} seq=${s.store.maxSeq()} dataDir=${s.store.dataDir}`);
   }
@@ -2370,6 +2416,7 @@ module.exports = {
   createHandler,
   createRuntime,
   start,
+  logging: loggingMod,
   loadTable,
   tableNames,
   okEnvelope,

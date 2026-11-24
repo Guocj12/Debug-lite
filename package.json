@@ -8,6 +8,10 @@
     "node": ">=24.18.0"
   },
   "scripts": {
-    "start": "node server/index.js"
+    "start": "node server/index.js",
+    "start:prod": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start-server.ps1 -Mode prod",
+    "logs:rotate": "node tools/log-rotate.cjs",
+    "test:b1": "node tools/test-b1-idempotency.cjs",
+    "test:b2": "node tools/test-log-b2.cjs"
   }
 }
