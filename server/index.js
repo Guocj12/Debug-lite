@@ -42,7 +42,14 @@ const loadoutMod = require('./loadout.js'); // D-165：仓库覆盖判据（ware
 
 const DATA_DIR = path.join(__dirname, 'data');
 const ASSETS_DIR = path.join(__dirname, '..', 'assets'); // P0-9：占位美术表作为数据表经 API 提供
-const VERSION = '3.0.0';
+/* 发布版本（Beta 标识）唯一真源 = server/data/version.json（见 server/version.js）。
+ * 健康检查/版本端点只读这里；前端横幅与设置页都从 API 取，不在任何页面写死版本号。 */
+const versionMod = require('./version.js');
+const RELEASE = versionMod.info;              // { version, channel, buildAt }
+const VERSION = RELEASE.version;              // 发布版本（/api/v1/health.version）
+/* 引擎版本：参与 journal/snapshot 的回放兼容判定（engine_mismatch → 410 replay_expired）。
+ * 刻意与发布版本分开：Beta 改名/升号不应让 3.0.0 时期的历史回放全部过期。 */
+const ENGINE_VERSION = '3.0.0';
 
 const BODY_LIMIT_BYTES = 1000000;               // §4.6 请求体上限 1MB（超限 → 413）
 const DEFAULT_PORT = 3000;
@@ -484,7 +491,7 @@ async function createRuntime(logger, options) {
       now: opts.now,
       config: opts.config,
       ratingConfig: opts.ratingConfig,
-      versions: opts.versions || { engine: VERSION },
+      versions: opts.versions || { engine: ENGINE_VERSION },
     });
     // 2026-11-21：把已解析的 `env` 透传给 account 层（AI 号判定 `DL_AI_PLAYER` 与既有注入缝同源）
     rt.account = accountMod.createAccount({ store: rt.store, logger, now: opts.now, env });
@@ -622,7 +629,18 @@ function createHandler(logger, extraRoutes, runtime) {
         return { status: 200, payload: okEnvelope({ roster: rows }, logger) };
       },
     },
-      '/api/v1/health': () => ({ status: 200, payload: okEnvelope({ status: 'ok', version: VERSION }, logger) }),
+      '/api/v1/health': () => ({
+        status: 200,
+        // 保留 data.status（既有监控/前端读取口径）；version 取 version.json（单一来源）
+        payload: okEnvelope({ status: 'ok', version: VERSION, channel: RELEASE.channel, buildAt: RELEASE.buildAt }, logger),
+      }),
+      // 前端 Beta 横幅优先读这里（与 health 同源）；engineVersion 仅供排查，不参与展示
+      '/api/v1/version': () => ({
+        status: 200,
+        payload: okEnvelope({
+          status: 'ok', version: VERSION, channel: RELEASE.channel, buildAt: RELEASE.buildAt, engineVersion: ENGINE_VERSION,
+        }, logger),
+      }),
       '/api/v1/log-level': () => ({ status: 200, payload: okEnvelope({ level: logger.getLevel() }, logger) }),
       '/api/v1/unlock': (ctx) => {
         // 该段位可用节点/模板/技能（B4 接入；未知段位 → 400 bad_tier）
@@ -2401,7 +2419,7 @@ async function main() {
     port,
     host: process.env.DL_HOST || DEFAULT_HOST,
     enableStore: true,
-    versions: { engine: VERSION },
+    versions: { engine: ENGINE_VERSION },
   });
   // 启动信息用普通 stdout（不属于日志矩阵事件，P0-8 审查 P3：避免占用 battle.create/api.req 语义）
   console.log(`[server] Debug-Lite v${VERSION} listening http://${s.server.address().address}:${port}`);
@@ -2430,6 +2448,8 @@ module.exports = {
   PUBLIC_DIR,
   STATIC_EXT_TYPES,
   VERSION,
+  RELEASE,
+  ENGINE_VERSION,
 };
 
 if (require.main === module) {

@@ -234,6 +234,10 @@ var GUARD_EVTS = ['pointerdown', 'pointerup', 'mousedown', 'mouseup',
   'click', 'dblclick', 'auxclick', 'touchstart', 'touchend', 'contextmenu', 'wheel'];
 
 function guardPointer(e) {
+  /* Beta 横幅固定在最上层（z-index 高于 stage 内所有弹窗），它是**全局控件**，
+     不是"弹窗外区域"：命中横幅时不吞事件、也不关弹窗，否则横幅的关闭按钮在有弹窗时点不动。 */
+  var bt = e.target;
+  if (bt && bt.closest && bt.closest('#beta-banner')) return;
   var top = topModal();
   if (top && inTopCard(e)) return;                  /* 卡片内部：不干预 */
   var now = Date.now();

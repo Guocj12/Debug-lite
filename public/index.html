@@ -7,6 +7,8 @@
 <link rel="icon" href="data:,">
 <!-- 视觉基线：调色板/字体/描边/扫描线/暗角与 public/battle.html 完全一致 -->
 <link rel="stylesheet" href="ui/palette.css">
+<!-- Beta 测试版细横幅（顶部 24px，可关闭；版本号由 /api/v1/version 提供） -->
+<link rel="stylesheet" href="ui/beta.css">
 <!-- 第二批新增结构（插槽装配 / 配置页）的排版，颜色仍取 palette.css 的变量。开箱页已整体下线 -->
 <link rel="stylesheet" href="ui/batch2.css">
 <!-- 第三批：快速对战发起页 / 战斗承载 / 结算屏 / 锦标赛 -->
@@ -30,6 +32,8 @@
 
 <!-- 普通 script 顺序加载（无 ES module）：file:// 与 http:// 都能跑，路径全相对 -->
 <script src="ui/core.js"></script>
+<!-- Beta 横幅：依赖 core.js 的 DL.get；在 app.js 之前挂载，保证首屏就有提示 -->
+<script src="ui/beta-badge.js"></script>
 <script src="ui/pixfont.js"></script>
 <script src="ui/pxdraw.js"></script>
 <script src="ui/iconkit.js"></script>

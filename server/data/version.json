@@ -1,0 +1,6 @@
+{
+  "_note": "Beta 版本号唯一来源。version/channel 由发布流程维护；打包时 deploy.ps1 会把包内这份文件的 buildAt 重写为打包时刻（仓库里这份只是基线）。",
+  "version": "3.1.0-beta.1",
+  "channel": "beta",
+  "buildAt": "2026-11-24T13:00:00Z"
+}

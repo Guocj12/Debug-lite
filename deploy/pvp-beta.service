@@ -1,0 +1,20 @@
+[Unit]
+Description=PVP Debug-Lite Beta
+After=network.target
+[Service]
+Type=simple
+WorkingDirectory=/opt/pvp-beta/current
+Environment=DL_PORT=3456
+# 必须显式监听 0.0.0.0：server/index.js 的默认 host 是 127.0.0.1，
+# 不写这一行则 `curl http://47.109.65.6:3456/api/v1/health` 连不上（部署健康检查会失败）。
+Environment=DL_HOST=0.0.0.0
+Environment=DL_LOG_MODE=prod
+Environment=DL_LOG_LEVEL=warn
+Environment=NODE_OPTIONS=--max-old-space-size=1024
+ExecStart=/opt/node-v24.22.3-linux-x64/bin/node server/index.js
+Restart=always
+RestartSec=3
+StandardOutput=append:/opt/pvp-beta/logs/stdout.log
+StandardError=append:/opt/pvp-beta/logs/stderr.log
+[Install]
+WantedBy=multi-user.target

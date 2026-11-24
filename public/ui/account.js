@@ -30,7 +30,8 @@
 
      POST /api/v1/auth/logout     body {}  → { revoked:true }；之后该 token 再访问 /me → 401
 
-     GET  /api/v1/health          → { status:'ok', version:'3.0.0' }   ← 版本号取这里，不写死
+     GET  /api/v1/health          → { status:'ok', version:'3.1.0-beta.1', channel:'beta', buildAt:'…' }
+                                       ← 版本号/构建时间取这里，不写死（单一来源 server/data/version.json）
    ===================================================================== */
 'use strict';
 
@@ -50,10 +51,20 @@ function msgOf(r) {
 /* nickVal/oldVal/newVal：重画时把用户已经敲进去的内容原样放回
    （改密码失败最常见的下一步就是重填原密码，被清空会很烦） */
 var S = {
-  host: null, me: null, version: '', busy: false,
+  host: null, me: null, version: '', channel: '', buildAt: null, busy: false,
   nickMsg: null, pwMsg: null, outMsg: null,
   nickVal: null, oldVal: '', newVal: ''
 };
+
+/* 构建时间：ISO(UTC) → `2026-11-24 13:00 UTC`；解析失败原样显示，绝不显示 NaN */
+function fmtBuildAt(iso) {
+  if (!iso) return '—';
+  var d = new Date(iso);
+  if (isNaN(d.getTime())) return String(iso);
+  function p(n) { return (n < 10 ? '0' : '') + n; }
+  return d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate()) +
+    ' ' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes()) + ' UTC';
+}
 
 function loadSettings() {
   return Promise.all([
@@ -62,7 +73,11 @@ function loadSettings() {
   ]).then(function (rs) {
     var meR = rs[0], hR = rs[1];
     if (meR.ok) S.me = meR.data;
-    if (hR.ok && hR.data) S.version = String(hR.data.version || '');
+    if (hR.ok && hR.data) {
+      S.version = String(hR.data.version || '');
+      S.channel = String(hR.data.channel || '');
+      S.buildAt = hR.data.buildAt || null;
+    }
     renderSettings();
   });
 }
@@ -201,8 +216,16 @@ function renderSettings() {
           '<div class="panel set-panel">' +
             '<div class="set-h"><span class="t">关于</span></div>' +
             '<div class="set-kv"><span class="k">版本</span>' +
-              '<span class="v">v' + esc(S.version || '—') + '</span>' +
+              '<span class="v">v' + esc(S.version || '—') +
+              (S.channel ? ' · ' + esc(S.channel) : '') + '</span>' +
               '<span class="spacer"></span></div>' +
+            '<div class="set-kv"><span class="k">构建时间</span>' +
+              '<span class="v">' + esc(fmtBuildAt(S.buildAt)) + '</span>' +
+              '<span class="spacer"></span></div>' +
+            /* Beta 横幅被关掉后从这里的入口恢复（横幅关闭状态在 localStorage） */
+            '<div class="set-acts" style="margin-top:8px;">' +
+              '<button class="btn ghost sm" data-beta-show>重新显示顶部 Beta 提示</button>' +
+            '</div>' +
           '</div>' +
 
         '</div>' +
@@ -227,12 +250,21 @@ function renderSettings() {
     i.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') changePassword(oldEl, newEl); });
   });
   page.querySelector('[data-logout]').addEventListener('click', logout);
+  var betaBtn = page.querySelector('[data-beta-show]');
+  if (betaBtn) {
+    betaBtn.addEventListener('click', function () {
+      if (window.BetaBadge && typeof BetaBadge.show === 'function') BetaBadge.show();
+      DL.toast('Beta 提示已恢复', 'ok');
+    });
+  }
 }
 
 function mountSettings(host) {
   S.host = host;
   S.me = null;
   S.version = '';
+  S.channel = '';
+  S.buildAt = null;
   S.busy = false;
   S.nickMsg = null; S.pwMsg = null; S.outMsg = null;
   S.nickVal = null; S.oldVal = ''; S.newVal = '';
