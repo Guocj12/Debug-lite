@@ -322,6 +322,8 @@ function storeWanted(opts, env) {
 
 // 2026-11-23：bench 账号（[gbpoc]\d+w\d+b\d+）计数 —— dev roster 播种守卫用。
 //   只读内存索引（store.index.get），不读档案；索引不可用 → 0（回退旧的"总是播种"）。
+//   2026-11-25：昵称已统一改成 `player`+6 位数字（用户口径：测试号看起来像普通玩家）→
+//   稳定判据改用**登录名** `username`（索引条目自 2026-11-25 起带该字段），旧昵称正则保留兼容。
 function benchAccountCount(store) {
   const re = /^[gbpoc]\d+w\d+b\d+$/i;
   const index = store && store.index;
@@ -329,7 +331,7 @@ function benchAccountCount(store) {
   let n = 0;
   for (const pid of index.playerIds()) {
     const entry = index.get(pid);
-    if (entry && re.test(String(entry.nickname || ''))) n += 1;
+    if (entry && (re.test(String(entry.username || '')) || re.test(String(entry.nickname || '')))) n += 1;
   }
   return n;
 }
@@ -595,7 +597,10 @@ function createHandler(logger, extraRoutes, runtime) {
           const a = await store.loadArchive(pid);
           if (!a) continue;
           // 2026-11-23：dev roster 扩到 400 个 bench 账号（[gbpoc]\d+w\d+b\d+）；老 20 人白名单保留
-          if (!/^(roster\d+|tank|walker|dodger|[gbpoc]\d+w\d+b\d+)$/i.test(String(a.nickname || ''))) continue;
+          // 2026-11-25：bench 账号昵称已改成 player+数字（像普通玩家）→ 识别改看**登录名**（昵称正则保留兼容）
+          const uname = a.auth && typeof a.auth.username === 'string' ? a.auth.username : '';
+          if (!/^(roster\d+|tank|walker|dodger|[gbpoc]\d+w\d+b\d+)$/i.test(String(a.nickname || ''))
+            && !/^[gbpoc]\d+w\d+b\d+$/i.test(uname)) continue;
           const active = archiveFx.activeSlot(a);
           let loadout = null;
           if (active && active.snapshot && active.snapshot.hash) {

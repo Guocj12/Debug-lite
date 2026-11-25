@@ -815,7 +815,9 @@ function makeItems(logger, gating) {
   //     · 基础 5 个（move/defend/wait/dodge/skill）**不限量**，给了也只是占位条目不消耗；
   //     · 绿档条件/结构给得刚好能搭出默认 AI：facing ×1、gap ×1、if ×2；
   //     · 蓝/紫/橙/青（hp_self/hp_foe/loop/ifloop/brk/random/mark/jump）**一个都不发**，只能开节点包拿。
-  //   uid 由 (nodeId, 序号) 派生 → 确定性（starter 必须可复现，且跨进程重启不撞车：不消耗模块级 uidSeq）。
+  //   D-188（2026-11-25）：仓库按「同 nodeId 一条堆叠」存 → 配额直接写成堆叠的 `count`（每种 1 条），
+  //     不再为同一 nodeId 生成 `..._1`/`..._2` 多条。uid 由 nodeId 派生 → 确定性（starter 可复现，
+  //     且跨进程重启不撞车：不消耗模块级 uidSeq）。
   const STARTER_NODE_QUOTA = Object.freeze([
     ['move', 2], ['defend', 1], ['wait', 1], ['dodge', 1], ['skill', 1],
     ['facing', 1], ['gap', 1], ['if', 2],
@@ -825,12 +827,10 @@ function makeItems(logger, gating) {
     for (const [nodeId, count] of STARTER_NODE_QUOTA) {
       const n = AI_NODE_CATALOG.find((x) => x.id === nodeId);
       if (!n) continue; // 目录里没有这个 id → 跳过（数据改了也不会发出幽灵节点）
-      for (let i = 0; i < count; i += 1) {
-        out.push({
-          uid: count === 1 ? `node_starter_${n.id}` : `node_starter_${n.id}_${i + 1}`,
-          kind: 'aiNode', nodeId: n.id, name: n.name, category: n.category, quality: n.quality, count: 1,
-        });
-      }
+      out.push({
+        uid: `node_starter_${n.id}`,
+        kind: 'aiNode', nodeId: n.id, name: n.name, category: n.category, quality: n.quality, count,
+      });
     }
     return out;
   }

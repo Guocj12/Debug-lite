@@ -6,7 +6,7 @@
  *     "插入即裁剪"由 pushRecent 保证）。
  *   · 存量档案可能仍有 100 条 → 本脚本按 `at` 倒序保留最新 50 条（同 at 按 seq 大的优先），
  *     再按 seq 升序写回（维持 `record.recent` 的既有不变量：seq 递增、recent[0] = 窗口下界）。
- *   · 400 套 bench 账号（nickname 匹配 `[gbpoc]\d+w\d+b\d+`）清空历史战绩：
+ *   · 400 套 bench 账号（登录名匹配 `[gbpoc]\d+w\d+b\d+`；昵称已改成 player+数字）清空历史战绩：
  *       - `record.recent = []`
  *       - `record.unread = {attack:0, defense:0, fromSeq:max(原 fromSeq, appliedSeq)}`
  *       - `record.stats` 全部归零（攻/防 胜平负）
@@ -30,6 +30,11 @@ const ROOT = path.resolve(__dirname, '..');
 const RUNTIME_DIR = path.join(ROOT, 'runtime');
 const PLAYERS_DIR = path.join(RUNTIME_DIR, 'players');
 const BENCH_RE = /^[gbpoc]\d+w\d+b\d+$/;
+// 2026-11-25：bench 账号昵称已改成 player+数字 → 稳定判据用登录名（旧昵称正则保留兼容）
+function isBenchArchive(doc) {
+  const uname = doc && doc.auth && typeof doc.auth.username === 'string' ? doc.auth.username : '';
+  return BENCH_RE.test(uname) || BENCH_RE.test(String((doc && doc.nickname) || ''));
+}
 const RECENT_LIMIT = 50;
 const DRY_RUN = process.argv.includes('--dry-run');
 
@@ -128,7 +133,7 @@ for (const entry of listArchives()) {
 
   const rec = doc.record && typeof doc.record === 'object' ? doc.record : (doc.record = {});
   const recent = Array.isArray(rec.recent) ? rec.recent : (rec.recent = []);
-  const bench = BENCH_RE.test(String(doc.nickname || ''));
+  const bench = isBenchArchive(doc);
   if (bench) stats.benchAccounts += 1;
   let changed = false;
 

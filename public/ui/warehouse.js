@@ -321,6 +321,14 @@ function renderGrid() {
     }
     var used = S.data.usage && S.data.usage[it.uid];
     if (used) cell.classList.add('used');
+    /* D-188：AI 节点在仓库里是**一条堆叠**（同 nodeId 合并、count 累加）→ 右下角显示「×N」，
+       同一节点不再渲染成多格/多行。 */
+    if (it.kind === 'aiNode' && (it.count || 1) > 1) {
+      var qb = el('span', 'qtymark');
+      qb.textContent = '×' + it.count;
+      qb.title = '数量 ' + it.count;
+      cell.appendChild(qb);
+    }
     /* 已装配：右上角角标写着配置号（罗马数字 I/II/III），图标略微变暗 —— 照旧留在网格里，不隐藏 */
     var nums = cfgNums(it.uid);
     if (nums.length) {

@@ -112,9 +112,9 @@ function buildStarter(input) {
   let warehouse = items.emptyWarehouse();
   warehouse.buckets.role.push(role);
   for (const s of skills) warehouse.buckets.skill.push(s);
-  // D-178：AI 积木节点 —— 新手自带**全部绿档节点**各 1 个。
-  //   理由：绿档 = 新手段位唯一能开到的节点（包品质 = 段位），必须保证"开箱前就能搭出完整 AI"；
-  //   每个槽位占用一个副本，故重复获取仍有价值（后续从 AI 节点包补齐同一节点的多份）。
+  // D-178：AI 积木节点 —— 新手自带**全部绿档节点**（配额见 items.STARTER_NODE_QUOTA）；
+  //   D-188：每种节点只落**一条堆叠**，多份直接写进 `count`（仓库 500 上限不计 aiNode）。
+  //   理由：绿档 = 新手段位唯一能开到的节点（包品质 = 段位），必须保证"开箱前就能搭出完整 AI"。
   for (const st of items.starterNodeStacks()) warehouse.buckets.aiNode.push(st);
 
   const assembled = [];

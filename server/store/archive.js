@@ -67,11 +67,89 @@ function emptyWarehouse() {
   return { buckets: { role: [], skill: [], rolePlugin: [], skillPlugin: [], package: [], aiNode: [] } };
 }
 
+/* ---------- D-188（2026-11-25）：AI 节点按「同节点一条」堆叠，且不占 500 上限 ----------
+ * 口径（用户 2026-11-25 裁定）：
+ *   ① 同一个 `nodeId` **只保留一条**堆叠，重复获得的份数累加进 `count`；
+ *   ② 品质不参与分组：`ai-node-catalog.json` 的 16 个节点每个都有**唯一固定品质**（所以
+ *      "nodeId + quality" 与 "nodeId" 作键完全等价）；万一历史数据出现同 nodeId 不同品质，
+ *      保留首条品质并合并数量——AI 编辑器的 `ownedNodesOf` 按 nodeId 求和，同节点两行会重复计数；
+ *   ③ `aiNode` 桶**不占** `warehouse.maxPerBucket`（500）：条目数天然被目录（16 个 nodeId）封顶，
+ *      而 `count` 是有玩法意义的资源量；把数量或条目数计入 500 会让"攒节点"在任意一桶塞满时被拒。
+ *      容量判定统一走 `bucketCountsTowardCap`（开箱前置校验 / 落档 / 档案不变量三处同源）。
+ */
+const UNLIMITED_BUCKETS = Object.freeze(['aiNode']);
+function bucketCountsTowardCap(bucket) {
+  return UNLIMITED_BUCKETS.indexOf(bucket) < 0;
+}
+
+// 堆叠数量（旧档案缺 count / 非法值 → 1，读取与迁移都按这个口径）
+function aiNodeCountOf(item) {
+  const n = item && item.count;
+  return Number.isInteger(n) && n > 0 ? n : 1;
+}
+
+// 合并一组 aiNode 条目（不改入参；返回新数组）：同 nodeId 数量累加，保留首条其余字段。
+//   `merged` = 被并掉的条目数；`fixed` = count 缺失/非法被规范化的条目数。
+function mergeAiNodeStacks(list) {
+  const src = Array.isArray(list) ? list : [];
+  const out = [];
+  const byId = new Map();
+  let merged = 0;
+  let fixed = 0;
+  for (const it of src) {
+    if (!it || typeof it !== 'object') continue;
+    const validCount = Number.isInteger(it.count) && it.count > 0;
+    if (!validCount) fixed += 1;
+    const add = aiNodeCountOf(it);
+    const nodeId = typeof it.nodeId === 'string' ? it.nodeId : '';
+    if (nodeId === '') { out.push(deepClone(it)); continue; }
+    const prev = byId.get(nodeId);
+    if (prev) { prev.count += add; merged += 1; continue; }
+    const copy = deepClone(it);
+    copy.count = add;
+    byId.set(nodeId, copy);
+    out.push(copy);
+  }
+  return { list: out, before: src.length, after: out.length, merged, fixed };
+}
+
+// 单条入仓（发放路径共用原语）：同 nodeId 累加已有堆叠，否则作为新堆叠插入。
+//   返回 {added（本次增加的数量）, merged（是否并入已有堆叠）}。
+function addAiNodeStack(list, item) {
+  const add = aiNodeCountOf(item);
+  const nodeId = typeof item.nodeId === 'string' ? item.nodeId : '';
+  if (nodeId !== '') {
+    const stack = list.find((x) => x && x.kind === 'aiNode' && x.nodeId === nodeId);
+    if (stack) {
+      stack.count = aiNodeCountOf(stack) + add;
+      return { added: add, merged: true };
+    }
+  }
+  const copy = deepClone(item);
+  copy.count = add;
+  list.push(copy);
+  return { added: add, merged: false };
+}
+
+// 读档兜底：旧档案（或旧 journal 重放出来的 account.created）里同 nodeId 多条 → 就地合并。
+//   返回 true = 档案被改写（调用方负责落盘，且**不要**动 updatedAt，避免改变榜单同分排序）。
+function normalizeAiNodeStacksInArchive(archive) {
+  const wh = archive && archive.warehouse;
+  const list = wh && wh.buckets && wh.buckets.aiNode;
+  if (!Array.isArray(list)) return false;
+  const res = mergeAiNodeStacks(list);
+  if (res.before === res.after && res.merged === 0 && res.fixed === 0) return false;
+  wh.buckets.aiNode = res.list;
+  return true;
+}
+
 function normalizeWarehouse(raw) {
   const src = raw && typeof raw === 'object' && raw.buckets && typeof raw.buckets === 'object' ? raw.buckets : {};
   const out = emptyWarehouse();
   for (const key of WAREHOUSE_BUCKETS) {
-    out.buckets[key] = Array.isArray(src[key]) ? deepClone(src[key]) : [];
+    const list = Array.isArray(src[key]) ? deepClone(src[key]) : [];
+    // 同节点只留一条：视图/检查点/journal 重放都经过这里，旧数据不会"多条同 nodeId"外泄
+    out.buckets[key] = key === 'aiNode' ? mergeAiNodeStacks(list).list : list;
   }
   return out;
 }
@@ -499,11 +577,12 @@ function validateArchive(archive, options) {
       }
     }
   }
-  // D-159：服务端权威仓库（四桶 + 每桶上限 + uid 四桶全局唯一）
+  // D-159：服务端权威仓库（六桶；除 aiNode 外每桶上限 + uid 全局唯一）
   const wh = archive.warehouse;
   if (wh && typeof wh === 'object') {
     const cap = warehouseMaxPerBucketOf(config);
     const seenUid = new Set();
+    const seenNodeId = new Set();
     const buckets = wh.buckets;
     if (!buckets || typeof buckets !== 'object' || Array.isArray(buckets)) {
       pushError(errors, 'store_inconsistent', 'warehouse.buckets 必须是对象', 'warehouse.buckets');
@@ -514,7 +593,8 @@ function validateArchive(archive, options) {
           pushError(errors, 'store_inconsistent', `warehouse.buckets.${key} 必须是数组`, `warehouse.buckets.${key}`);
           continue;
         }
-        if (list.length > cap) {
+        // D-188：`aiNode` 不占 500 上限（容量口径见 bucketCountsTowardCap 注释）
+        if (bucketCountsTowardCap(key) && list.length > cap) {
           pushError(errors, 'warehouse_full', `warehouse.buckets.${key} 长度 ${list.length} 超过上限 ${cap}`, `warehouse.buckets.${key}`);
         }
         for (const it of list) {
@@ -524,6 +604,19 @@ function validateArchive(archive, options) {
           }
           if (seenUid.has(it.uid)) pushError(errors, 'store_inconsistent', `仓库 uid 重复 ${it.uid}`, `warehouse.buckets.${key}`);
           seenUid.add(it.uid);
+          // D-188：节点堆叠必须"一 nodeId 一条"且 count 为正整数（写入路径与读档兜底都保证）
+          if (key === 'aiNode') {
+            if (typeof it.nodeId !== 'string' || it.nodeId === '') {
+              pushError(errors, 'store_inconsistent', 'aiNode 条目缺少 nodeId', `warehouse.buckets.aiNode`);
+            } else if (seenNodeId.has(it.nodeId)) {
+              pushError(errors, 'store_inconsistent', `同 nodeId 出现多条堆叠 ${it.nodeId}`, 'warehouse.buckets.aiNode');
+            } else {
+              seenNodeId.add(it.nodeId);
+            }
+            if (!Number.isInteger(it.count) || it.count < 1) {
+              pushError(errors, 'store_inconsistent', `aiNode 条目 count 非法 ${JSON.stringify(it.count)}`, 'warehouse.buckets.aiNode');
+            }
+          }
         }
       }
     }
@@ -1186,16 +1279,19 @@ function grantItemsToWarehouse(archive, items, ctx, playerId, grantId) {
     const bucket = bucketOfKind(it.kind);
     const list = archive.warehouse.buckets[bucket];
     if (!Array.isArray(list)) continue;
-    // D-178：积木节点**可堆叠**——同 nodeId 直接累加已有堆叠的 count（不新增条目、不占额外槽位，
-    //   故既不涉及 uid 撞车也不触发桶上限）。找不到同 nodeId 的堆叠才作为新堆叠插入（走下方常规路径）。
-    if (it.kind === 'aiNode' && typeof it.nodeId === 'string' && it.nodeId !== '') {
-      const stack = list.find((x) => x && x.kind === 'aiNode' && x.nodeId === it.nodeId);
-      if (stack) {
-        const add = Number.isInteger(it.count) && it.count > 0 ? it.count : 1;
-        stack.count = (Number.isInteger(stack.count) && stack.count > 0 ? stack.count : 1) + add;
-        added += add;
+    // D-188：积木节点**同 nodeId 合并为一条堆叠**（跨批次也合并），count 累加；
+    //   `aiNode` 不占 500 上限（bucketCountsTowardCap），因此合并/新建都不参与容量判定。
+    if (it.kind === 'aiNode') {
+      if (typeof it.nodeId !== 'string' || it.nodeId === '') {
+        dropped.push({ uid: it.uid, kind: it.kind, bucket });
+        ctx.logger.error('store', 'store.warehouse.bad_node', '发放的 AI 节点缺少 nodeId，已丢弃该件（需人工核对）', {
+          playerId, uid: it.uid, grantId: grantId || null, droppedCount: dropped.length,
+        });
         continue;
       }
+      const res = addAiNodeStack(list, it);
+      added += res.added;
+      continue;
     }
     if (findWarehouseItem(archive.warehouse, it.uid)) {
       // D-163 热修：uid 撞车在**发放路径**已被 `allocateGrantUids` 消解；能走到这里说明是
@@ -1206,7 +1302,7 @@ function grantItemsToWarehouse(archive, items, ctx, playerId, grantId) {
         { playerId, uid: it.uid, bucket, grantId: grantId || null, droppedCount: dropped.length });
       continue;
     }
-    if (list.length >= cap) {
+    if (bucketCountsTowardCap(bucket) && list.length >= cap) {
       dropped.push({ uid: it.uid, kind: it.kind, bucket });
       ctx.logger.error('store', 'store.warehouse.full',
         `发放超限丢弃（${bucket} 已达 ${cap}）——journal 与档案出现差额，需人工核对`,
@@ -1960,6 +2056,11 @@ module.exports = {
   checkSlotLimit,
   emptyIncompleteLoadout,
   emptyWarehouse,
+  bucketCountsTowardCap,
+  aiNodeCountOf,
+  mergeAiNodeStacks,
+  addAiNodeStack,
+  normalizeAiNodeStacksInArchive,
   findAi,
   findWarehouseItem,
   isLoadoutComplete,

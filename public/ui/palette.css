@@ -289,6 +289,15 @@ canvas, img { image-rendering:pixelated; image-rendering:crisp-edges; }
 }
 /* 物品格有 --cut:6 的切角 → 角标往里让 6px，否则会被斜切掉一半（数字就看不见了） */
 .cell .cfgmark { top:1px; right:6px; }
+/* D-188：AI 节点堆叠数量「×N」（右下角；与左下角的点数/词条 pip 不重叠）。
+   同 nodeId 合并成一条 → 格子右上角是配置角标（cfgmark），数量固定在右下角。 */
+.cell .qtymark {
+  position:absolute; right:4px; bottom:3px; z-index:3;
+  min-width:16px; height:13px; padding:0 3px;
+  display:flex; align-items:center; justify-content:center;
+  font-size:10px; line-height:13px; letter-spacing:0; text-align:center;
+  color:#041016; background:var(--cyan); box-shadow:0 0 0 1px rgba(4,8,12,.92);
+}
 /* 已装配 = 略微变暗（图标/文字降对比，角标保持全亮，仍有信息量） */
 .cell.equip canvas { opacity:.55; }
 .cell.equip .pips { opacity:.5; }

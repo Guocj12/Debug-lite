@@ -245,6 +245,8 @@ function createJsonAdapter(options) {
     // D-171：老档案（v2 之前就存在、但当时没有 tierUpdatedAt）缺段位到达时间 → 一次性兜底盖章，
     //   与迁移同样"写回磁盘"（否则每次开机都会重复重建索引，见 F7-B 审查）。
     const stamped = archiveMod.stampTierUpdatedAt(migrated.archive);
+    // D-188：旧档案里同 nodeId 的多条 AI 节点堆叠 → 读档时就地合并并落盘（幂等；不改 updatedAt）。
+    const aiNodesMerged = archiveMod.normalizeAiNodeStacksInArchive(migrated.archive);
     archiveMod.assertArchiveInvariants(migrated.archive, { config: serviceConfig });
     cacheSet(playerId, migrated.archive);
     stats.reads += 1;
@@ -255,6 +257,9 @@ function createJsonAdapter(options) {
       // 升级/盖章后立即原子写回（§5.7；D-171）
       writeArchiveRaw(migrated.archive);
       saveIndex();
+    } else if (aiNodesMerged) {
+      // 仅节点堆叠合并：`touch:false` 保留 updatedAt（它是榜单同分排序键，运维修复不应改排名）
+      writeArchiveRaw(migrated.archive, { touch: false });
     }
     return migrated.archive;
   }
@@ -1117,9 +1122,12 @@ function createJsonAdapter(options) {
       }
       // D-171 迁移：老索引（D-171 之前落盘的）条目里没有 `tierUpdatedAt` ⇒ 段位榜无法按"到达时间"排序。
       //   **一次性**从档案重建索引把该字段补齐（不是"索引损坏"：info 级日志 + 明确原因），此后正常路径不再触发。
-      if (indexLoaded && index.needsTierStamp()) {
+      //   2026-11-25：同一探针也覆盖 `username`（bench 账号识别改用登录名），缺键 → 一并重建补齐。
+      if (indexLoaded && (index.needsTierStamp() || index.needsUsernameStamp())) {
         log.info('store', 'store.index.rebuild',
-          '索引缺少 tierUpdatedAt（D-171：段位榜按到达时间排序）→ 从档案重建索引补齐', { file: indexPath });
+          '索引缺少 tierUpdatedAt / username（段位到达时间排序、bench 账号识别需要）→ 从档案重建索引补齐', {
+            file: indexPath, missingTierStamp: index.needsTierStamp(), missingUsername: index.needsUsernameStamp(),
+          });
         rebuildIndexFromArchives(readAllArchivesForIndex());
         indexLoaded = true;
       }
@@ -1204,7 +1212,8 @@ function createJsonAdapter(options) {
   function warehouseCaps() {
     const cap = archiveMod.warehouseMaxPerBucketOf(serviceConfig);
     const out = {};
-    for (const key of archiveMod.WAREHOUSE_BUCKETS) out[key] = cap;
+    // D-188：`aiNode` 不占 500 上限 → caps 里写 null（"无上限"），前端/调用方据此不渲染 N/500
+    for (const key of archiveMod.WAREHOUSE_BUCKETS) out[key] = archiveMod.bucketCountsTowardCap(key) ? cap : null;
     return out;
   }
 
@@ -1237,6 +1246,8 @@ function createJsonAdapter(options) {
       for (const it of items) {
         // D-176：kind→桶 的映射收敛到 archive.bucketOfKind（此前是本文件内的隐式三元表达式）
         const bucket = archiveMod.bucketOfKind(it && it.kind);
+        // D-188：`aiNode` 不占 500 上限（同 nodeId 合并为一条堆叠，容量判定见 bucketCountsTowardCap）
+        if (!archiveMod.bucketCountsTowardCap(bucket)) continue;
         add[bucket] = (add[bucket] || 0) + 1;
       }
       const details = [];
@@ -1336,6 +1347,8 @@ function createJsonAdapter(options) {
       const add = {};
       for (const it of items) {
         const bucket = archiveMod.bucketOfKind(it && it.kind);
+        // D-188：`aiNode` 不占 500 上限（同 nodeId 合并为一条堆叠，容量判定见 bucketCountsTowardCap）
+        if (!archiveMod.bucketCountsTowardCap(bucket)) continue;
         add[bucket] = (add[bucket] || 0) + 1;
       }
       const details = [];

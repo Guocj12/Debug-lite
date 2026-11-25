@@ -7,13 +7,18 @@ const ROOT = path.join(__dirname, '..');
 const DATA_DIR = path.join(ROOT, 'runtime');
 const APPLY = process.argv.includes('--apply');
 const NAME_RE = /^[gbpoc]\d+w\d+b\d+$/;
+// 2026-11-25：bench 账号昵称已改成 player+数字 → 稳定判据用登录名（旧昵称正则保留兼容）
+function isBenchArchive(a) {
+  const uname = a && a.auth && typeof a.auth.username === 'string' ? a.auth.username : '';
+  return NAME_RE.test(uname) || NAME_RE.test(String((a && a.nickname) || ''));
+}
 (async () => {
   const store = await openStore({ dataDir: DATA_DIR, lock: false });
   const ids = store.listPlayerIds();
   const rows = [];
   for (const id of ids) {
     const a = await store.loadArchive(id);
-    if (a && NAME_RE.test(a.nickname || '')) rows.push({ id, name: a.nickname, before: a.rating.points });
+    if (a && isBenchArchive(a)) rows.push({ id, name: a.auth && a.auth.username ? a.auth.username : a.nickname, before: a.rating.points });
   }
   const maxBefore = rows.length ? Math.max(...rows.map((r) => r.before)) : 0;
   console.log('matched accounts: ' + rows.length);

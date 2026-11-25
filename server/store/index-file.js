@@ -38,6 +38,9 @@ function entryOf(archive, archiveMtime) {
   return {
     publicId: archive.publicId,
     nickname: archive.nickname,
+    // 2026-11-25：登录名（bench/测试账号的稳定身份）。昵称改成 player+数字后，
+    //   dev roster 播种守卫与 dev 端点不能再靠昵称正则识别 bench 账号，统一改看 username。
+    username: archive.auth && typeof archive.auth.username === 'string' ? archive.auth.username : null,
     tier: archive.progress.tier,
     // D-171：段位到达时间（段位榜同段位内按"先到者在前"排序）。老档案/老索引可能没有该字段 → null
     tierUpdatedAt: Number.isInteger(archive.progress.tierUpdatedAt) ? archive.progress.tierUpdatedAt : null,
@@ -349,6 +352,16 @@ function createIndex(options) {
     return false;
   }
 
+  // 一次性迁移探针（2026-11-25）：索引条目缺 `username` 键（= 本字段引入前落盘的索引）→ 调用方重建一次。
+  //   与 needsTierStamp 同构：判"缺键"而不是"值为 null"，否则每次开机都会重建且永不收敛。
+  function needsUsernameStamp() {
+    for (const pid of Object.keys(data.players)) {
+      const entry = data.players[pid];
+      if (!entry || !Object.prototype.hasOwnProperty.call(entry, 'username')) return true;
+    }
+    return false;
+  }
+
   function rank(playerId) {
     const list = ensureSorted();
     const idx = list.findIndex((e) => e.playerId === playerId);
@@ -390,6 +403,7 @@ function createIndex(options) {
     leaderboard,
     board,
     needsTierStamp,
+    needsUsernameStamp,
     rank,
     isLoaded: () => ok,
     toJSON: () => data,
