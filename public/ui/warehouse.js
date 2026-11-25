@@ -9,7 +9,7 @@
    动作：POST /api/v1/me/warehouse/dismantle    {uids:[...]}   → 成功后刷新
    （开箱相关接口前端不再调用：开箱界面已整体下线）
    设计约束：一屏只说仓库这一件事；词条全文、插槽结构放右侧详情；
-             拆解是危险操作 → 原地二次确认（不做第二层弹窗）。
+             丢弃 = 删除（不返还任何东西）→ 原地二次确认（不做第二层弹窗）。
    ===================================================================== */
 'use strict';
 
@@ -392,7 +392,7 @@ function renderDetail() {
   fillDetail(side, it);
 }
 
-/* 详情正文 —— 只服务右侧详情面板（带拆解动作）：
+/* 详情正文 —— 只服务右侧详情面板（带丢弃动作）：
    开包结果弹窗与物品详情弹窗随开箱界面一起下线，这里不再保留"只读弹窗"分支。 */
 function fillDetail(hostBox, it) {
   var q = it.quality || 'common';
@@ -539,35 +539,39 @@ function fillDetail(hostBox, it) {
     }
   }
 
-  /* 动作区：拆解危险 → 原地二次确认（开箱动作已随开箱界面下线，这里只剩拆解） */
-  var foot = el('div', '');
-  foot.style.cssText = 'display:flex;gap:8px;margin-top:10px;';
-  hostBox.appendChild(foot);
+  /* 动作区：丢弃 = 删除（不返还任何东西）→ 原地二次确认。
+     AI 节点没有丢弃动作：整块动作区都不出现（也不需要任何「不可」提示）。 */
+  if (it.kind !== 'aiNode') {
+    var foot = el('div', '');
+    foot.style.cssText = 'display:flex;gap:8px;margin-top:10px;';
+    hostBox.appendChild(foot);
 
-  var db = el('button', 'btn danger', '拆解');
-  var armed = false, timer = 0;
-  db.addEventListener('click', function () {
-    if (!armed) {
-      armed = true;
-      db.textContent = '确认拆解？';
-      db.classList.add('on');
+    var db = el('button', 'btn danger', '丢弃');
+    var note = el('span', 'cap');
+    note.style.cssText = 'align-self:center;margin-left:auto;';
+    var armed = false, timer = 0;
+    var reset = function () {
+      armed = false;
+      db.textContent = '丢弃';
+      db.classList.remove('on');
+      note.textContent = '';
+    };
+    db.addEventListener('click', function () {
+      if (!armed) {
+        armed = true;
+        db.textContent = '确认丢弃？';
+        db.classList.add('on');
+        note.textContent = '丢弃 = 删除，不返还任何物品';
+        clearTimeout(timer);
+        timer = setTimeout(reset, 3000);
+        return;
+      }
       clearTimeout(timer);
-      timer = setTimeout(function () {
-        armed = false;
-        db.textContent = '拆解';
-        db.classList.remove('on');
-      }, 3000);
-      return;
-    }
-    clearTimeout(timer);
-    dismantle(it, db);
-  });
-  foot.appendChild(db);
-  var note = el('span', 'cap');
-  note.style.cssText = 'align-self:center;margin-left:auto;';
-  note.textContent = it.kind === 'aiNode' ? '节点不可拆解' : '';
-  if (it.kind === 'aiNode') db.disabled = true;
-  foot.appendChild(note);
+      discard(it, db, note);
+    });
+    foot.appendChild(db);
+    foot.appendChild(note);
+  }
 }
 
 /* --------------------------------------------------------------- 请求 */
@@ -589,20 +593,21 @@ function reload(force) {
     return r;
   });
 }
-function dismantle(it, btn) {
+function discard(it, btn, note) {
   if (S.wait) return;
   S.wait = true;
   btn.disabled = true;
   DL.post('/api/v1/me/warehouse/dismantle', { uids: [it.uid] }, { silent: true }).then(function (r) {
     S.wait = false;
     btn.disabled = false;
-    btn.textContent = '拆解';
+    btn.textContent = '丢弃';
     btn.classList.remove('on');
+    if (note) note.textContent = '';
     if (!r.ok) {
-      DL.toast('拆解失败', 'err');
+      DL.toast('丢弃失败', 'err');
       return;
     }
-    DL.toast('已拆解 ' + (it.name || ''), 'ok');
+    DL.toast('已丢弃 ' + (it.name || ''), 'ok');
     S.sel = null;
     DL.invalidate(['warehouse', 'me', 'configs']);
     if (S.opts && S.opts.onChanged) S.opts.onChanged();

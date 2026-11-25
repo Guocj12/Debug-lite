@@ -20,7 +20,7 @@
 window.Slots = (function () {
 
 var P = window.PXD, IK = window.IconKit;
-var cjk = P.cjk, cjkW = P.cjkW, R = P.R, A = P.A, line = P.line, poly = P.poly,
+var cjk = P.cjk, cjkW = P.cjkW, cjkH = P.cjkH, R = P.R, A = P.A, line = P.line, poly = P.poly,
     disc = P.disc, glow = P.glow, PI2 = P.PI2, clamp = P.clamp, mixC = P.mixC;
 /* 与 iconkit / battle.html 同一套色（不新造色值） */
 var Pal = (IK && IK.Pal) || {
@@ -57,7 +57,10 @@ var ZOOM = 1.5;            /* 装配层整体等比放大（模板槽 + 插件�
 var ROLE_R = 117;          /* 角色环半径（设计像素，未乘 ZOOM） */
 var SKILL_R = 74;          /* 技能环半径（设计像素，未乘 ZOOM） */
 var RING_PAD = 8;          /* 整组离设计面边缘的最小留白 */
-var RING_BOTTOM = 556;     /* 整组底边上限：压不到「设为出战 648」与三个配置槽（564 起） */
+var RING_BOTTOM = 518;     /* 整组（含方框下方那一行名字）底边上限：
+                              名字顶 = 底边 + 4、高 16 → 518 + 20 = 538，
+                              离「出战」小角标（y=542 起）还有 4px，
+                              也压不到三个配置槽（564 起）与「设为出战 648」。 */
 
 /* 角度表（度，正上 = -90，顺时针为正）：只有角度不同，半径一律同一个 R */
 function ringDirs(kind, n) {
@@ -404,6 +407,39 @@ function paintEmptyBox(cx, cy, r, hov) {
   cjk('＋', cx, cy - r * 0.375, Math.max(11, Math.round(r * 0.708)), A(ec, 0.72 + hov * 0.26), 'center');
 }
 
+/* ------------------------------------------------- 方框正下方的名字（2026-11-25）
+   用户口径：装配弹窗里**每个槽位方框下面**都要有名字 ——
+     · 角色/技能模板槽 → 模板名（「均衡」「专家·攻击」/「近战」「平射」…）
+     · 外围插件槽     → 该槽已装插件的名字（「攻击 +15%」「吸血」「双刃」…）
+     · 空槽           → 「空」
+   颜色/字号沿用 hub.js 主界面名字那一档（次行动档 #b6d3e2，字号 11），
+   长名字按可用宽度逐字截断 + 省略号，绝不撑破相邻方框/下方按钮。 */
+var NAME_COL = '#b6d3e2';
+var NAME_HI = '#d9eefb';
+var NAME_SIZE = 11;
+var SLOT_NAMES = [];               /* 本帧实际画出的名字（只读，给验收） */
+
+function fitName(s, maxW, size) {
+  s = String(s == null ? '' : s);
+  if (!s) return '';
+  if (cjkW(s, size) <= maxW) return s;
+  while (s.length > 1 && cjkW(s + '…', size) > maxW) s = s.slice(0, -1);
+  return s + '…';
+}
+/* cx = 方框中心；bottom = 方框下沿（设计坐标）；返回实际写出去的字符串 */
+function drawSlotName(key, cx, bottom, text, maxW, hov, size) {
+  var sz = size || NAME_SIZE;
+  var t = fitName(text, maxW, sz);
+  if (!t) return '';
+  var y = bottom + 4;
+  cjk(t, cx, y, sz, hov ? NAME_HI : NAME_COL, 'center');
+  SLOT_NAMES.push({ key: key, text: t, cx: Math.round(cx), y: Math.round(y),
+                    w: Math.round(cjkW(t, sz)), h: cjkH(sz), size: sz });
+  return t;
+}
+function slotNameMaxW(r) { return Math.max(64, Math.round(r * 2 + 14)); }
+
+
 function paintTpl(ctx, q, alpha, hov, scale) {
   var g = S.tpl;
   if (!g) return;
@@ -418,7 +454,9 @@ function paintTpl(ctx, q, alpha, hov, scale) {
   var t = clamp((q - 0.35) / 0.65, 0, 1);
   if (t > 0) {
     ctx.globalAlpha = alpha * t;
-    var item = loadoutItem(S.kind, S.idx);
+    /* 仓库真源优先（rebuild 已把 S.target 定为 whItem || 配置引用）：
+       这样配置里只存 uid 时，图标与名字也不会落空。 */
+    var item = S.target || loadoutItem(S.kind, S.idx);
     /* 只画图标本身：不画方框、不画描边、不写名字（品质靠图标自己的颜色） */
     var px = Math.round(r * 2.0);
     if (item) {
@@ -428,6 +466,9 @@ function paintTpl(ctx, q, alpha, hov, scale) {
       /* 没装角色/技能：与外围空插槽同一套观感（方框 + 加号），占位不再是裸＋ */
       paintEmptyBox(cx, cy, r, hov);
     }
+    /* 方框正下方一行名字：模板名（空 = 「空」）；字号 12 与主界面角色名同档 */
+    drawSlotName('tpl_' + S.kind, cx, cy + r, item ? (item.name || '') : '空',
+      slotNameMaxW(r), hov, 12);
     /* 没有任何引导文字：hover 只提亮，不写字 */
   }
   ctx.restore();
@@ -465,6 +506,10 @@ function paintPlug(ctx, card, q, alpha, hov, scale) {
          （2026-11-21：两条路径合成一处，样式不再分叉）。 */
       paintEmptyBox(cx, cy, r, hov);
     }
+    /* 方框正下方一行名字：已装插件名 / 「空」 */
+    var nm = card.plugin ? (card.plugin.name || '') : (card.hasPlug ? '…' : '空');
+    drawSlotName(S.kind + '_' + S.idx + '_slot_' + card.i, cx, cy + r, nm,
+      slotNameMaxW(r), hov, NAME_SIZE);
   }
   ctx.restore();
 }
@@ -493,6 +538,7 @@ function progTpl(elapsed, n) {
 /* hub.js 每帧调用（ctx = 主画布，scale = 每设计像素的设备像素数） */
 function drawCards(ctx, scale, tMs) {
   syncWall();                       /* 事件墙与"层是否开着"每帧对齐（幂等，只做一次 DOM 增删） */
+  SLOT_NAMES = [];                  /* 本帧名字先清空，只记录真正画出去的 */
   if (!S.phase) return;
   var el = now() - S.t0;
   var n = S.cards.length;
@@ -1381,7 +1427,9 @@ return window.Slots = {
       cards: S.cards.map(function (c) {
         var b = bbox(cardPts(c));
         return { i: c.i, shape: c.shape, x: b.x, y: b.y, w: b.w, h: b.h, type: c.slot.type, plugin: c.plugin ? c.plugin.name : null };
-      })
+      }),
+      /* 本帧方框下方画出的名字（验收用；空槽 text === '空'） */
+      names: SLOT_NAMES.slice()
     };
   },
   /* 等距证明：每个槽中心 → 模板中心的距离（要求 max-min ≤ 1px） */

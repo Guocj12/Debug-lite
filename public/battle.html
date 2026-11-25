@@ -4355,7 +4355,10 @@ function finishFinale() {
       punch(v.phase === 'base' ? 0.20 : 0.16, 0.55, 3.4, v.winner === 'p2' ? -1 : 1, camTX, camTY);
       const wc = SIDES[v.winner === 'p2' ? 'p2' : 'p1'] || SIDES.p1;
       burst(camTX, GY - 70, 46, [Pal.white, Pal.amber, Pal.red, wc.main], 5.2, 900, 0.14);
-      addLog('FINISH // ' + (v.phase === 'base' ? 'BASE BREAK' : 'K.O.') + ' ' + String(v.winner || 'draw').toUpperCase(), Pal.amber);
+      /* 日志也不写 p1/p2：只写相对"我"的胜负（像素字体只有 ASCII，这里用 WIN/LOSE/DRAW） */
+      const rel = v.winner === 'draw' ? 'draw' : (v.winner === MY_SIDE ? 'win' : 'loss');
+      addLog('FINISH // ' + (v.phase === 'base' ? 'BASE BREAK' : 'K.O.') + ' ' +
+        (rel === 'win' ? 'WIN' : rel === 'loss' ? 'LOSE' : 'DRAW'), Pal.amber);
     }
   }
   /* 角色倒下 / 基地破 → 世界钟减速到 0，镜头推近并定格（这一步现在落在命中之后） */
@@ -4901,7 +4904,11 @@ function drawVerdict() {
   const d = frameAt(xi);
   const v = d && d.verdict;
   if (!v) return;
-  const win = v.winner === 'p2' ? 'p2' : (v.winner === 'p1' ? 'p1' : null);
+  /* 结算层只报"我"的胜负：以 MY_SIDE（默认 p1 = 请求者自己）为基准，
+     不再画 winner 是谁、也不画获胜方昵称。 */
+  const rel = v.winner === 'draw' ? 'draw' : (v.winner === MY_SIDE ? 'win' : 'loss');
+  const word = rel === 'win' ? '胜利' : (rel === 'loss' ? '失败' : '平局');
+  const wcol = rel === 'win' ? Pal.acid : (rel === 'loss' ? Pal.red : Pal.amber);
   const a = easeOut(clamp((rtime - vStart) / 380, 0, 1));
   R(0, 0, W, H, 'rgba(3,3,9,' + (0.36 * a).toFixed(3) + ')');
   const ly = 214;
@@ -4914,20 +4921,14 @@ function drawVerdict() {
     R(0, wy, W, 3, A(Pal.white, 0.35 * (1 - wipe)));
     R(0, wy - 26, W, 26, 'rgba(255,255,255,' + (0.05 * (1 - wipe)).toFixed(3) + ')');
   }
-  const word = v.winner === 'draw' ? 'DRAW' : 'WINNER';
-  const jx = Math.round(Math.sin(rtime * 0.045) * 2 * (1 - a));
-  ctx.globalCompositeOperation = 'lighter';
-  _glyphs(word, CX - textW(word, 5) / 2 - 3, ly - 22, 5, A(SIDES.p2.main, 0.45 * a));
-  ctx.globalCompositeOperation = 'source-over';
-  textC(word, CX + 2 + jx, ly - 24, 5, A(SIDES.p2.main, 0.8 * a));
-  textC(word, CX - 2 - jx, ly - 24, 5, A(SIDES.p1.main, 0.8 * a));
-  textC(word, CX, ly - 24, 5, A(Pal.white, a), Pal.white);
-  if (win) {
-    natText(sideName(win), CX, ly + 2, 20, A(SIDES[win].light, a), 'center');
-    textC('PHASE ' + String(v.phase || 'FINAL').toUpperCase(), CX, ly + 34, 1, A(Pal.steel, 0.9 * a));
-  } else {
-    textC('PHASE ' + String(v.phase || 'FINAL').toUpperCase(), CX, ly + 14, 2, A(Pal.steel, 0.9 * a));
-  }
+  /* 中文大字：系统等宽字体（像素字体只有 A–Z0–9）。
+     先叠一层左右错位的双色描边（保留原 WINNER 的色散观感），再压主色。 */
+  const wsize = 38;
+  const wtop = ly - 32;
+  natText(word, CX + 2, wtop, wsize, A(SIDES.p2.main, 0.55 * a), 'center');
+  natText(word, CX - 2, wtop, wsize, A(SIDES.p1.main, 0.55 * a), 'center');
+  natText(word, CX, wtop, wsize, A(wcol, a), 'center');
+  textC('PHASE ' + String(v.phase || 'FINAL').toUpperCase(), CX, ly + 34, 1, A(Pal.steel, 0.9 * a));
   const bw2 = 340 * a, bh = 96;
   R(CX - bw2, ly - 46, 1, bh, A(Pal.white, 0.5 * a));
   R(CX + bw2, ly - 46, 1, bh, A(Pal.white, 0.5 * a));

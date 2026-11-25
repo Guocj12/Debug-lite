@@ -143,14 +143,9 @@ function mount(host) {
     '</div>' +
     '<div class="page-body settle-body">' +
 
+      /* 结算只报"我"的胜负（以 p1 / 请求者为基准），不再写 winner 身份或对手名 */
       '<div class="settle-verdict ' + v + '">' +
         '<div class="sv-main">' + verdictText(v) + '</div>' +
-        '<div class="sv-sub">' +
-          '<b data-self-name>' + DL.esc(self.nickname || self.publicId || '我') + '</b>' +
-          '<span class="cap">vs</span>' +
-          '<b>' + DL.esc(opp.nickname || opp.publicId || '对手') + '</b>' +
-          (opp.tier ? '<span class="cap">· ' + DL.esc(tierCn(opp.tier)) + '</span>' : '') +
-        '</div>' +
       '</div>' +
 
       (source === 'ranked'
@@ -233,7 +228,7 @@ function mount(host) {
     setTimeout(function () { rollTo(S.oppAfterEl, oBefore, oAfter, 720); }, 140);
   }
 
-  /* 本人昵称/段位：quick/run 已回带 nickname（旧服务端没有时从 /me 补） */
+  /* 本人昵称/段位：结算屏不再展示身份，只把 /me 的段位写回摘要，供后续页面复用 */
   DL.fetchMe({ silent: true }).then(function (r) {
     if (!r.ok) return;
     var nick = r.data.nickname || '';
@@ -241,8 +236,6 @@ function mount(host) {
     if (!run.self) run.self = {};
     run.self.nickname = nick || run.self.nickname || '';
     run.self.tier = tier;
-    var node = page.querySelector('[data-self-name]');
-    if (node && nick) node.textContent = nick;
     BattleEmbed.store.patch({ self: run.self });
   });
 
